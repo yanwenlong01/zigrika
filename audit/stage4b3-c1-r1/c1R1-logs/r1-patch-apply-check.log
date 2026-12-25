@@ -1,0 +1,3 @@
+checking file common/src/FileSystem.zig
+checking file common/src/filesystem_c1_test.zig
+exit=0

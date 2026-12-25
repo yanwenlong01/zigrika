@@ -1,0 +1,2359 @@
+diff --git a/common/src/FileSystem.zig b/common/src/FileSystem.zig
+index 51fe97f..c04821d 100644
+--- a/common/src/FileSystem.zig
++++ b/common/src/FileSystem.zig
+@@ -5,18 +5,103 @@ const Io = std.Io;
+ const Allocator = std.mem.Allocator;
+ const ArenaAllocator = std.heap.ArenaAllocator;
+ 
++/// Maximum byte length accepted for a state-internal relative path.
++pub const max_state_path_bytes: usize = 512;
++
+ io: Io,
+ gpa: Allocator,
+ root_dir: Io.Dir,
+ map_lock: Io.Mutex = .init,
+-map: std.StringArrayHashMapUnmanaged(FileEntry) = .empty,
++map: std.StringArrayHashMapUnmanaged(*FileEntry) = .empty,
+ watchers_lock: Io.Mutex = .init,
+ watchers: std.ArrayList(*WatchSubscriber) = .empty,
+ 
++// Test-only fault injection. Production paths always leave this null.
++test_fault: ?TestFault = null,
++
++// Diagnostics used by C1 tests to verify lock and cache invariants.
++lease_seq: std.atomic.Value(usize) = .init(0),
++acquired_locks: std.atomic.Value(usize) = .init(0),
++released_locks: std.atomic.Value(usize) = .init(0),
++active_locks: std.atomic.Value(usize) = .init(0),
++disk_reads: std.atomic.Value(usize) = .init(0),
++
++pub const TestFault = enum {
++    open_file_fail,
++    write_file_fail,
++    delete_file_fail,
++    delete_tree_fail,
++    cache_update_fail,
++    lock_fail,
++};
++
++pub fn setTestFault(fs: *FileSystem, fault: ?TestFault) void {
++    fs.test_fault = fault;
++}
++
++pub const LockStats = struct {
++    acquired: usize,
++    released: usize,
++    active: usize,
++};
++
++pub fn debugLockStats(fs: *FileSystem) LockStats {
++    return .{
++        .acquired = fs.acquired_locks.load(.acquire),
++        .released = fs.released_locks.load(.acquire),
++        .active = fs.active_locks.load(.acquire),
++    };
++}
++
++pub fn debugDiskReadCount(fs: *FileSystem) usize {
++    return fs.disk_reads.load(.acquire);
++}
++
++pub fn debugCacheCount(fs: *FileSystem) !usize {
++    try fs.map_lock.lock(fs.io);
++    defer fs.map_lock.unlock(fs.io);
++    return fs.map.count();
++}
++
++pub fn debugCacheContains(fs: *FileSystem, path: []const u8) !bool {
++    try fs.map_lock.lock(fs.io);
++    defer fs.map_lock.unlock(fs.io);
++    return fs.map.contains(path);
++}
++
++pub fn debugCacheRefs(fs: *FileSystem, path: []const u8) !?usize {
++    try fs.map_lock.lock(fs.io);
++    defer fs.map_lock.unlock(fs.io);
++    const entry = fs.map.get(path) orelse return null;
++    return entry.refs.load(.acquire);
++}
++
++pub fn debugIsFileLockHeld(fs: *FileSystem, path: []const u8) !bool {
++    try fs.map_lock.lock(fs.io);
++    defer fs.map_lock.unlock(fs.io);
++    const entry = fs.map.get(path) orelse return false;
++    return entry.active_lease_id.load(.acquire) != 0;
++}
++
+ const FileEntry = struct {
++    /// Owned copy of the canonical root-relative cache key.
++    path: []const u8,
++    /// Owned file content; never mutated in place while any lease references it.
++    content: []const u8,
++    mtime_ns: i96,
++    /// Serializes lockFile() owners of this path. Never acquired by
++    /// readFile/writeFile/deleteFile/deleteTree, so callers holding a FileLock
++    /// can still call those operations on the same path without re-entrant
++    /// deadlock.
+     file_lock: Io.Mutex = .init,
+-    content: ?[]const u8,
+-    mtime: i64,
++    /// One reference belongs to the cache map; each granted FileLock lease adds
++    /// one. The entry is freed exactly when the last reference is dropped, and
++    /// only after it has been detached from the map.
++    refs: std.atomic.Value(usize) = .init(1),
++    detached: bool = false,
++    /// 0 when no lockFile() lease is currently active.
++    active_lease_id: std.atomic.Value(usize) = .init(0),
++    owner_thread: std.atomic.Value(usize) = .init(0),
+ };
+ 
+ const WatchSubscriber = struct {
+@@ -46,18 +131,93 @@ pub const ReadDir = struct {
+     }
+ };
+ 
++pub const StatePathError = error{
++    EmptyPath,
++    PathTooLong,
++    AbsolutePath,
++    PathTraversal,
++    InvalidPathComponent,
++};
++
++/// Validates a path relative to the state root.
++///
++/// Rules:
++/// - must be non-empty and at most `max_state_path_bytes`;
++/// - must be relative (no leading '/' or '\\', no drive/stream ':' prefix);
++/// - components are separated by '/' only; '\\', NUL, empty components,
++///   trailing '/', and '.' components are rejected;
++/// - '..' components are rejected (no traversal outside the state root).
++pub fn validateStatePath(path: []const u8) StatePathError!void {
++    if (path.len == 0) return error.EmptyPath;
++    if (path.len > max_state_path_bytes) return error.PathTooLong;
++    if (path[0] == '/' or path[0] == '\\') return error.AbsolutePath;
++    if (std.mem.indexOfScalar(u8, path, 0) != null) return error.InvalidPathComponent;
++    if (std.mem.indexOfScalar(u8, path, ':') != null) return error.AbsolutePath;
++    if (std.mem.indexOfScalar(u8, path, '\\') != null) return error.InvalidPathComponent;
++    if (path[path.len - 1] == '/') return error.InvalidPathComponent;
++
++    var components = std.mem.splitScalar(u8, path, '/');
++    while (components.next()) |component| {
++        if (component.len == 0) return error.InvalidPathComponent;
++        if (std.mem.eql(u8, component, ".")) return error.InvalidPathComponent;
++        if (std.mem.eql(u8, component, "..")) return error.PathTraversal;
++    }
++}
++
++/// True when `path` equals `prefix` or is a descendant of `prefix` on a path
++/// component boundary. Prevents "player/1" from matching "player/10".
++fn hasPathPrefix(path: []const u8, prefix: []const u8) bool {
++    if (path.len == prefix.len) return std.mem.eql(u8, path, prefix);
++    if (path.len < prefix.len + 1) return false;
++    return std.mem.startsWith(u8, path, prefix) and path[prefix.len] == '/';
++}
++
++pub fn sceneDataDirPath(buf: []u8, player_id: i32) ![]const u8 {
++    return std.fmt.bufPrint(buf, "player/{d}/scene", .{player_id});
++}
++
++pub fn sceneDirPath(buf: []u8, player_id: i32, scene_id: i32) ![]const u8 {
++    return std.fmt.bufPrint(buf, "player/{d}/scene/{d}", .{ player_id, scene_id });
++}
++
++pub fn sceneEntityDirPath(buf: []u8, player_id: i32, scene_id: i32) ![]const u8 {
++    return std.fmt.bufPrint(buf, "player/{d}/scene/{d}/entity", .{ player_id, scene_id });
++}
++
++pub fn entityDirPath(buf: []u8, player_id: i32, scene_id: i32, net_id: i64) ![]const u8 {
++    return std.fmt.bufPrint(buf, "player/{d}/scene/{d}/entity/{d}", .{ player_id, scene_id, net_id });
++}
++
++/// Opens the single state root. All FileSystem APIs take paths relative to this
++/// handle, never paths relative to the process cwd.
++///
++/// Rule:
++/// - empty root or NUL byte -> error.EmptyStateDir / error.InvalidStateDir;
++/// - relative roots ("state", "../state", ...) resolve once, at init, against cwd;
++/// - absolute roots (including a filesystem root) are opened through the
++///   platform absolute-directory API and then used as the sole state root;
++/// - in every case state-internal paths remain validated relative paths, so
++///   the root directory itself can never be deleted or escaped.
+ pub fn init(gpa: Allocator, io: Io, root_path: []const u8) !FileSystem {
+-    const root_dir = try Io.Dir.cwd().openDir(io, root_path, .{ .iterate = true });
++    if (root_path.len == 0) return error.EmptyStateDir;
++    if (std.mem.indexOfScalar(u8, root_path, 0) != null) return error.InvalidStateDir;
++
++    const root_dir = if (std.fs.path.isAbsolute(root_path))
++        try Io.Dir.openDirAbsolute(io, root_path, .{ .iterate = true })
++    else
++        try Io.Dir.cwd().openDir(io, root_path, .{ .iterate = true });
++
+     return .{ .root_dir = root_dir, .gpa = gpa, .io = io };
+ }
+ 
+ pub fn deinit(fs: *FileSystem) void {
+     var iterator = fs.map.iterator();
+     while (iterator.next()) |entry| {
+-        fs.gpa.free(entry.key_ptr.*);
+-
+-        if (entry.value_ptr.content) |content|
+-            fs.gpa.free(content);
++        const file_entry = entry.value_ptr.*;
++        std.debug.assert(file_entry.refs.load(.acquire) == 1);
++        fs.gpa.free(file_entry.content);
++        fs.gpa.free(file_entry.path);
++        fs.gpa.destroy(file_entry);
+     }
+ 
+     for (fs.watchers.items) |watcher| {
+@@ -70,54 +230,166 @@ pub fn deinit(fs: *FileSystem) void {
+     fs.root_dir.close(fs.io);
+ }
+ 
++fn destroyEntry(fs: *FileSystem, entry: *FileEntry) void {
++    fs.gpa.free(entry.content);
++    fs.gpa.free(entry.path);
++    fs.gpa.destroy(entry);
++}
++
++fn releaseEntryRef(fs: *FileSystem, entry: *FileEntry) void {
++    const prev = entry.refs.fetchSub(1, .acq_rel);
++    std.debug.assert(prev >= 1);
++    if (prev == 1) {
++        std.debug.assert(entry.detached);
++        fs.destroyEntry(entry);
++    }
++}
++
++/// Removes an entry from the map and drops the cache reference. If leases are
++/// still active, the entry (and its content/path) stays alive until the last
++/// lease is released.
++fn detachEntryLocked(fs: *FileSystem, entry: *FileEntry) void {
++    std.debug.assert(!entry.detached);
++    const removed = fs.map.fetchSwapRemove(entry.path) orelse unreachable;
++    std.debug.assert(removed.value == entry);
++    entry.detached = true;
++    fs.releaseEntryRef(entry);
++}
++
++fn dropCachePrefixLocked(fs: *FileSystem, prefix: []const u8) usize {
++    var removed: usize = 0;
++    var i: usize = 0;
++    while (i < fs.map.count()) {
++        const entry = fs.map.values()[i];
++        if (hasPathPrefix(entry.path, prefix)) {
++            const kv = fs.map.fetchSwapRemove(entry.path) orelse unreachable;
++            std.debug.assert(kv.value == entry);
++            entry.detached = true;
++            fs.releaseEntryRef(entry);
++            removed += 1;
++        } else i += 1;
++    }
++    return removed;
++}
++
++/// Installs new content for an existing mapped entry. Always consumes
++/// `owned_content`. If active leases reference the old content, the old entry
++/// is detached from the map and kept alive by its leases while a fresh entry is
++/// published under the same key.
++fn storeContentLocked(fs: *FileSystem, entry: *FileEntry, owned_content: []const u8, mtime_ns: i96) !*FileEntry {
++    if (entry.refs.load(.acquire) == 1) {
++        fs.gpa.free(entry.content);
++        entry.content = owned_content;
++        entry.mtime_ns = mtime_ns;
++        return entry;
++    }
++
++    const key = fs.gpa.dupe(u8, entry.path) catch |err| {
++        fs.gpa.free(owned_content);
++        return err;
++    };
++    const fresh = fs.gpa.create(FileEntry) catch |err| {
++        fs.gpa.free(key);
++        fs.gpa.free(owned_content);
++        return err;
++    };
++    fresh.* = .{
++        .path = key,
++        .content = owned_content,
++        .mtime_ns = mtime_ns,
++    };
++
++    fs.map.ensureUnusedCapacity(fs.gpa, 1) catch |err| {
++        fs.gpa.free(key);
++        fs.gpa.free(owned_content);
++        fs.gpa.destroy(fresh);
++        return err;
++    };
++
++    const removed = fs.map.fetchSwapRemove(entry.path) orelse unreachable;
++    std.debug.assert(removed.value == entry);
++    entry.detached = true;
++    fs.releaseEntryRef(entry);
++    fs.map.putAssumeCapacity(key, fresh);
++    return fresh;
++}
++
++fn statFileMtimeNsLocked(fs: *FileSystem, path: []const u8) !?i96 {
++    const stat = fs.root_dir.statFile(fs.io, path, .{}) catch |err| switch (err) {
++        error.FileNotFound => return null,
++        else => return err,
++    };
++    return stat.mtime.toNanoseconds();
++}
++
++fn readEntireFileAllocLocked(fs: *FileSystem, sub_path: []const u8) !?[]u8 {
++    if (fs.test_fault == .open_file_fail) return error.AccessDenied;
++
++    var file = fs.root_dir.openFile(fs.io, sub_path, .{}) catch |err| switch (err) {
++        error.FileNotFound => return null,
++        else => return err,
++    };
++
++    defer file.close(fs.io);
++    _ = fs.disk_reads.fetchAdd(1, .monotonic);
++
++    var reader = file.reader(fs.io, "");
++    return try reader.interface.allocRemaining(fs.gpa, .unlimited);
++}
++
+ pub fn readFile(fs: *FileSystem, caller_gpa: Allocator, path: []const u8) !?[:0]u8 {
++    try validateStatePath(path);
+     try fs.map_lock.lock(fs.io);
+     defer fs.map_lock.unlock(fs.io);
+ 
+-    if (fs.map.getPtr(path)) |cached| {
+-        try cached.file_lock.lock(fs.io);
+-        defer cached.file_lock.unlock(fs.io);
+-
+-        if (fs.root_dir.statFile(fs.io, path, .{})) |stat| {
+-            if (stat.mtime.toSeconds() > cached.mtime) {
+-                const cached_content = (try readEntireFileAlloc(fs.io, fs.root_dir, path, fs.gpa)) orelse return null;
+-                errdefer fs.gpa.free(cached_content);
+-                const content = try caller_gpa.dupeZ(u8, cached_content);
+-
+-                if (cached.content) |old_content|
+-                    fs.gpa.free(old_content);
+-
+-                cached.mtime = stat.mtime.toSeconds();
+-                cached.content = cached_content;
+-                return content;
+-            } else return if (cached.content) |content| try caller_gpa.dupeZ(u8, content) else null;
+-        } else |_| {
+-            if (cached.content) |content| {
+-                fs.gpa.free(content);
+-                cached.content = null;
+-            }
+-
++    if (fs.map.get(path)) |entry| {
++        const disk_mtime_ns = (try fs.statFileMtimeNsLocked(path)) orelse {
++            fs.detachEntryLocked(entry);
+             return null;
+-        }
+-    } else {
+-        const stat = fs.root_dir.statFile(fs.io, path, .{}) catch |err| switch (err) {
+-            error.FileNotFound => return null,
+-            else => return err,
+         };
+ 
+-        const cached_content = (try readEntireFileAlloc(fs.io, fs.root_dir, path, fs.gpa)) orelse return null;
+-        errdefer fs.gpa.free(cached_content);
++        if (disk_mtime_ns == entry.mtime_ns) {
++            return try caller_gpa.dupeZ(u8, entry.content);
++        }
++
++        const new_content = (try fs.readEntireFileAllocLocked(path)) orelse {
++            fs.detachEntryLocked(entry);
++            return null;
++        };
+ 
+-        try fs.map.put(fs.gpa, try fs.gpa.dupe(u8, path), .{
+-            .content = cached_content,
+-            .mtime = stat.mtime.toSeconds(),
+-        });
++        const result = caller_gpa.dupeZ(u8, new_content) catch |err| {
++            fs.gpa.free(new_content);
++            return err;
++        };
++        errdefer caller_gpa.free(result);
+ 
+-        return try caller_gpa.dupeZ(u8, cached_content);
++        _ = try fs.storeContentLocked(entry, new_content, disk_mtime_ns);
++        return result;
+     }
++
++    const disk_mtime_ns = (try fs.statFileMtimeNsLocked(path)) orelse return null;
++    const content = (try fs.readEntireFileAllocLocked(path)) orelse return null;
++    errdefer fs.gpa.free(content);
++
++    const result = try caller_gpa.dupeZ(u8, content);
++    errdefer caller_gpa.free(result);
++
++    const key = try fs.gpa.dupe(u8, path);
++    errdefer fs.gpa.free(key);
++    const entry = try fs.gpa.create(FileEntry);
++    errdefer fs.gpa.destroy(entry);
++    entry.* = .{
++        .path = key,
++        .content = content,
++        .mtime_ns = disk_mtime_ns,
++    };
++    try fs.map.put(fs.gpa, key, entry);
++    return result;
+ }
+ 
+ pub fn readDir(fs: *FileSystem, path: []const u8) !?ReadDir {
++    try validateStatePath(path);
++
+     var dir = fs.root_dir.openDir(fs.io, path, .{ .iterate = true }) catch |err| switch (err) {
+         error.FileNotFound => return null,
+         else => return err,
+@@ -146,57 +418,145 @@ pub fn readDir(fs: *FileSystem, path: []const u8) !?ReadDir {
+     };
+ }
+ 
+-fn readEntireFileAlloc(io: Io, dir: Io.Dir, sub_path: []const u8, a: Allocator) !?[]u8 {
+-    var file = dir.openFile(io, sub_path, .{}) catch |err| switch (err) {
+-        error.FileNotFound => return null,
++/// Returns true when `path` exists as a directory containing at least one
++/// subdirectory. `FileNotFound` is reported as `false`; every other error
++/// (permissions, not-a-directory, IO) is propagated so callers can fail closed
++/// instead of treating unreadable data as "absent".
++pub fn hasSubdirectory(fs: *FileSystem, path: []const u8) !bool {
++    try validateStatePath(path);
++
++    var dir = fs.root_dir.openDir(fs.io, path, .{ .iterate = true }) catch |err| switch (err) {
++        error.FileNotFound => return false,
+         else => return err,
+     };
++    defer dir.close(fs.io);
++
++    var iterator = dir.iterate();
++    while (try iterator.next(fs.io)) |entry| {
++        if (entry.kind == .directory) return true;
++    }
++    return false;
++}
+ 
+-    defer file.close(io);
++fn makeDirAndWriteFileLocked(fs: *FileSystem, path: []const u8, content: []const u8) !void {
++    if (std.mem.findScalarLast(u8, path, '/')) |last_segment_begin| {
++        const dir_path = path[0..last_segment_begin];
++        try fs.root_dir.createDirPath(fs.io, dir_path);
++    }
++
++    const file = try fs.root_dir.createFile(fs.io, path, .{});
++    defer file.close(fs.io);
+ 
+-    var reader = file.reader(io, "");
+-    return try reader.interface.allocRemaining(a, .unlimited);
++    if (fs.test_fault == .write_file_fail) {
++        const partial_len = @min(content.len, 1);
++        if (partial_len > 0) file.writeStreamingAll(fs.io, content[0..partial_len]) catch {};
++        return error.AccessDenied;
++    }
++
++    try file.writeStreamingAll(fs.io, content);
+ }
+ 
++/// Writes the file to disk first. Cache state is updated only after the disk
++/// write succeeds; a failed disk write leaves the previous cache state intact
++/// (never marking the new content successful).
+ pub fn writeFile(fs: *FileSystem, path: []const u8, content: []const u8) !void {
++    try validateStatePath(path);
+     try fs.map_lock.lock(fs.io);
+     defer fs.map_lock.unlock(fs.io);
+ 
+-    if (fs.map.getPtr(path)) |cached| {
+-        try cached.file_lock.lock(fs.io);
+-        defer cached.file_lock.unlock(fs.io);
++    const existing = fs.map.get(path);
+ 
+-        if (cached.content) |old_content| fs.gpa.free(old_content);
+-        cached.content = try fs.gpa.dupe(u8, content);
+-    } else {
+-        const realtime_clock: Io.Clock = .real;
+-        try fs.map.put(fs.gpa, try fs.gpa.dupe(u8, path), .{
+-            .content = try fs.gpa.dupe(u8, content),
+-            .mtime = @intCast(realtime_clock.now(fs.io).toSeconds()),
+-        });
++    // Pre-allocate all cache structures before touching the disk so allocation
++    // failure cannot leave a half-updated cache after a successful disk write.
++    const new_content = try fs.gpa.dupe(u8, content);
++    var content_owned = true;
++    defer if (content_owned) fs.gpa.free(new_content);
++
++    var pending_entry: ?*FileEntry = null;
++    defer if (pending_entry) |entry| {
++        fs.gpa.free(entry.path);
++        fs.gpa.destroy(entry);
++    };
++
++    if (existing == null) {
++        try fs.map.ensureUnusedCapacity(fs.gpa, 1);
++        const key = try fs.gpa.dupe(u8, path);
++        const entry = fs.gpa.create(FileEntry) catch |err| {
++            fs.gpa.free(key);
++            return err;
++        };
++        entry.* = .{
++            .path = key,
++            .content = "",
++            .mtime_ns = 0,
++        };
++        pending_entry = entry;
++    }
++
++    try fs.makeDirAndWriteFileLocked(path, content);
++
++    const mirror_mtime_ns: i96 = (fs.statFileMtimeNsLocked(path) catch null) orelse 0;
++
++    if (fs.test_fault == .cache_update_fail) {
++        if (existing) |entry| fs.detachEntryLocked(entry);
++        return error.OutOfMemory;
+     }
+ 
+-    try makeDirAndWriteFile(fs.io, fs.root_dir, path, content);
++    if (existing) |entry| {
++        // storeContentLocked always consumes new_content, even on error.
++        content_owned = false;
++        const stored = fs.storeContentLocked(entry, new_content, mirror_mtime_ns);
++        if (stored) |_| {} else |err| {
++            // Disk already holds the new content; do not leave an old cache
++            // entry claiming the previous value.
++            if (!entry.detached) fs.detachEntryLocked(entry);
++            return err;
++        }
++    } else {
++        const entry = pending_entry.?;
++        pending_entry = null;
++        entry.content = new_content;
++        entry.mtime_ns = mirror_mtime_ns;
++        content_owned = false;
++        fs.map.putAssumeCapacity(entry.path, entry);
++    }
+ }
+ 
++/// Deletes a file and invalidates its cache entry. The cache entry is dropped
++/// only after the disk delete succeeds (or the file is already absent). A
++/// failed disk delete leaves the cache untouched and returns the IO error.
+ pub fn deleteFile(fs: *FileSystem, path: []const u8) !void {
++    try validateStatePath(path);
+     try fs.map_lock.lock(fs.io);
+     defer fs.map_lock.unlock(fs.io);
+ 
+-    if (fs.map.getPtr(path)) |cached| {
+-        try cached.file_lock.lock(fs.io);
+-        defer cached.file_lock.unlock(fs.io);
+-
+-        if (cached.content) |content| {
+-            fs.gpa.free(content);
+-            cached.content = null;
+-        }
+-    }
++    if (fs.test_fault == .delete_file_fail) return error.AccessDenied;
+ 
+     fs.root_dir.deleteFile(fs.io, path) catch |err| switch (err) {
+         error.FileNotFound => {},
+         else => return err,
+     };
++
++    if (fs.map.get(path)) |entry| fs.detachEntryLocked(entry);
++}
++
++/// Recursively deletes `path` and invalidates every cache entry equal to or
++/// beneath `path` using path-component boundaries. Cache invalidation runs for
++/// both success and failure because directory deletion is non-atomic and may
++/// have removed part of the tree; the original IO error is returned.
++pub fn deleteTree(fs: *FileSystem, path: []const u8) !void {
++    try validateStatePath(path);
++    try fs.map_lock.lock(fs.io);
++    defer fs.map_lock.unlock(fs.io);
++
++    if (fs.test_fault == .delete_tree_fail) {
++        _ = fs.dropCachePrefixLocked(path);
++        return error.AccessDenied;
++    }
++
++    const result = fs.root_dir.deleteTree(fs.io, path);
++    _ = fs.dropCachePrefixLocked(path);
++    return result;
+ }
+ 
+ pub const Changes = struct {
+@@ -274,7 +634,7 @@ pub fn watch(fs: *FileSystem) !void {
+                 if (entry.kind != .file) continue;
+                 if (std.mem.startsWith(u8, entry.path, watcher.basepath)) {
+                     const file_stat = fs.root_dir.statPath(fs.io, entry.path, .{}) catch continue;
+-                    if (!(try fs.isChangeAcknowledged(entry.path, file_stat.mtime.toSeconds()))) {
++                    if (!(try fs.isChangeAcknowledged(entry.path, file_stat.mtime.toNanoseconds()))) {
+                         try changes.append(arena.allocator(), .{
+                             .path = try arena.allocator().dupe(u8, entry.path),
+                         });
+@@ -302,106 +662,136 @@ pub fn watch(fs: *FileSystem) !void {
+     }
+ }
+ 
+-fn isChangeAcknowledged(fs: *FileSystem, path: []const u8, mtime: i64) !bool {
++fn isChangeAcknowledged(fs: *FileSystem, path: []const u8, mtime_ns: i96) !bool {
+     try fs.map_lock.lock(fs.io);
+     defer fs.map_lock.unlock(fs.io);
+ 
+-    const entry = fs.map.getPtr(path) orelse return false;
+-    return entry.mtime >= mtime;
+-}
+-
+-fn makeDirAndWriteFile(io: Io, dir: Io.Dir, sub_path: []const u8, content: []const u8) !void {
+-    if (std.mem.findScalarLast(u8, sub_path, '/')) |last_segment_begin| {
+-        const dir_path = sub_path[0..last_segment_begin];
+-        try dir.createDirPath(io, dir_path);
+-    }
+-
+-    const file = try dir.createFile(io, sub_path, .{});
+-    defer file.close(io);
+-
+-    try file.writeStreamingAll(io, content);
++    const entry = fs.map.get(path) orelse return false;
++    return entry.mtime_ns >= mtime_ns;
+ }
+ 
+ pub const FileLock = struct {
+     fs: *FileSystem,
+-    path: []const u8,
++    entry: *FileEntry,
+     content: []const u8,
+     mutex: *Io.Mutex,
++    lease_id: usize,
+ 
++    /// Releases the file lock and its lease reference. If `replace_with` is
++    /// given, the new content is written through the regular writeFile path
++    /// after the lock is released (disk first, then cache).
+     pub fn unlock(lock: *FileLock, replace_with: ?[]const u8) !void {
+-        lock.mutex.unlock(lock.fs.io);
++        const fs = lock.fs;
++        const entry = lock.entry;
++
++        if (entry.active_lease_id.cmpxchgStrong(lock.lease_id, 0, .acq_rel, .acquire) != null)
++            return error.LockAlreadyReleased;
++        entry.owner_thread.store(0, .release);
++
++        var path_buf: [max_state_path_bytes]u8 = undefined;
++        const path_copy: ?[]const u8 = if (replace_with != null) blk: {
++            const len = entry.path.len;
++            std.debug.assert(len <= path_buf.len);
++            @memcpy(path_buf[0..len], entry.path);
++            break :blk path_buf[0..len];
++        } else null;
++
++        lock.mutex.unlock(fs.io);
++        _ = fs.released_locks.fetchAdd(1, .monotonic);
++        _ = fs.active_locks.fetchSub(1, .monotonic);
++        fs.releaseEntryRef(entry);
+ 
+         if (replace_with) |new_content| {
+-            try lock.fs.writeFile(lock.path, new_content);
++            return try fs.writeFile(path_copy.?, new_content);
+         }
+     }
+ };
+ 
++/// Acquires the exclusive per-path file lock.
++///
++/// Lifecycle rules:
++/// - Returns null when the file does not exist (or vanishes during refresh),
++///   never holding the mutex or a cache lease in that case.
++/// - Every error path releases the mutex if it was acquired and leaves no
++///   lease or cache entry behind for newly created entries.
++/// - Successful locks hold one lease reference; `unlock` releases the mutex,
++///   the lease, and (when detached) the entry exactly once.
++/// - Re-entrant lockFile on the same path from the thread already holding the
++///   lease returns error.FileLockReentrant instead of dead-locking.
+ pub fn lockFile(fs: *FileSystem, path: []const u8) !?FileLock {
++    try validateStatePath(path);
+     try fs.map_lock.lock(fs.io);
+     defer fs.map_lock.unlock(fs.io);
+ 
+-    if (fs.map.getPtr(path)) |cached| {
+-        try cached.file_lock.lock(fs.io);
+-
+-        if (fs.root_dir.statFile(fs.io, path, .{})) |stat| {
+-            if (stat.mtime.toSeconds() > cached.mtime) {
+-                const content = (try readEntireFileAlloc(fs.io, fs.root_dir, path, fs.gpa)) orelse return null;
+-                errdefer fs.gpa.free(content);
+-
+-                if (cached.content) |old_content|
+-                    fs.gpa.free(old_content);
+-
+-                cached.mtime = stat.mtime.toSeconds();
+-                cached.content = content;
+-                return .{
+-                    .fs = fs,
+-                    .path = path,
+-                    .content = cached.content.?,
+-                    .mutex = &cached.file_lock,
+-                };
+-            } else return if (cached.content) |content| {
+-                return .{
+-                    .fs = fs,
+-                    .path = path,
+-                    .content = content,
+-                    .mutex = &cached.file_lock,
+-                };
+-            } else {
+-                cached.file_lock.unlock(fs.io);
+-                return null;
+-            };
+-        } else |_| {
+-            if (cached.content) |content| {
+-                fs.gpa.free(content);
+-                cached.file_lock.unlock(fs.io);
+-                cached.content = null;
+-            }
++    if (fs.test_fault == .lock_fail) return error.AccessDenied;
+ 
+-            return null;
+-        }
++    var entry: *FileEntry = undefined;
++    if (fs.map.get(path)) |existing| {
++        entry = existing;
+     } else {
+-        const stat = fs.root_dir.statFile(fs.io, path, .{}) catch |err| switch (err) {
+-            error.FileNotFound => return null,
+-            else => return err,
+-        };
+-
+-        const content = (try readEntireFileAlloc(fs.io, fs.root_dir, path, fs.gpa)) orelse return null;
++        const stat_mtime_ns = (try fs.statFileMtimeNsLocked(path)) orelse return null;
++        const content = (try fs.readEntireFileAllocLocked(path)) orelse return null;
+         errdefer fs.gpa.free(content);
+ 
+-        try fs.map.put(fs.gpa, try fs.gpa.dupe(u8, path), .{
++        const key = try fs.gpa.dupe(u8, path);
++        errdefer fs.gpa.free(key);
++        const new_entry = try fs.gpa.create(FileEntry);
++        errdefer fs.gpa.destroy(new_entry);
++        new_entry.* = .{
++            .path = key,
+             .content = content,
+-            .mtime = stat.mtime.toSeconds(),
+-        });
++            .mtime_ns = stat_mtime_ns,
++        };
++        try fs.map.put(fs.gpa, key, new_entry);
++        entry = new_entry;
++    }
+ 
+-        const cached = fs.map.getPtr(path).?;
+-        try cached.file_lock.lock(fs.io);
++    const current_thread: usize = @intCast(std.Thread.getCurrentId());
++    if (entry.active_lease_id.load(.acquire) != 0 and entry.owner_thread.load(.acquire) == current_thread)
++        return error.FileLockReentrant;
+ 
+-        return .{
+-            .fs = fs,
+-            .path = path,
+-            .content = cached.content.?,
+-            .mutex = &cached.file_lock,
++    entry.file_lock.lock(fs.io) catch |err| return err;
++
++    const disk_mtime_ns = fs.statFileMtimeNsLocked(path) catch |err| {
++        entry.file_lock.unlock(fs.io);
++        return err;
++    };
++    const mtime_ns = disk_mtime_ns orelse {
++        entry.file_lock.unlock(fs.io);
++        if (!entry.detached) fs.detachEntryLocked(entry);
++        return null;
++    };
++
++    if (mtime_ns != entry.mtime_ns) {
++        const new_content = (fs.readEntireFileAllocLocked(path) catch |err| {
++            entry.file_lock.unlock(fs.io);
++            return err;
++        }) orelse {
++            entry.file_lock.unlock(fs.io);
++            if (!entry.detached) fs.detachEntryLocked(entry);
++            return null;
+         };
++
++        // No other lease can be active while we hold file_lock; any transient
++        // extra reference belongs to an unlock() that already finished using
++        // the content, so replacing in place is safe.
++        fs.gpa.free(entry.content);
++        entry.content = new_content;
++        entry.mtime_ns = mtime_ns;
+     }
++
++    const lease_id = fs.lease_seq.fetchAdd(1, .monotonic) + 1;
++    entry.owner_thread.store(current_thread, .release);
++    entry.active_lease_id.store(lease_id, .release);
++    _ = entry.refs.fetchAdd(1, .acq_rel);
++    _ = fs.acquired_locks.fetchAdd(1, .monotonic);
++    _ = fs.active_locks.fetchAdd(1, .monotonic);
++
++    return .{
++        .fs = fs,
++        .entry = entry,
++        .content = entry.content,
++        .mutex = &entry.file_lock,
++        .lease_id = lease_id,
++    };
+ }
+diff --git a/gamesv/src/logic/Scene.zig b/gamesv/src/logic/Scene.zig
+index b5d699e..5beac8f 100644
+--- a/gamesv/src/logic/Scene.zig
++++ b/gamesv/src/logic/Scene.zig
+@@ -196,13 +196,10 @@ pub fn Query(comptime types: []const type) type {
+ }
+ 
+ pub fn clear_entities(scene: *Scene, arena: *std.heap.ArenaAllocator, fs: *FileSystem) !void {
+-    const entity_dir = try std.fmt.allocPrint(
+-        arena.allocator(),
+-        "state/player/{d}/scene/{d}/entity",
+-        .{ scene.player_id, scene.instance_id },
+-    );
+-
+-    try std.Io.Dir.cwd().deleteTree(fs.io, entity_dir);
++    _ = arena;
++    var path_buf: [FileSystem.max_state_path_bytes]u8 = undefined;
++    const entity_dir = try FileSystem.sceneEntityDirPath(&path_buf, scene.player_id, scene.instance_id);
++    try fs.deleteTree(entity_dir);
+ }
+ 
+ pub fn init(
+@@ -222,9 +219,10 @@ pub fn init(
+         "player/{d}/scene/{d}/instance",
+         .{ player_id, instance_id },
+     );
++    errdefer instance.deinit(gpa);
+     instance.buff_handle = 0;
+ 
+-    const formation_info = try file_util.loadOrCreateZon(
++    var formation_info = try file_util.loadOrCreateZon(
+         FormationInfo,
+         gpa,
+         arena.allocator(),
+@@ -232,8 +230,9 @@ pub fn init(
+         "player/{d}/formation_info",
+         .{player_id},
+     );
++    errdefer formation_info.deinit(gpa);
+ 
+-    const explore_tools_info = try file_util.loadOrCreateZon(
++    var explore_tools_info = try file_util.loadOrCreateZon(
+         ExploreToolsInfo,
+         gpa,
+         arena.allocator(),
+@@ -241,6 +240,7 @@ pub fn init(
+         "player/{d}/explore_tools_info",
+         .{player_id},
+     );
++    errdefer explore_tools_info.deinit(gpa);
+ 
+     var scene: Scene = .{
+         .player_id = player_id,
+@@ -252,8 +252,6 @@ pub fn init(
+ 
+     try scene.clear_entities(&arena, fs);
+ 
+-    errdefer scene.deinit(gpa, fs);
+-
+     return scene;
+ }
+ 
+@@ -279,7 +277,12 @@ pub fn deinit(scene: *Scene, gpa: Allocator, fs: *FileSystem) void {
+ 
+     var arena = std.heap.ArenaAllocator.init(gpa);
+     defer arena.deinit();
+-    scene.clear_entities(&arena, fs) catch return;
++    scene.clear_entities(&arena, fs) catch |err| {
++        std.log.scoped(.scene).err(
++            "failed to clear entities for player({d}) scene({d}): {t}",
++            .{ scene.player_id, scene.instance_id, err },
++        );
++    };
+ }
+ 
+ pub fn spawn(scene: *Scene, gpa: Allocator, fs: *FileSystem, components: anytype) !Entity {
+@@ -739,23 +742,9 @@ pub fn delete(
+     scene_id: i32,
+     net_id: i64,
+ ) !void {
+-    var path_buf: [512]u8 = undefined;
+-    const path = try std.fmt.bufPrint(
+-        path_buf[0..],
+-        "player/{d}/scene/{d}/entity/{d}",
+-        .{ player_id, scene_id, net_id },
+-    );
+-    try fs.root_dir.deleteTree(fs.io, path);
+-
+-    try fs.map_lock.lock(fs.io);
+-    defer fs.map_lock.unlock(fs.io);
+-
+-    if (fs.map.fetchSwapRemove(path)) |entry| {
+-        fs.gpa.free(entry.key);
+-        if (entry.value.content) |content| {
+-            fs.gpa.free(content);
+-        }
+-    }
++    var path_buf: [FileSystem.max_state_path_bytes]u8 = undefined;
++    const path = try FileSystem.entityDirPath(&path_buf, player_id, scene_id, net_id);
++    try fs.deleteTree(path);
+ }
+ 
+ pub fn remove(scene: *Scene, gpa: Allocator, fs: *FileSystem, net_id: i64) !void {
+diff --git a/gamesv/src/logic/handlers/scene.zig b/gamesv/src/logic/handlers/scene.zig
+index caaed2c..ac7da94 100644
+--- a/gamesv/src/logic/handlers/scene.zig
++++ b/gamesv/src/logic/handlers/scene.zig
+@@ -181,17 +181,27 @@ pub fn exploreSkillNotify(alloc: mem.Alloc, scene: *Scene, conn: *Connection, io
+     try conn.push(alloc.gpa, io, vision_explore_notify);
+ }
+ 
+-fn has_scene_data(fs: *FileSystem, arena: std.mem.Allocator, player_id: i32) bool {
+-    const path = std.fmt.allocPrint(arena, "state/player/{d}/scene", .{player_id}) catch return false;
+-    const dir = std.Io.Dir.cwd().openDir(fs.io, path, .{ .iterate = true }) catch return false;
+-    defer dir.close(fs.io);
+-    var it = dir.iterate();
+-    while (it.next(fs.io) catch return false) |entry| {
+-        if (entry.kind == .directory) return true;
+-    }
+-    return false;
++/// Reports whether the player already has persisted scene data. Paths are
++/// derived from the FileSystem state root (--state-dir), never from cwd.
++/// `FileNotFound` is false; other IO errors propagate (fail closed) so callers
++/// do not overwrite existing data with defaults when the state directory is
++/// unreadable.
++fn has_scene_data(fs: *FileSystem, arena: std.mem.Allocator, player_id: i32) !bool {
++    _ = arena;
++    var path_buf: [FileSystem.max_state_path_bytes]u8 = undefined;
++    const path = try FileSystem.sceneDataDirPath(&path_buf, player_id);
++    return try fs.hasSubdirectory(path);
+ }
+ 
++/// Test-facing access to `has_scene_data`. It lives in a nested namespace
++/// because the event dispatcher reflects over every top-level `pub fn` in
++/// handler modules and expects its first parameter to be an event type.
++pub const TestHooks = struct {
++    pub fn hasSceneData(fs: *FileSystem, arena: std.mem.Allocator, player_id: i32) !bool {
++        return has_scene_data(fs, arena, player_id);
++    }
++};
++
+ pub fn onInitialSceneJoin(
+     event: EventQueue.Dequeue(.initial_scene_join),
+     events: *EventQueue,
+@@ -208,7 +218,7 @@ pub fn onInitialSceneJoin(
+     io: Io,
+ ) !void {
+     const log = std.log.scoped(.initial_scene_join);
+-    const no_scene_data = !has_scene_data(fs, alloc.arena, scene_comp.player_id);
++    const no_scene_data = !(try has_scene_data(fs, alloc.arena, scene_comp.player_id));
+     const now_ms = (Io.Clock.awake).now(io).toMilliseconds();
+ 
+     if (cur_scene.*) |*active_scene| {
+diff --git a/common/src/filesystem_c1_test.zig b/common/src/filesystem_c1_test.zig
+new file mode 100644
+index 0000000..bdeb169
+--- /dev/null
++++ b/common/src/filesystem_c1_test.zig
+@@ -0,0 +1,1154 @@
++const std = @import("std");
++const testing = std.testing;
++const Io = std.Io;
++const FileSystem = @import("FileSystem.zig");
++
++const io = testing.io;
++
++const TempRoot = struct {
++    tmp: testing.TmpDir,
++
++    fn init() TempRoot {
++        return .{ .tmp = testing.tmpDir(.{ .iterate = true }) };
++    }
++
++    fn cleanup(self: *TempRoot) void {
++        self.tmp.cleanup();
++    }
++
++    fn relativePath(self: *TempRoot, buf: []u8) ![]const u8 {
++        return std.fmt.bufPrint(buf, ".zig-cache/tmp/{s}", .{self.tmp.sub_path});
++    }
++
++    fn absolutePath(self: *TempRoot, buf: []u8) ![]const u8 {
++        const n = try self.tmp.dir.realPath(io, buf);
++        return buf[0..n];
++    }
++};
++
++fn openFs(root: *TempRoot, absolute: bool) !FileSystem {
++    var buf: [1024]u8 = undefined;
++    const path = if (absolute) try root.absolutePath(&buf) else try root.relativePath(&buf);
++    return try FileSystem.init(testing.allocator, io, path);
++}
++
++fn readDiskAlloc(root: *TempRoot, rel: []const u8) !?[]u8 {
++    var file = root.tmp.dir.openFile(io, rel, .{}) catch |err| switch (err) {
++        error.FileNotFound => return null,
++        else => return err,
++    };
++    defer file.close(io);
++    var reader = file.reader(io, "");
++    return try reader.interface.allocRemaining(testing.allocator, .unlimited);
++}
++
++fn writeDisk(root: *TempRoot, rel: []const u8, content: []const u8) !void {
++    if (std.mem.findScalarLast(u8, rel, '/')) |idx| {
++        try root.tmp.dir.createDirPath(io, rel[0..idx]);
++    }
++    const file = try root.tmp.dir.createFile(io, rel, .{});
++    defer file.close(io);
++    try file.writeStreamingAll(io, content);
++}
++
++fn expectDisk(root: *TempRoot, rel: []const u8, expected: []const u8) !void {
++    const data = (try readDiskAlloc(root, rel)) orelse return error.TestExpectedFileOnDisk;
++    defer testing.allocator.free(data);
++    try testing.expectEqualStrings(expected, data);
++}
++
++fn expectDiskAbsent(root: *TempRoot, rel: []const u8) !void {
++    if (try readDiskAlloc(root, rel)) |data| {
++        testing.allocator.free(data);
++        return error.TestUnexpectedFileOnDisk;
++    }
++}
++
++fn expectRead(fs: *FileSystem, path: []const u8, expected: []const u8) !void {
++    const data = (try fs.readFile(testing.allocator, path)) orelse return error.TestExpectedFile;
++    defer testing.allocator.free(data);
++    try testing.expectEqualStrings(expected, data);
++}
++
++fn expectReadNull(fs: *FileSystem, path: []const u8) !void {
++    const data = try fs.readFile(testing.allocator, path);
++    if (data) |d| {
++        testing.allocator.free(d);
++        return error.TestExpectedNull;
++    }
++}
++
++// ---------------------------------------------------------------------------
++// C1-1: unified state_dir path semantics
++// ---------------------------------------------------------------------------
++
++test "C1-P01 custom absolute state_dir roots all file operations" {
++    var root = TempRoot.init();
++    defer root.cleanup();
++    var decoy = TempRoot.init();
++    defer decoy.cleanup();
++
++    var fs = try openFs(&root, true);
++    defer fs.deinit();
++
++    try fs.writeFile("player/1/scene/2/instance", "instance-a");
++    try expectDisk(&root, "player/1/scene/2/instance", "instance-a");
++    try expectRead(&fs, "player/1/scene/2/instance", "instance-a");
++    try testing.expect(try fs.debugCacheContains("player/1/scene/2/instance"));
++
++    // Nothing leaks into the decoy root.
++    try expectDiskAbsent(&decoy, "player/1/scene/2/instance");
++
++    try fs.deleteTree("player/1/scene/2/entity");
++    try fs.deleteFile("player/1/scene/2/instance");
++    try expectDiskAbsent(&root, "player/1/scene/2/instance");
++}
++
++test "C1-P02 relative state_dir keeps keys relative to that root, not cwd" {
++    var root = TempRoot.init();
++    defer root.cleanup();
++
++    var fs = try openFs(&root, false);
++    defer fs.deinit();
++
++    const key = "c1-marker/player/1/scene/2/instance";
++    try fs.writeFile(key, "rel-root");
++    try expectDisk(&root, key, "rel-root");
++    try expectRead(&fs, key, "rel-root");
++
++    // The same relative key must not appear under the process cwd.
++    var cwd_probe = Io.Dir.cwd().openFile(io, key, .{});
++    if (cwd_probe) |*f| {
++        var file = f.*;
++        file.close(io);
++        return error.TestUnexpectedCwdFile;
++    } else |err| {
++        try testing.expectEqual(error.FileNotFound, err);
++    }
++
++    // Relative root still enforces traversal rejection inside its own tree.
++    try testing.expectError(error.PathTraversal, FileSystem.validateStatePath("c1-marker/../../outside"));
++}
++
++test "C1-P03 default state root opens and uses root-relative canonical keys" {
++    // Default --state-dir value is "state"; this test only opens it read-only.
++    var fs = try FileSystem.init(testing.allocator, io, "state");
++    defer fs.deinit();
++
++    var buf: [FileSystem.max_state_path_bytes]u8 = undefined;
++    try testing.expectEqualStrings("player/7/scene/9/entity", try FileSystem.sceneEntityDirPath(&buf, 7, 9));
++    try testing.expectEqualStrings("player/7/scene/9/entity/123", try FileSystem.entityDirPath(&buf, 7, 9, 123));
++    try testing.expectEqualStrings("player/7/scene", try FileSystem.sceneDataDirPath(&buf, 7));
++
++    // Missing default/root directory fails instead of silently falling back.
++    try testing.expectError(error.FileNotFound, FileSystem.init(testing.allocator, io, "state-c1-does-not-exist"));
++}
++
++test "C1-P04 separators: platform absolute root with backslashes and slash keys" {
++    var root = TempRoot.init();
++    defer root.cleanup();
++
++    var abs_buf: [1024]u8 = undefined;
++    const abs = try root.absolutePath(&abs_buf);
++    var fs = try FileSystem.init(testing.allocator, io, abs);
++    defer fs.deinit();
++
++    try fs.writeFile("player/1/scene/2/entity/3/config", "slash-key");
++    try expectRead(&fs, "player/1/scene/2/entity/3/config", "slash-key");
++    try expectDisk(&root, "player/1/scene/2/entity/3/config", "slash-key");
++
++    // Backslashes are rejected inside state-internal keys to avoid ambiguous
++    // component splitting; drive/stream prefixes are rejected as absolute.
++    try testing.expectError(error.InvalidPathComponent, FileSystem.validateStatePath("player\\1\\x"));
++    try testing.expectError(error.AbsolutePath, FileSystem.validateStatePath("C:/state/player/1"));
++    try testing.expectError(error.AbsolutePath, FileSystem.validateStatePath("c:player"));
++    try testing.expectError(error.AbsolutePath, FileSystem.validateStatePath("/abs/path"));
++    try testing.expectError(error.AbsolutePath, FileSystem.validateStatePath("\\abs\\path"));
++}
++
++test "C1-P05 empty paths have explicit rules" {
++    try testing.expectError(error.EmptyStateDir, FileSystem.init(testing.allocator, io, ""));
++    try testing.expectError(error.InvalidStateDir, FileSystem.init(testing.allocator, io, "state\x00bad"));
++
++    try testing.expectError(error.EmptyPath, FileSystem.validateStatePath(""));
++
++    var root = TempRoot.init();
++    defer root.cleanup();
++    var fs = try openFs(&root, true);
++    defer fs.deinit();
++
++    try testing.expectError(error.EmptyPath, fs.writeFile("", "x"));
++    try testing.expectError(error.EmptyPath, fs.readFile(testing.allocator, ""));
++    try testing.expectError(error.EmptyPath, fs.deleteFile(""));
++    try testing.expectError(error.EmptyPath, fs.deleteTree(""));
++    try testing.expectError(error.EmptyPath, fs.lockFile(""));
++    try testing.expectError(error.EmptyPath, fs.readDir(""));
++    try testing.expectError(error.EmptyPath, fs.hasSubdirectory(""));
++    try testing.expectEqual(@as(usize, 0), try fs.debugCacheCount());
++}
++
++test "C1-P06 path traversal and abnormal components are rejected without disk effects" {
++    var root = TempRoot.init();
++    defer root.cleanup();
++    var fs = try openFs(&root, true);
++    defer fs.deinit();
++
++    try root.tmp.dir.createDirPath(io, "player/1");
++    try writeDisk(&root, "player/1/keep", "keep");
++
++    const traversal_cases = [_][]const u8{
++        "..",
++        "../outside",
++        "player/../outside",
++        "player/1/../../outside",
++        "player/..",
++    };
++    for (traversal_cases) |bad| {
++        try testing.expectError(error.PathTraversal, FileSystem.validateStatePath(bad));
++        try testing.expectError(error.PathTraversal, fs.writeFile(bad, "x"));
++        try testing.expectError(error.PathTraversal, fs.readFile(testing.allocator, bad));
++        try testing.expectError(error.PathTraversal, fs.deleteTree(bad));
++        try testing.expectError(error.PathTraversal, fs.lockFile(bad));
++    }
++
++    const invalid_cases = [_][]const u8{
++        ".",
++        "./player",
++        "player/./x",
++        "player//x",
++        "player/1/",
++        "player\\1",
++        "player/1\x00x",
++    };
++    for (invalid_cases) |bad| {
++        try testing.expectError(error.InvalidPathComponent, FileSystem.validateStatePath(bad));
++        try testing.expectError(error.InvalidPathComponent, fs.writeFile(bad, "x"));
++        try testing.expectError(error.InvalidPathComponent, fs.deleteTree(bad));
++    }
++
++    var long_buf: [FileSystem.max_state_path_bytes + 8]u8 = undefined;
++    @memset(&long_buf, 'a');
++    try testing.expectError(error.PathTooLong, FileSystem.validateStatePath(&long_buf));
++
++    try expectDisk(&root, "player/1/keep", "keep");
++}
++
++test "C1-P07 adjacent directory prefix is never matched by raw startsWith" {
++    var root = TempRoot.init();
++    defer root.cleanup();
++    var fs = try openFs(&root, true);
++    defer fs.deinit();
++
++    var p1_buf: [FileSystem.max_state_path_bytes]u8 = undefined;
++    var p10_buf: [FileSystem.max_state_path_bytes]u8 = undefined;
++    var p11_buf: [FileSystem.max_state_path_bytes]u8 = undefined;
++    const p1 = try FileSystem.entityDirPath(&p1_buf, 1, 2, 1);
++    const p10 = try FileSystem.entityDirPath(&p10_buf, 1, 2, 10);
++    const p11 = try FileSystem.entityDirPath(&p11_buf, 1, 2, 11);
++
++    // Write the fixture paths via stable keys (no temporary allocations).
++    const c1 = "player/1/scene/2/entity/1/config";
++    const c10 = "player/1/scene/2/entity/10/config";
++    const c11 = "player/1/scene/2/entity/11/config";
++    try fs.writeFile(c1, "one");
++    try fs.writeFile(c10, "ten");
++    try fs.writeFile(c11, "eleven");
++    try fs.writeFile("player/1/scene/2/entity/1/next", "2");
++
++    try expectRead(&fs, c10, "ten");
++    try expectRead(&fs, c11, "eleven");
++    try testing.expect(try fs.debugCacheContains(c10));
++    try testing.expect(try fs.debugCacheContains(c11));
++
++    try fs.deleteTree(p1);
++
++    try expectDiskAbsent(&root, c1);
++    try expectDiskAbsent(&root, "player/1/scene/2/entity/1/next");
++    try expectDisk(&root, c10, "ten");
++    try expectDisk(&root, c11, "eleven");
++    try expectRead(&fs, c10, "ten");
++    try expectRead(&fs, c11, "eleven");
++    try testing.expect(!try fs.debugCacheContains(c1));
++    try testing.expect(try fs.debugCacheContains(c10));
++    try testing.expect(try fs.debugCacheContains(c11));
++
++    // Prefix deletion of "entity/10" must not touch "entity/1" or "entity/11".
++    try fs.writeFile(c1, "one-again");
++    try fs.deleteTree(p10);
++    try expectDiskAbsent(&root, c10);
++    try expectDisk(&root, c1, "one-again");
++    try expectDisk(&root, c11, "eleven");
++
++    // Unrelated scene with same entity id is untouched.
++    try fs.writeFile("player/1/scene/20/entity/1/config", "other-scene");
++    try fs.deleteTree(p11);
++    try expectDisk(&root, "player/1/scene/20/entity/1/config", "other-scene");
++}
++
++test "C1-P08 shared path builders are the single source of truth" {
++    var buf1: [FileSystem.max_state_path_bytes]u8 = undefined;
++    var buf2: [FileSystem.max_state_path_bytes]u8 = undefined;
++    var buf3: [FileSystem.max_state_path_bytes]u8 = undefined;
++    var buf4: [FileSystem.max_state_path_bytes]u8 = undefined;
++    const data_path = try FileSystem.sceneDataDirPath(&buf1, 12);
++    const scene_path = try FileSystem.sceneDirPath(&buf2, 12, 34);
++    const entity_dir_path = try FileSystem.sceneEntityDirPath(&buf3, 12, 34);
++    const entity_path = try FileSystem.entityDirPath(&buf4, 12, 34, -5);
++
++    try testing.expectEqualStrings("player/12/scene", data_path);
++    try testing.expectEqualStrings("player/12/scene/34", scene_path);
++    try testing.expectEqualStrings("player/12/scene/34/entity", entity_dir_path);
++    try testing.expectEqualStrings("player/12/scene/34/entity/-5", entity_path);
++
++    // All builders produce root-relative keys, never cwd "state/..." prefixes.
++    for ([_][]const u8{ data_path, scene_path, entity_dir_path, entity_path }) |p| {
++        try FileSystem.validateStatePath(p);
++        try testing.expect(!std.mem.startsWith(u8, p, "state/"));
++        try testing.expectEqual(@as(?usize, null), std.mem.indexOf(u8, p, "state/"));
++    }
++}
++
++// ---------------------------------------------------------------------------
++// C1-2/C1-4/C1-5: cache and disk consistency
++// ---------------------------------------------------------------------------
++
++test "C1-C01 cache hit avoids repeated disk reads" {
++    var root = TempRoot.init();
++    defer root.cleanup();
++    try writeDisk(&root, "player/1/file", "cached-body");
++
++    var fs = try openFs(&root, true);
++    defer fs.deinit();
++
++    const before = fs.debugDiskReadCount();
++    try expectRead(&fs, "player/1/file", "cached-body");
++    const after_first = fs.debugDiskReadCount();
++    try testing.expectEqual(before + 1, after_first);
++    try expectRead(&fs, "player/1/file", "cached-body");
++    try testing.expectEqual(after_first, fs.debugDiskReadCount());
++    try testing.expectEqual(@as(?usize, 1), try fs.debugCacheRefs("player/1/file"));
++}
++
++test "C1-C02 write updates disk and cache; subsequent read sees new content" {
++    var root = TempRoot.init();
++    defer root.cleanup();
++    var fs = try openFs(&root, true);
++    defer fs.deinit();
++
++    const path = "player/1/scene/2/entity/3/config";
++    try fs.writeFile(path, "v1");
++    try expectRead(&fs, path, "v1");
++    try expectDisk(&root, path, "v1");
++
++    try fs.writeFile(path, "v2-second");
++    try expectDisk(&root, path, "v2-second");
++    try expectRead(&fs, path, "v2-second");
++    try testing.expectEqual(@as(usize, 1), try fs.debugCacheCount());
++    try testing.expectEqual(@as(?usize, 1), try fs.debugCacheRefs(path));
++}
++
++test "C1-C03 deleteFile clears cache only after successful delete" {
++    var root = TempRoot.init();
++    defer root.cleanup();
++    var fs = try openFs(&root, true);
++    defer fs.deinit();
++
++    const path = "player/1/scene/2/entity/3/config";
++    try fs.writeFile(path, "gone-soon");
++    try expectRead(&fs, path, "gone-soon");
++    try testing.expect(try fs.debugCacheContains(path));
++
++    try fs.deleteFile(path);
++    try expectDiskAbsent(&root, path);
++    try testing.expect(!try fs.debugCacheContains(path));
++    try expectReadNull(&fs, path);
++
++    // Deleting an already missing file is idempotent success.
++    try fs.deleteFile(path);
++    try testing.expectEqual(@as(usize, 0), try fs.debugCacheCount());
++
++    // External removal self-heals on read.
++    try fs.writeFile(path, "external-remove");
++    try expectRead(&fs, path, "external-remove");
++    try root.tmp.dir.deleteFile(io, path);
++    try expectReadNull(&fs, path);
++    try testing.expect(!try fs.debugCacheContains(path));
++}
++
++test "C1-C04 deleteTree invalidates all descendant cache entries" {
++    var root = TempRoot.init();
++    defer root.cleanup();
++    var fs = try openFs(&root, true);
++    defer fs.deinit();
++
++    const a = "player/1/scene/2/entity/3/config";
++    const b = "player/1/scene/2/entity/3/next";
++    const c = "player/1/scene/2/entity/3/4/state";
++    try fs.writeFile(a, "a");
++    try fs.writeFile(b, "b");
++    try fs.writeFile(c, "c");
++    try expectRead(&fs, a, "a");
++    try expectRead(&fs, b, "b");
++    try expectRead(&fs, c, "c");
++    try testing.expectEqual(@as(usize, 3), try fs.debugCacheCount());
++
++    var buf: [FileSystem.max_state_path_bytes]u8 = undefined;
++    const dir = try FileSystem.entityDirPath(&buf, 1, 2, 3);
++    try fs.deleteTree(dir);
++
++    try expectDiskAbsent(&root, a);
++    try expectDiskAbsent(&root, b);
++    try expectDiskAbsent(&root, c);
++    try testing.expectEqual(@as(usize, 0), try fs.debugCacheCount());
++    try expectReadNull(&fs, a);
++    try expectReadNull(&fs, b);
++    try expectReadNull(&fs, c);
++}
++
++test "C1-C05 delete failures keep cache consistent with disk" {
++    var root = TempRoot.init();
++    defer root.cleanup();
++    var fs = try openFs(&root, true);
++    defer fs.deinit();
++
++    const path = "player/1/scene/2/entity/3/config";
++    try fs.writeFile(path, "keep-me");
++    try expectRead(&fs, path, "keep-me");
++
++    // deleteFile failure: disk and cache both remain usable.
++    fs.setTestFault(.delete_file_fail);
++    try testing.expectError(error.AccessDenied, fs.deleteFile(path));
++    fs.setTestFault(null);
++    try testing.expect(try fs.debugCacheContains(path));
++    try expectDisk(&root, path, "keep-me");
++    try expectRead(&fs, path, "keep-me");
++
++    // deleteTree failure: returns original error, drops stale prefix cache,
++    // disk remains intact and can be read again.
++    var buf: [FileSystem.max_state_path_bytes]u8 = undefined;
++    const dir = try FileSystem.entityDirPath(&buf, 1, 2, 3);
++    fs.setTestFault(.delete_tree_fail);
++    try testing.expectError(error.AccessDenied, fs.deleteTree(dir));
++    fs.setTestFault(null);
++    try testing.expect(!try fs.debugCacheContains(path));
++    try expectDisk(&root, path, "keep-me");
++    try expectRead(&fs, path, "keep-me");
++
++    // Missing directory delete is idempotent and leaves unrelated cache alone.
++    try fs.writeFile("player/1/scene/2/entity/10/config", "other");
++    try expectRead(&fs, "player/1/scene/2/entity/10/config", "other");
++    try fs.deleteTree("player/1/scene/2/entity/999");
++    try testing.expect(try fs.debugCacheContains("player/1/scene/2/entity/10/config"));
++    try expectDisk(&root, "player/1/scene/2/entity/10/config", "other");
++}
++
++test "C1-C06 adjacent directory cache entries are unaffected by prefix delete" {
++    var root = TempRoot.init();
++    defer root.cleanup();
++    var fs = try openFs(&root, true);
++    defer fs.deinit();
++
++    try fs.writeFile("player/1/scene/2/entity/1/config", "one");
++    try fs.writeFile("player/1/scene/2/entity/10/config", "ten");
++    try expectRead(&fs, "player/1/scene/2/entity/1/config", "one");
++    try expectRead(&fs, "player/1/scene/2/entity/10/config", "ten");
++
++    try fs.deleteTree("player/1/scene/2/entity/1");
++
++    try testing.expect(!try fs.debugCacheContains("player/1/scene/2/entity/1/config"));
++    try testing.expect(try fs.debugCacheContains("player/1/scene/2/entity/10/config"));
++    try expectRead(&fs, "player/1/scene/2/entity/10/config", "ten");
++}
++
++test "C1-C07 active leases keep content alive; cache replacement never dangles" {
++    var root = TempRoot.init();
++    defer root.cleanup();
++    var fs = try openFs(&root, true);
++    defer fs.deinit();
++
++    const path = "player/1/scene/2/entity/3/config";
++    try fs.writeFile(path, "old-content");
++    try expectRead(&fs, path, "old-content");
++
++    var lock = (try fs.lockFile(path)).?;
++    try testing.expectEqualStrings("old-content", lock.content);
++
++    // Overwrite while lease is active: old buffer stays valid for the lease,
++    // new readers see the new cache entry.
++    try fs.writeFile(path, "new-content-longer");
++    try testing.expectEqualStrings("old-content", lock.content);
++    try expectRead(&fs, path, "new-content-longer");
++    try expectDisk(&root, path, "new-content-longer");
++
++    // Deleting the directory while a lease is active also keeps old content.
++    try fs.deleteTree("player/1/scene/2/entity/3");
++    try testing.expectEqualStrings("old-content", lock.content);
++    try testing.expectEqual(@as(usize, 0), try fs.debugCacheCount());
++    try expectReadNull(&fs, path);
++    try expectDiskAbsent(&root, path);
++
++    try lock.unlock(null);
++    try testing.expectEqual(@as(usize, 0), try fs.debugCacheCount());
++    try testing.expectEqual(@as(usize, 0), fs.debugLockStats().active);
++}
++
++test "C1-C08 unlock(replace_with) uses owned path, not caller buffer" {
++    var root = TempRoot.init();
++    defer root.cleanup();
++    var fs = try openFs(&root, true);
++    defer fs.deinit();
++
++    const path0 = "player/1/scene/2/entity/3/config";
++    try fs.writeFile(path0, "1");
++
++    var caller_buf: [FileSystem.max_state_path_bytes]u8 = undefined;
++    var path_buf: [FileSystem.max_state_path_bytes]u8 = undefined;
++    const path = try FileSystem.entityDirPath(&path_buf, 1, 2, 3);
++    const counter = try std.fmt.bufPrint(&caller_buf, "{s}/next", .{path});
++    try fs.writeFile(counter, "1");
++
++    var lock = (try fs.lockFile(counter)).?;
++    // Clobber the caller-owned buffer that produced the path.
++    @memset(caller_buf[0..], 'X');
++    try lock.unlock("5\n");
++
++    try expectDisk(&root, "player/1/scene/2/entity/3/next", "5\n");
++    try expectRead(&fs, "player/1/scene/2/entity/3/next", "5\n");
++}
++
++test "C1-C09 write failure does not install new content in cache" {
++    var root = TempRoot.init();
++    defer root.cleanup();
++    var fs = try openFs(&root, true);
++    defer fs.deinit();
++
++    const path = "player/1/scene/2/entity/3/config";
++    try fs.writeFile(path, "old-good");
++    try expectRead(&fs, path, "old-good");
++
++    try Io.sleep(io, .fromMilliseconds(5), .awake);
++    fs.setTestFault(.write_file_fail);
++    try testing.expectError(error.AccessDenied, fs.writeFile(path, "new-content"));
++    fs.setTestFault(null);
++
++    // Disk was truncated and partially written by the injected failure.
++    try expectDisk(&root, path, "n");
++    // Cache must not claim the new content; the next read reflects disk.
++    try expectRead(&fs, path, "n");
++
++    // Recovery write succeeds and is visible from both cache and disk.
++    try fs.writeFile(path, "recovered");
++    try expectDisk(&root, path, "recovered");
++    try expectRead(&fs, path, "recovered");
++}
++
++test "C1-C10 cache update failure after successful disk write invalidates old cache" {
++    var root = TempRoot.init();
++    defer root.cleanup();
++    var fs = try openFs(&root, true);
++    defer fs.deinit();
++
++    const path = "player/1/scene/2/entity/3/config";
++    try fs.writeFile(path, "old");
++    try expectRead(&fs, path, "old");
++
++    fs.setTestFault(.cache_update_fail);
++    try testing.expectError(error.OutOfMemory, fs.writeFile(path, "new-on-disk"));
++    fs.setTestFault(null);
++
++    try expectDisk(&root, path, "new-on-disk");
++    try testing.expect(!try fs.debugCacheContains(path));
++    try testing.expectEqual(@as(usize, 0), try fs.debugCacheCount());
++    try expectRead(&fs, path, "new-on-disk");
++}
++
++fn concurrentReader(fs: *FileSystem, path: []const u8, iterations: usize, failures: *std.atomic.Value(usize)) !void {
++    var i: usize = 0;
++    while (i < iterations) : (i += 1) {
++        const data = fs.readFile(testing.allocator, path) catch |err| {
++            _ = failures.fetchAdd(1, .monotonic);
++            return err;
++        };
++        if (data) |d| {
++            defer testing.allocator.free(d);
++            if (!std.mem.eql(u8, d, "seed") and !std.mem.eql(u8, d, "writer-1") and !std.mem.eql(u8, d, "writer-2")) {
++                _ = failures.fetchAdd(1, .monotonic);
++                return error.TestUnexpectedResult;
++            }
++        } else {
++            _ = failures.fetchAdd(1, .monotonic);
++            return error.TestUnexpectedResult;
++        }
++    }
++}
++
++fn concurrentWriter(fs: *FileSystem, path: []const u8, iterations: usize, failures: *std.atomic.Value(usize)) !void {
++    var i: usize = 0;
++    while (i < iterations) : (i += 1) {
++        const content = if (i % 2 == 0) "writer-1" else "writer-2";
++        fs.writeFile(path, content) catch |err| {
++            _ = failures.fetchAdd(1, .monotonic);
++            return err;
++        };
++    }
++}
++
++test "C1-C11 concurrent read/write keeps consistency and lock counts" {
++    var root = TempRoot.init();
++    defer root.cleanup();
++    var fs = try openFs(&root, true);
++    defer fs.deinit();
++
++    const path = "player/1/scene/2/entity/3/config";
++    try fs.writeFile(path, "seed");
++
++    var failures: std.atomic.Value(usize) = .init(0);
++    var w = try io.concurrent(concurrentWriter, .{ &fs, path, @as(usize, 40), &failures });
++    var r1 = try io.concurrent(concurrentReader, .{ &fs, path, @as(usize, 60), &failures });
++    var r2 = try io.concurrent(concurrentReader, .{ &fs, path, @as(usize, 60), &failures });
++    try w.await(io);
++    try r1.await(io);
++    try r2.await(io);
++
++    try testing.expectEqual(@as(usize, 0), failures.load(.acquire));
++    try expectRead(&fs, path, "writer-2");
++    try expectDisk(&root, path, "writer-2");
++    try testing.expectEqual(@as(usize, 1), try fs.debugCacheCount());
++}
++
++fn readerLoop(fs: *FileSystem, path: []const u8, iterations: usize, errors: *std.atomic.Value(usize)) !void {
++    var i: usize = 0;
++    while (i < iterations) : (i += 1) {
++        const data = fs.readFile(testing.allocator, path) catch |err| {
++            _ = errors.fetchAdd(1, .monotonic);
++            return err;
++        };
++        if (data) |d| testing.allocator.free(d);
++    }
++}
++
++fn deleterLoop(fs: *FileSystem, path: []const u8, iterations: usize, errors: *std.atomic.Value(usize)) !void {
++    var i: usize = 0;
++    while (i < iterations) : (i += 1) {
++        fs.deleteTree(path) catch |err| {
++            _ = errors.fetchAdd(1, .monotonic);
++            return err;
++        };
++    }
++}
++
++test "C1-C12 concurrent deleteTree and reads never leave stale cache entries" {
++    var root = TempRoot.init();
++    defer root.cleanup();
++    var fs = try openFs(&root, true);
++    defer fs.deinit();
++
++    const dir_path = "player/1/scene/2/entity/3";
++    const file_path = "player/1/scene/2/entity/3/config";
++
++    var round: usize = 0;
++    while (round < 12) : (round += 1) {
++        try fs.writeFile(file_path, "round-data");
++        try expectRead(&fs, file_path, "round-data");
++
++        var errors: std.atomic.Value(usize) = .init(0);
++        var r = try io.concurrent(readerLoop, .{ &fs, file_path, @as(usize, 25), &errors });
++        var d = try io.concurrent(deleterLoop, .{ &fs, dir_path, @as(usize, 8), &errors });
++        try r.await(io);
++        try d.await(io);
++        try testing.expectEqual(@as(usize, 0), errors.load(.acquire));
++
++        try expectDiskAbsent(&root, file_path);
++        try testing.expect(!try fs.debugCacheContains(file_path));
++        try testing.expectEqual(@as(usize, 0), try fs.debugCacheCount());
++        try expectReadNull(&fs, file_path);
++    }
++}
++
++// ---------------------------------------------------------------------------
++// C1-3: lockFile lifecycle
++// ---------------------------------------------------------------------------
++
++test "C1-L01 lock existing file acquires content and releases cleanly" {
++    var root = TempRoot.init();
++    defer root.cleanup();
++    var fs = try openFs(&root, true);
++    defer fs.deinit();
++
++    const path = "player/1/scene/2/entity/next";
++    try fs.writeFile(path, "7\n");
++
++    const before = fs.debugLockStats();
++    var lock = (try fs.lockFile(path)).?;
++    try testing.expectEqualStrings("7\n", lock.content);
++    try testing.expect(try fs.debugIsFileLockHeld(path));
++    const mid = fs.debugLockStats();
++    try testing.expectEqual(before.acquired + 1, mid.acquired);
++    try testing.expectEqual(before.active + 1, mid.active);
++
++    try lock.unlock(null);
++    try testing.expect(!try fs.debugIsFileLockHeld(path));
++    const after = fs.debugLockStats();
++    try testing.expectEqual(mid.released + 1, after.released);
++    try testing.expectEqual(@as(usize, 0), after.active);
++
++    var again = (try fs.lockFile(path)).?;
++    try testing.expectEqualStrings("7\n", again.content);
++    try again.unlock("8\n");
++    try expectDisk(&root, path, "8\n");
++
++    var third = (try fs.lockFile(path)).?;
++    try testing.expectEqualStrings("8\n", third.content);
++    try third.unlock(null);
++}
++
++test "C1-L02 missing file returns null without creating cache or lock" {
++    var root = TempRoot.init();
++    defer root.cleanup();
++    var fs = try openFs(&root, true);
++    defer fs.deinit();
++
++    const path = "player/1/scene/2/entity/next";
++    try testing.expectEqual(@as(?FileSystem.FileLock, null), try fs.lockFile(path));
++    try testing.expectEqual(@as(usize, 0), try fs.debugCacheCount());
++    try testing.expect(!try fs.debugIsFileLockHeld(path));
++    const stats = fs.debugLockStats();
++    try testing.expectEqual(@as(usize, 0), stats.acquired);
++    try testing.expectEqual(@as(usize, 0), stats.released);
++    try testing.expectEqual(@as(usize, 0), stats.active);
++
++    // Creating the file afterwards allows acquiring it.
++    try fs.writeFile(path, "2\n");
++    var lock = (try fs.lockFile(path)).?;
++    try testing.expectEqualStrings("2\n", lock.content);
++    try lock.unlock(null);
++}
++
++test "C1-L03 create file, fail create/write, then reacquire" {
++    var root = TempRoot.init();
++    defer root.cleanup();
++    var fs = try openFs(&root, true);
++    defer fs.deinit();
++
++    // Directory creation failure: parent component is an existing file.
++    try fs.writeFile("player/1/blocker", "i-am-a-file");
++    try testing.expectError(error.NotDir, fs.writeFile("player/1/blocker/next", "2\n"));
++    try testing.expect(try fs.debugCacheContains("player/1/blocker"));
++    try testing.expect(!try fs.debugCacheContains("player/1/blocker/next"));
++    try testing.expectEqual(@as(?FileSystem.FileLock, null), try fs.lockFile("player/1/blocker/next"));
++    try testing.expectEqual(@as(usize, 0), fs.debugLockStats().active);
++
++    // Write failure on a brand new path: no cache entry, no lock leak.
++    const new_path = "player/1/scene/2/entity/9/next";
++    fs.setTestFault(.write_file_fail);
++    try testing.expectError(error.AccessDenied, fs.writeFile(new_path, "1\n"));
++    fs.setTestFault(null);
++    try testing.expect(!try fs.debugCacheContains(new_path));
++    try testing.expectEqual(@as(usize, 0), fs.debugLockStats().active);
++
++    // Recovery: normal create-then-lock path.
++    try fs.writeFile(new_path, "2\n");
++    var lock = (try fs.lockFile(new_path)).?;
++    try testing.expectEqualStrings("2\n", lock.content);
++    try lock.unlock("3\n");
++    try expectDisk(&root, new_path, "3\n");
++}
++
++test "C1-L04 open and lock failure branches release the mutex and lease" {
++    var root = TempRoot.init();
++    defer root.cleanup();
++    var fs = try openFs(&root, true);
++    defer fs.deinit();
++
++    const path = "player/1/scene/2/entity/next";
++
++    // Open failure on a not-yet-cached file: returns error, no cache entry.
++    try writeDisk(&root, path, "5\n");
++    fs.setTestFault(.open_file_fail);
++    try testing.expectError(error.AccessDenied, fs.lockFile(path));
++    fs.setTestFault(null);
++    try testing.expectEqual(@as(usize, 0), try fs.debugCacheCount());
++    try testing.expectEqual(@as(usize, 0), fs.debugLockStats().active);
++
++    // Open failure on a cached entry that needs refresh: old cache stays, lock free.
++    try expectRead(&fs, path, "5\n");
++    try Io.sleep(io, .fromMilliseconds(5), .awake);
++    try writeDisk(&root, path, "6\n");
++    fs.setTestFault(.open_file_fail);
++    try testing.expectError(error.AccessDenied, fs.lockFile(path));
++    fs.setTestFault(null);
++    try testing.expect(try fs.debugCacheContains(path));
++    try testing.expect(!try fs.debugIsFileLockHeld(path));
++    try testing.expectEqual(@as(usize, 0), fs.debugLockStats().active);
++
++    // Lock acquisition failure: no lease, no held mutex.
++    fs.setTestFault(.lock_fail);
++    try testing.expectError(error.AccessDenied, fs.lockFile(path));
++    fs.setTestFault(null);
++    try testing.expect(!try fs.debugIsFileLockHeld(path));
++    try testing.expectEqual(@as(usize, 0), fs.debugLockStats().active);
++
++    // After all failures, the lock can be acquired and refreshed to disk content.
++    var lock = (try fs.lockFile(path)).?;
++    try testing.expectEqualStrings("6\n", lock.content);
++    try lock.unlock(null);
++    const stats = fs.debugLockStats();
++    try testing.expectEqual(stats.acquired, stats.released);
++    try testing.expectEqual(@as(usize, 0), stats.active);
++}
++
++test "C1-L05 unlock double release and replace-write failure" {
++    var root = TempRoot.init();
++    defer root.cleanup();
++    var fs = try openFs(&root, true);
++    defer fs.deinit();
++
++    const path = "player/1/scene/2/entity/next";
++    try fs.writeFile(path, "1\n");
++
++    var lock = (try fs.lockFile(path)).?;
++    var copy = lock;
++    try copy.unlock(null);
++    try testing.expectError(error.LockAlreadyReleased, lock.unlock(null));
++    try testing.expect(!try fs.debugIsFileLockHeld(path));
++    try testing.expectEqual(@as(usize, 0), fs.debugLockStats().active);
++
++    // unlock(replace_with) failure releases the lock; cache never claims the
++    // new content and reflects the partial disk file on the next read.
++    var lock2 = (try fs.lockFile(path)).?;
++    fs.setTestFault(.write_file_fail);
++    try testing.expectError(error.AccessDenied, lock2.unlock("2\n"));
++    fs.setTestFault(null);
++    try testing.expect(!try fs.debugIsFileLockHeld(path));
++    try testing.expectEqual(@as(usize, 0), fs.debugLockStats().active);
++    try expectDisk(&root, path, "2");
++    try expectRead(&fs, path, "2");
++
++    var lock3 = (try fs.lockFile(path)).?;
++    try testing.expectEqualStrings("2", lock3.content);
++    try lock3.unlock("2\n");
++    try expectDisk(&root, path, "2\n");
++}
++
++test "C1-L06 reentrant lock is rejected; concurrent waiter proceeds after unlock" {
++    var root = TempRoot.init();
++    defer root.cleanup();
++    var fs = try openFs(&root, true);
++    defer fs.deinit();
++
++    const path = "player/1/scene/2/entity/next";
++    try fs.writeFile(path, "content");
++
++    var held = (try fs.lockFile(path)).?;
++    try testing.expectError(error.FileLockReentrant, fs.lockFile(path));
++    try testing.expect(try fs.debugIsFileLockHeld(path));
++
++    var done: std.atomic.Value(bool) = .init(false);
++    var waiter = try io.concurrent(lockAndUnlockTask, .{ &fs, path, &done });
++    try Io.sleep(io, .fromMilliseconds(30), .awake);
++    try testing.expect(!done.load(.acquire));
++
++    try held.unlock(null);
++    try waiter.await(io);
++    try testing.expect(done.load(.acquire));
++
++    const stats = fs.debugLockStats();
++    try testing.expectEqual(stats.acquired, stats.released);
++    try testing.expectEqual(@as(usize, 0), stats.active);
++}
++
++fn lockAndUnlockTask(fs: *FileSystem, path: []const u8, done: *std.atomic.Value(bool)) !void {
++    var lock = (try fs.lockFile(path)).?;
++    try testing.expectEqualStrings("content", lock.content);
++    try lock.unlock(null);
++    done.store(true, .release);
++}
++
++fn writeTask(fs: *FileSystem, path: []const u8, content: []const u8) !void {
++    try fs.writeFile(path, content);
++}
++
++test "C1-L07 lock while holding FileLock: same-thread nested operations do not deadlock" {
++    var root = TempRoot.init();
++    defer root.cleanup();
++    var fs = try openFs(&root, true);
++    defer fs.deinit();
++
++    const path = "player/1/scene/2/entity/config";
++    try fs.writeFile(path, "a");
++
++    var lock = (try fs.lockFile(path)).?;
++    // These all take map_lock but never entry.file_lock, so they must not deadlock.
++    try fs.writeFile(path, "ab");
++    try expectRead(&fs, path, "ab");
++    try fs.deleteFile(path);
++    try expectReadNull(&fs, path);
++    try fs.writeFile(path, "abc");
++    try testing.expectEqualStrings("a", lock.content);
++    try lock.unlock(null);
++
++    try expectDisk(&root, path, "abc");
++    try expectRead(&fs, path, "abc");
++    try testing.expectEqual(@as(usize, 0), fs.debugLockStats().active);
++}
++
++// ---------------------------------------------------------------------------
++// Fault injection: open / dir create / write / delete / cache / OOM / cancel
++// ---------------------------------------------------------------------------
++
++test "C1-F01 file open failure injection and directory-as-file open failure" {
++    var root = TempRoot.init();
++    defer root.cleanup();
++    var fs = try openFs(&root, true);
++    defer fs.deinit();
++
++    const path = "player/1/file";
++    try writeDisk(&root, path, "body");
++
++    fs.setTestFault(.open_file_fail);
++    try testing.expectError(error.AccessDenied, fs.readFile(testing.allocator, path));
++    fs.setTestFault(null);
++    try testing.expectEqual(@as(usize, 0), try fs.debugCacheCount());
++    try expectDisk(&root, path, "body");
++
++    // Opening a directory as a file through a real OS path fails cleanly.
++    // The platform may report IsDir or a generic read failure; either way it
++    // must be an error (never FileNotFound/null) and must not pollute cache.
++    try root.tmp.dir.createDirPath(io, "player/1/dir-as-file");
++    if (fs.readFile(testing.allocator, "player/1/dir-as-file")) |maybe_data| {
++        if (maybe_data) |data| testing.allocator.free(data);
++        return error.TestUnexpectedSuccess;
++    } else |err| {
++        try testing.expect(err != error.FileNotFound);
++    }
++    if (fs.lockFile("player/1/dir-as-file")) |maybe_lock| {
++        if (maybe_lock) |lock_value| {
++            var lock = lock_value;
++            try lock.unlock(null);
++        }
++        return error.TestUnexpectedSuccess;
++    } else |err| {
++        try testing.expect(err != error.FileNotFound);
++    }
++    try testing.expectEqual(@as(usize, 0), try fs.debugCacheCount());
++    try testing.expectEqual(@as(usize, 0), fs.debugLockStats().active);
++
++    // Normal read still succeeds after the fault is cleared.
++    try expectRead(&fs, path, "body");
++}
++
++test "C1-F02 directory creation failure injection" {
++    var root = TempRoot.init();
++    defer root.cleanup();
++    var fs = try openFs(&root, true);
++    defer fs.deinit();
++
++    try fs.writeFile("player/1/parent-file", "file-blocks-dir");
++    try testing.expectError(error.NotDir, fs.writeFile("player/1/parent-file/child", "data"));
++    try testing.expect(!try fs.debugCacheContains("player/1/parent-file/child"));
++    try expectDisk(&root, "player/1/parent-file", "file-blocks-dir");
++
++    // Existing cache on a sibling path is unaffected.
++    try expectRead(&fs, "player/1/parent-file", "file-blocks-dir");
++    try testing.expectEqual(@as(usize, 1), try fs.debugCacheCount());
++}
++
++test "C1-F04 delete failure injection keeps disk/cache/lock consistent" {
++    var root = TempRoot.init();
++    defer root.cleanup();
++    var fs = try openFs(&root, true);
++    defer fs.deinit();
++
++    const path = "player/1/scene/2/entity/3/config";
++    try fs.writeFile(path, "value");
++    try expectRead(&fs, path, "value");
++
++    fs.setTestFault(.delete_file_fail);
++    try testing.expectError(error.AccessDenied, fs.deleteFile(path));
++    fs.setTestFault(null);
++    try expectDisk(&root, path, "value");
++    try expectRead(&fs, path, "value");
++
++    var buf: [FileSystem.max_state_path_bytes]u8 = undefined;
++    const dir = try FileSystem.entityDirPath(&buf, 1, 2, 3);
++    fs.setTestFault(.delete_tree_fail);
++    try testing.expectError(error.AccessDenied, fs.deleteTree(dir));
++    fs.setTestFault(null);
++    try expectDisk(&root, path, "value");
++    try expectRead(&fs, path, "value");
++    try testing.expectEqual(@as(usize, 0), fs.debugLockStats().active);
++
++    // Delete works after clearing the fault.
++    try fs.deleteTree(dir);
++    try expectDiskAbsent(&root, path);
++    try expectReadNull(&fs, path);
++}
++
++test "C1-F06 allocation failure injection reports OOM without corruption or leaks" {
++    // writeFile sweep: all cache/key/content allocations happen before disk IO.
++    var i: usize = 0;
++    while (i < 12) : (i += 1) {
++        var root = TempRoot.init();
++        defer root.cleanup();
++
++        var failing = testing.FailingAllocator.init(testing.allocator, .{ .fail_index = i });
++        var fs = try openFs(&root, true);
++        fs.gpa = failing.allocator();
++
++        const path = "player/1/scene/2/entity/3/config";
++        const write_result = fs.writeFile(path, "payload-123");
++        if (write_result) |_| {
++            try expectDisk(&root, path, "payload-123");
++            try testing.expect(try fs.debugCacheContains(path));
++            const disk = (try fs.readFile(testing.allocator, path)).?;
++            defer testing.allocator.free(disk);
++            try testing.expectEqualStrings("payload-123", disk);
++        } else |err| {
++            try testing.expectEqual(error.OutOfMemory, err);
++            try testing.expect(failing.has_induced_failure);
++            try expectDiskAbsent(&root, path);
++            try testing.expect(!try fs.debugCacheContains(path));
++        }
++        try testing.expectEqual(@as(usize, 0), fs.debugLockStats().active);
++        fs.deinit();
++        try testing.expectEqual(failing.allocated_bytes, failing.freed_bytes);
++    }
++
++    // lockFile sweep: OOM never leaves a held lock or leaked bytes.
++    i = 0;
++    while (i < 8) : (i += 1) {
++        var root = TempRoot.init();
++        defer root.cleanup();
++        try writeDisk(&root, "player/1/next", "9\n");
++
++        var failing = testing.FailingAllocator.init(testing.allocator, .{ .fail_index = i });
++        var fs = try openFs(&root, true);
++        fs.gpa = failing.allocator();
++
++        const path = "player/1/next";
++        const lock_result = fs.lockFile(path);
++        if (lock_result) |maybe_lock| {
++            try testing.expect(maybe_lock != null);
++            var lock = maybe_lock.?;
++            try testing.expectEqualStrings("9\n", lock.content);
++            try lock.unlock(null);
++        } else |err| {
++            try testing.expectEqual(error.OutOfMemory, err);
++            try testing.expect(failing.has_induced_failure);
++            try testing.expect(!try fs.debugIsFileLockHeld(path));
++            try testing.expectEqual(@as(usize, 0), fs.debugLockStats().active);
++        }
++        const stats = fs.debugLockStats();
++        try testing.expectEqual(stats.acquired, stats.released);
++        fs.deinit();
++        try testing.expectEqual(failing.allocated_bytes, failing.freed_bytes);
++    }
++
++    // readFile sweep on caller allocator: OOM returns error and leaves no entry.
++    var root = TempRoot.init();
++    defer root.cleanup();
++    try writeDisk(&root, "player/1/existing", "read-body");
++    var fs = try openFs(&root, true);
++    defer fs.deinit();
++
++    var j: usize = 0;
++    while (j < 3) : (j += 1) {
++        var failing = testing.FailingAllocator.init(testing.allocator, .{ .fail_index = j });
++        const result = fs.readFile(failing.allocator(), "player/1/existing");
++        if (result) |maybe| {
++            const data = maybe orelse return error.TestExpectedFile;
++            try testing.expectEqualStrings("read-body", data);
++            failing.allocator().free(data);
++            try testing.expect(try fs.debugCacheContains("player/1/existing"));
++            // Clear cache for the next iteration to exercise fresh-entry path.
++            try fs.deleteFile("player/1/existing");
++            try writeDisk(&root, "player/1/existing", "read-body");
++        } else |err| {
++            try testing.expectEqual(error.OutOfMemory, err);
++            try testing.expect(failing.has_induced_failure);
++            try testing.expect(!try fs.debugCacheContains("player/1/existing"));
++        }
++        try testing.expectEqual(failing.allocated_bytes, failing.freed_bytes);
++    }
++}
++
++fn lockTaskResult(fs: *FileSystem, path: []const u8) anyerror!bool {
++    if (try fs.lockFile(path)) |lock_value| {
++        var lock = lock_value;
++        try lock.unlock(null);
++        return true;
++    }
++    return false;
++}
++
++test "C1-F07 concurrent operation cancellation releases mutex and lease state" {
++    var root = TempRoot.init();
++    defer root.cleanup();
++    var fs = try openFs(&root, true);
++    defer fs.deinit();
++
++    const path = "player/1/scene/2/entity/next";
++    try fs.writeFile(path, "1\n");
++
++    // Cancel a waiter blocked on the per-file mutex.
++    var held = (try fs.lockFile(path)).?;
++    var waiter = try io.concurrent(lockTaskResult, .{ &fs, path });
++    try Io.sleep(io, .fromMilliseconds(30), .awake);
++    const cancel_res = waiter.cancel(io);
++    try testing.expectError(error.Canceled, cancel_res);
++    try testing.expect(try fs.debugIsFileLockHeld(path));
++    try held.unlock(null);
++    try testing.expect(!try fs.debugIsFileLockHeld(path));
++    try testing.expectEqual(@as(usize, 0), fs.debugLockStats().active);
++
++    // A cancelled waiter must not have consumed or leaked a lease.
++    var lock = (try fs.lockFile(path)).?;
++    try testing.expectEqualStrings("1\n", lock.content);
++
++    // While the lockFile waiter holds map_lock blocked on file mutex, a
++    // concurrent write waits on map_lock and can be cancelled cleanly.
++    var waiter2 = try io.concurrent(lockTaskResult, .{ &fs, path });
++    try Io.sleep(io, .fromMilliseconds(30), .awake);
++    var writer = try io.concurrent(writeTask, .{ &fs, path, "2\n" });
++    try Io.sleep(io, .fromMilliseconds(30), .awake);
++    const write_cancel = writer.cancel(io);
++    try testing.expectError(error.Canceled, write_cancel);
++    try testing.expectEqualStrings("1\n", lock.content);
++    try expectDisk(&root, path, "1\n");
++
++    try lock.unlock(null);
++    try testing.expect(try waiter2.await(io));
++
++    // Lock counts remain balanced and the path is usable afterwards.
++    const stats = fs.debugLockStats();
++    try testing.expectEqual(stats.acquired, stats.released);
++    try testing.expectEqual(@as(usize, 0), stats.active);
++    try fs.writeFile(path, "2\n");
++    try expectDisk(&root, path, "2\n");
++}
++
++test "C1-F08 cache refcounts return to baseline after mixed operations" {
++    var root = TempRoot.init();
++    defer root.cleanup();
++    var fs = try openFs(&root, true);
++    defer fs.deinit();
++
++    const path = "player/1/mixed/file";
++    try fs.writeFile(path, "a");
++    try expectRead(&fs, path, "a");
++
++    var lock = (try fs.lockFile(path)).?;
++    try fs.writeFile(path, "b-new");
++    try expectRead(&fs, path, "b-new");
++    try testing.expectEqualStrings("a", lock.content);
++    try lock.unlock("c-final");
++
++    try expectRead(&fs, path, "c-final");
++    try expectDisk(&root, path, "c-final");
++    try testing.expectEqual(@as(?usize, 1), try fs.debugCacheRefs(path));
++    try testing.expectEqual(@as(usize, 0), fs.debugLockStats().active);
++
++    try fs.deleteTree("player/1/mixed");
++    try testing.expectEqual(@as(usize, 0), try fs.debugCacheCount());
++    try testing.expectEqual(@as(usize, 0), fs.debugLockStats().active);
++}
+diff --git a/gamesv/src/filesystem_c1_integration_test.zig b/gamesv/src/filesystem_c1_integration_test.zig
+new file mode 100644
+index 0000000..0810918
+--- /dev/null
++++ b/gamesv/src/filesystem_c1_integration_test.zig
+@@ -0,0 +1,237 @@
++const std = @import("std");
++const testing = std.testing;
++const Io = std.Io;
++const common = @import("common");
++const FileSystem = common.FileSystem;
++const Scene = @import("logic/Scene.zig");
++const scene_handlers = @import("logic/handlers/scene.zig");
++
++const io = testing.io;
++
++const TempRoot = struct {
++    tmp: testing.TmpDir,
++
++    fn init() TempRoot {
++        return .{ .tmp = testing.tmpDir(.{ .iterate = true }) };
++    }
++
++    fn cleanup(self: *TempRoot) void {
++        self.tmp.cleanup();
++    }
++
++    fn absolutePath(self: *TempRoot, buf: []u8) ![]const u8 {
++        const n = try self.tmp.dir.realPath(io, buf);
++        return buf[0..n];
++    }
++};
++
++fn openFs(root: *TempRoot) !FileSystem {
++    var buf: [1024]u8 = undefined;
++    return try FileSystem.init(testing.allocator, io, try root.absolutePath(&buf));
++}
++
++fn readDiskAlloc(root: *TempRoot, rel: []const u8) !?[]u8 {
++    var file = root.tmp.dir.openFile(io, rel, .{}) catch |err| switch (err) {
++        error.FileNotFound => return null,
++        else => return err,
++    };
++    defer file.close(io);
++    var reader = file.reader(io, "");
++    return try reader.interface.allocRemaining(testing.allocator, .unlimited);
++}
++
++fn expectDisk(root: *TempRoot, rel: []const u8, expected: []const u8) !void {
++    const data = (try readDiskAlloc(root, rel)) orelse return error.TestExpectedFileOnDisk;
++    defer testing.allocator.free(data);
++    try testing.expectEqualStrings(expected, data);
++}
++
++fn expectDiskAbsent(root: *TempRoot, rel: []const u8) !void {
++    if (try readDiskAlloc(root, rel)) |data| {
++        testing.allocator.free(data);
++        return error.TestUnexpectedFileOnDisk;
++    }
++}
++
++fn expectRead(fs: *FileSystem, path: []const u8, expected: []const u8) !void {
++    const data = (try fs.readFile(testing.allocator, path)) orelse return error.TestExpectedFile;
++    defer testing.allocator.free(data);
++    try testing.expectEqualStrings(expected, data);
++}
++
++fn expectReadNull(fs: *FileSystem, path: []const u8) !void {
++    if (try fs.readFile(testing.allocator, path)) |data| {
++        testing.allocator.free(data);
++        return error.TestExpectedNull;
++    }
++}
++
++test "C1-I01 Scene.clear_entities uses FileSystem root and clears entity cache" {
++    var root = TempRoot.init();
++    defer root.cleanup();
++    var decoy = TempRoot.init();
++    defer decoy.cleanup();
++    var fs = try openFs(&root);
++    defer fs.deinit();
++
++    // Real state under custom root.
++    try fs.writeFile("player/1/scene/2/instance", "scene-instance");
++    try fs.writeFile("player/1/scene/2/entity/3/config", "e3");
++    try fs.writeFile("player/1/scene/2/entity/10/config", "e10");
++    try fs.writeFile("player/1/scene/2/entity/next", "11");
++    try fs.writeFile("player/1/scene/20/entity/3/config", "other-scene");
++    try expectRead(&fs, "player/1/scene/2/entity/3/config", "e3");
++    try expectRead(&fs, "player/1/scene/2/entity/10/config", "e10");
++    try expectRead(&fs, "player/1/scene/2/entity/next", "11");
++
++    // Decoy tree that would be hit if any code fell back to cwd "state".
++    try decoy.tmp.dir.createDirPath(io, "player/1/scene/2/entity/3");
++    {
++        const f = try decoy.tmp.dir.createFile(io, "player/1/scene/2/entity/3/config", .{});
++        defer f.close(io);
++        try f.writeStreamingAll(io, "decoy-must-survive");
++    }
++
++    var scene: Scene = undefined;
++    scene.player_id = 1;
++    scene.instance_id = 2;
++    var arena = std.heap.ArenaAllocator.init(testing.allocator);
++    defer arena.deinit();
++
++    try Scene.clear_entities(&scene, &arena, &fs);
++
++    try expectDiskAbsent(&root, "player/1/scene/2/entity/3/config");
++    try expectDiskAbsent(&root, "player/1/scene/2/entity/10/config");
++    try expectDiskAbsent(&root, "player/1/scene/2/entity/next");
++    try expectReadNull(&fs, "player/1/scene/2/entity/3/config");
++    try expectReadNull(&fs, "player/1/scene/2/entity/10/config");
++    try testing.expect(!try fs.debugCacheContains("player/1/scene/2/entity/3/config"));
++    try testing.expect(!try fs.debugCacheContains("player/1/scene/2/entity/10/config"));
++
++    // Sibling scene and scene metadata files are not part of the entity dir.
++    try expectDisk(&root, "player/1/scene/2/instance", "scene-instance");
++    try expectDisk(&root, "player/1/scene/20/entity/3/config", "other-scene");
++    try expectRead(&fs, "player/1/scene/20/entity/3/config", "other-scene");
++
++    // Decoy untouched.
++    try expectDisk(&decoy, "player/1/scene/2/entity/3/config", "decoy-must-survive");
++}
++
++test "C1-I02 Scene.delete removes only the target entity and its cache" {
++    var root = TempRoot.init();
++    defer root.cleanup();
++    var decoy = TempRoot.init();
++    defer decoy.cleanup();
++    var fs = try openFs(&root);
++    defer fs.deinit();
++
++    try fs.writeFile("player/1/scene/2/entity/3/config", "target");
++    try fs.writeFile("player/1/scene/2/entity/10/config", "neighbor-ten");
++    try expectRead(&fs, "player/1/scene/2/entity/3/config", "target");
++    try expectRead(&fs, "player/1/scene/2/entity/10/config", "neighbor-ten");
++
++    try decoy.tmp.dir.createDirPath(io, "player/1/scene/2/entity/3");
++    {
++        const f = try decoy.tmp.dir.createFile(io, "player/1/scene/2/entity/3/config", .{});
++        defer f.close(io);
++        try f.writeStreamingAll(io, "decoy");
++    }
++
++    try Scene.delete(&fs, 1, 2, 3);
++
++    try expectDiskAbsent(&root, "player/1/scene/2/entity/3/config");
++    try expectReadNull(&fs, "player/1/scene/2/entity/3/config");
++    try testing.expect(!try fs.debugCacheContains("player/1/scene/2/entity/3/config"));
++
++    // Adjacent entity id 10 (string prefix) must remain intact.
++    try expectDisk(&root, "player/1/scene/2/entity/10/config", "neighbor-ten");
++    try expectRead(&fs, "player/1/scene/2/entity/10/config", "neighbor-ten");
++    try testing.expect(try fs.debugCacheContains("player/1/scene/2/entity/10/config"));
++
++    // Deleting a missing entity is idempotent.
++    try Scene.delete(&fs, 1, 2, 999);
++
++    try expectDisk(&decoy, "player/1/scene/2/entity/3/config", "decoy");
++}
++
++test "C1-I03 has_scene_data reflects the FileSystem root, not cwd or argv fallback" {
++    var root = TempRoot.init();
++    defer root.cleanup();
++    var decoy = TempRoot.init();
++    defer decoy.cleanup();
++    var fs = try openFs(&root);
++    defer fs.deinit();
++    var arena = std.heap.ArenaAllocator.init(testing.allocator);
++    defer arena.deinit();
++
++    // Decoy has scene data for player 1; real root does not.
++    try decoy.tmp.dir.createDirPath(io, "player/1/scene/2");
++    {
++        const f = try decoy.tmp.dir.createFile(io, "player/1/scene/2/instance", .{});
++        defer f.close(io);
++        try f.writeStreamingAll(io, "decoy-instance");
++    }
++    try testing.expect(!(try scene_handlers.TestHooks.hasSceneData(&fs, arena.allocator(), 1)));
++
++    // Once real root has player/1/scene/<id> directory, result becomes true.
++    try fs.writeFile("player/1/scene/2/instance", "i");
++    try testing.expect(try scene_handlers.TestHooks.hasSceneData(&fs, arena.allocator(), 1));
++
++    // A scene directory that only contains files is not a persisted scene.
++    try fs.writeFile("player/2/scene/only-file", "x");
++    try testing.expect(!(try scene_handlers.TestHooks.hasSceneData(&fs, arena.allocator(), 2)));
++
++    // Another player id is independent.
++    try testing.expect(!(try scene_handlers.TestHooks.hasSceneData(&fs, arena.allocator(), 3)));
++
++    // Removing the scene tree flips result back to false.
++    try fs.deleteTree("player/1/scene");
++    try testing.expect(!(try scene_handlers.TestHooks.hasSceneData(&fs, arena.allocator(), 1)));
++
++    // The decoy remains unchanged throughout.
++    try expectDisk(&decoy, "player/1/scene/2/instance", "decoy-instance");
++}
++
++test "C1-I04 clear_entities, Scene.delete and has_scene_data share one hierarchy" {
++    var root = TempRoot.init();
++    defer root.cleanup();
++    var fs = try openFs(&root);
++    defer fs.deinit();
++    var arena = std.heap.ArenaAllocator.init(testing.allocator);
++    defer arena.deinit();
++
++    var data_buf: [FileSystem.max_state_path_bytes]u8 = undefined;
++    var entity_dir_buf: [FileSystem.max_state_path_bytes]u8 = undefined;
++    var entity_buf: [FileSystem.max_state_path_bytes]u8 = undefined;
++    const scene_data_dir = try FileSystem.sceneDataDirPath(&data_buf, 1);
++    const entity_dir = try FileSystem.sceneEntityDirPath(&entity_dir_buf, 1, 2);
++    const entity3_dir = try FileSystem.entityDirPath(&entity_buf, 1, 2, 3);
++
++    try fs.writeFile("player/1/scene/2/instance", "i");
++    try fs.writeFile("player/1/scene/2/entity/3/config", "e3");
++    try fs.writeFile("player/1/scene/2/entity/4/config", "e4");
++    try expectRead(&fs, "player/1/scene/2/entity/3/config", "e3");
++
++    try testing.expect(try scene_handlers.TestHooks.hasSceneData(&fs, arena.allocator(), 1));
++    try testing.expect(std.mem.startsWith(u8, entity3_dir, entity_dir));
++    try testing.expect(std.mem.startsWith(u8, entity_dir, scene_data_dir));
++
++    // Scene.delete removes one entity dir only.
++    try Scene.delete(&fs, 1, 2, 3);
++    try expectDiskAbsent(&root, "player/1/scene/2/entity/3/config");
++    try expectDisk(&root, "player/1/scene/2/entity/4/config", "e4");
++    try testing.expect(try scene_handlers.TestHooks.hasSceneData(&fs, arena.allocator(), 1));
++
++    // clear_entities removes the whole entity subtree while scene data remains.
++    var scene: Scene = undefined;
++    scene.player_id = 1;
++    scene.instance_id = 2;
++    try Scene.clear_entities(&scene, &arena, &fs);
++    try expectDiskAbsent(&root, "player/1/scene/2/entity/4/config");
++    try expectDisk(&root, "player/1/scene/2/instance", "i");
++    try testing.expect(try scene_handlers.TestHooks.hasSceneData(&fs, arena.allocator(), 1));
++
++    // Removing the scene directory itself makes has_scene_data false.
++    try fs.deleteTree("player/1/scene/2");
++    try testing.expect(!(try scene_handlers.TestHooks.hasSceneData(&fs, arena.allocator(), 1)));
++}

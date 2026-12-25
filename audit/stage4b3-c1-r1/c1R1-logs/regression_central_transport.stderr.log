@@ -1,0 +1,9 @@
+1/8 central_transport_test.test_0...OK
+2/8 network.test.central wake preserves simultaneous completions...OK
+3/8 network.test.canceled central waits do not become wake reasons...OK
+4/8 network.test.closed packet queue becomes a terminal wake reason...OK
+5/8 network.test.packet queue owns an inline copy...OK
+6/8 network.test.full packet queue applies backpressure until space is available...OK
+7/8 network.test.closing a full packet queue wakes its producer...OK
+8/8 network.test.transport work waits for either an event or its deadline...OK
+All 8 tests passed.

@@ -1,0 +1,23 @@
+1/21 kcp_transport_test.test_0...OK
+2/21 network.KcpTransport.test.stream assembler accepts split prefixes bodies and multiple messages...OK
+3/21 network.KcpTransport.test.stream assembler frees truncated storage on reset and deinit...OK
+4/21 network.KcpTransport.test.stream assembler accepts the maximum prefix and recovers from allocation failure...OK
+5/21 network.KcpTransport.test.KCP rejects malformed and truncated packet input...OK
+6/21 network.KcpTransport.test.indexed transport deadlines update and order deterministically...OK
+7/21 network.KcpTransport.test.conversation IDs are monotonic and skip active values after wrap...OK
+8/21 network.KcpTransport.test.two phase idle deadlines use selected policy...OK
+9/21 network.KcpTransport.test.deadline arithmetic clamps without wrapping...OK
+10/21 network.KcpTransport.test.packet routing matches the complete registered endpoint...OK
+11/21 network.KcpTransport.test.closed conversation IDs leave active packet routing immediately...OK
+12/21 network.KcpTransport.test.transport work budget enforces action and time limits after one action...OK
+13/21 network.test.central wake preserves simultaneous completions...OK
+14/21 network.test.canceled central waits do not become wake reasons...OK
+15/21 network.test.closed packet queue becomes a terminal wake reason...OK
+16/21 network.test.packet queue owns an inline copy...OK
+17/21 network.test.full packet queue applies backpressure until space is available...OK
+18/21 network.test.closing a full packet queue wakes its producer...OK
+19/21 network.test.transport work waits for either an event or its deadline...OK
+20/21 network.kcp.test.ikcp test...[default] (debug): [RO] 64 bytes
+OK
+21/21 network.kcp.test.1itimediff...OK
+All 21 tests passed.

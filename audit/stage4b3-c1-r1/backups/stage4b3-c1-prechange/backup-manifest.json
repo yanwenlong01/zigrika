@@ -1,0 +1,41 @@
+{
+  "stage": "4B-3-C1",
+  "title": "Pre-change backup manifest for C1 modified files",
+  "created_at": "2026-12-25T22:08:11.258165+08:00",
+  "workcopy": "E:/Zigrika-Work/zigrika",
+  "backup_dir": "E:/Zigrika-Work/backups/stage4b3-c1-prechange",
+  "fixed_head": "2f94ef5af65d4e8b3b09ab372d0bf576829cda81",
+  "files": [
+    {
+      "original_path": "E:/Zigrika-Work/zigrika/common/src/FileSystem.zig",
+      "relative_path": "common/src/FileSystem.zig",
+      "size_bytes": 12953,
+      "sha256": "9b5d57f645794f822626febf67067b3eae4d0b987d0d9dccbe5b1680666c5904",
+      "backup_path": "E:/Zigrika-Work/backups/stage4b3-c1-prechange/files/common/src/FileSystem.zig",
+      "backup_size_bytes": 12953,
+      "backup_sha256": "9b5d57f645794f822626febf67067b3eae4d0b987d0d9dccbe5b1680666c5904"
+    },
+    {
+      "original_path": "E:/Zigrika-Work/zigrika/gamesv/src/logic/Scene.zig",
+      "relative_path": "gamesv/src/logic/Scene.zig",
+      "size_bytes": 36587,
+      "sha256": "ef627158efb9df49222fd5732ccd8c1f2c5da4ca1e174493a095914ca1e22115",
+      "backup_path": "E:/Zigrika-Work/backups/stage4b3-c1-prechange/files/gamesv/src/logic/Scene.zig",
+      "backup_size_bytes": 36587,
+      "backup_sha256": "ef627158efb9df49222fd5732ccd8c1f2c5da4ca1e174493a095914ca1e22115"
+    },
+    {
+      "original_path": "E:/Zigrika-Work/zigrika/gamesv/src/logic/handlers/scene.zig",
+      "relative_path": "gamesv/src/logic/handlers/scene.zig",
+      "size_bytes": 27987,
+      "sha256": "190890a039c88a219f1597d5c3169855b33a52a9f218ae96660c383ce0225ab5",
+      "backup_path": "E:/Zigrika-Work/backups/stage4b3-c1-prechange/files/gamesv/src/logic/handlers/scene.zig",
+      "backup_size_bytes": 27987,
+      "backup_sha256": "190890a039c88a219f1597d5c3169855b33a52a9f218ae96660c383ce0225ab5"
+    }
+  ],
+  "planned_new_files": [
+    "common/src/filesystem_c1_test.zig",
+    "gamesv/src/filesystem_c1_integration_test.zig"
+  ]
+}

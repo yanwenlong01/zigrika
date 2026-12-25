@@ -1,0 +1,19 @@
+{
+  "name": "zig_build",
+  "command": [
+    "E:/Zigrika-Work/toolchain/zig-0.16.0/zig.exe",
+    "build"
+  ],
+  "cwd": "E:/Zigrika-Work/zigrika",
+  "started_at": "2026-12-25T21:46:18.515711+08:00",
+  "finished_at": "2026-12-25T21:46:19.283329+08:00",
+  "duration_seconds": 0.768,
+  "exit_code": 0,
+  "timed_out": false,
+  "stdout_log": "E:/Zigrika-Work/reports/c0-logs\\zig_build.stdout.log",
+  "stderr_log": "E:/Zigrika-Work/reports/c0-logs\\zig_build.stderr.log",
+  "stdout_bytes": 0,
+  "stderr_bytes": 0,
+  "stdout_tail": "",
+  "stderr_tail": ""
+}

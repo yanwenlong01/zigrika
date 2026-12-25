@@ -1,0 +1,162 @@
+[
+  {
+    "id": "A-T1",
+    "runner_index": 1,
+    "group": "stage4b3 P0-1",
+    "title": "protobuf encode allocation failure is not swallowed",
+    "ok": true,
+    "raw_line": "1/76 network_reliability_p0_test.test.stage4b3 P0-1 A-T1 protobuf encode allocation failure is not swallowed...OK"
+  },
+  {
+    "id": "A-T2",
+    "runner_index": 2,
+    "group": "stage4b3 P0-1",
+    "title": "encryption scratch buffer OOM returns OutOfMemory",
+    "ok": true,
+    "raw_line": "2/76 network_reliability_p0_test.test.stage4b3 P0-1 A-T2 encryption scratch buffer OOM returns OutOfMemory...OK"
+  },
+  {
+    "id": "A-T3",
+    "runner_index": 3,
+    "group": "stage4b3 P0-1",
+    "title": "encryption write allocation failure returns error",
+    "ok": true,
+    "raw_line": "3/76 network_reliability_p0_test.test.stage4b3 P0-1 A-T3 encryption write allocation failure returns error...OK"
+  },
+  {
+    "id": "A-T4",
+    "runner_index": 4,
+    "group": "stage4b3 P0-1",
+    "title": "finalize-stage output growth failure returns error",
+    "ok": true,
+    "raw_line": "4/76 network_reliability_p0_test.test.stage4b3 P0-1 A-T4 finalize-stage output growth failure returns error...OK"
+  },
+  {
+    "id": "A-T5",
+    "runner_index": 5,
+    "group": "stage4b3 P0-1",
+    "title": "every allocation failure returns an error without leaks",
+    "ok": true,
+    "raw_line": "5/76 network_reliability_p0_test.test.stage4b3 P0-1 A-T5 every allocation failure returns an error without leaks...OK"
+  },
+  {
+    "id": "A-T6",
+    "runner_index": 6,
+    "group": "stage4b3 P0-1",
+    "title": "encoded encrypted frame remains protocol compatible",
+    "ok": true,
+    "raw_line": "6/76 network_reliability_p0_test.test.stage4b3 P0-1 A-T6 encoded encrypted frame remains protocol compatible...OK"
+  },
+  {
+    "id": "B-T1",
+    "runner_index": 7,
+    "group": "stage4b3 P0-2",
+    "title": "production Connection requires a non-optional handle",
+    "ok": true,
+    "raw_line": "7/76 network_reliability_p0_test.test.stage4b3 P0-2 B-T1 production Connection requires a non-optional handle...OK"
+  },
+  {
+    "id": "B-T2",
+    "runner_index": 8,
+    "group": "stage4b3 P0-2",
+    "title": "gameplay state binds and sends through the provided handle",
+    "ok": true,
+    "raw_line": "8/76 network_reliability_p0_test.test.stage4b3 P0-2 B-T2 gameplay state binds and sends through the provided handle...OK"
+  },
+  {
+    "id": "B-T3",
+    "runner_index": 9,
+    "group": "stage4b3 P0-2",
+    "title": "send after handle close is rejected",
+    "ok": true,
+    "raw_line": "9/76 network_reliability_p0_test.test.stage4b3 P0-2 B-T3 send after handle close is rejected...OK"
+  },
+  {
+    "id": "B-T4",
+    "runner_index": 10,
+    "group": "stage4b3 P0-2",
+    "title": "gameplay connection does not own or outlive the handle",
+    "ok": true,
+    "raw_line": "10/76 network_reliability_p0_test.test.stage4b3 P0-2 B-T4 gameplay connection does not own or outlive the handle...OK"
+  },
+  {
+    "id": "B-T5",
+    "runner_index": 11,
+    "group": "stage4b3 P0-2",
+    "title": "independent handles do not share close state",
+    "ok": true,
+    "raw_line": "11/76 network_reliability_p0_test.test.stage4b3 P0-2 B-T5 independent handles do not share close state...OK"
+  },
+  {
+    "id": "B-T6",
+    "runner_index": 12,
+    "group": "stage4b3 P0-2",
+    "title": "test fixture initializes explicit close state",
+    "ok": true,
+    "raw_line": "12/76 network_reliability_p0_test.test.stage4b3 P0-2 B-T6 test fixture initializes explicit close state...OK"
+  },
+  {
+    "id": "C-T1",
+    "runner_index": 13,
+    "group": "stage4b3 P0-3",
+    "title": "putOne Closed fails closed and records send_failed",
+    "ok": true,
+    "raw_line": "13/76 network_reliability_p0_test.test.stage4b3 P0-3 C-T1 putOne Closed fails closed and records send_failed...OK"
+  },
+  {
+    "id": "C-T2",
+    "runner_index": 14,
+    "group": "stage4b3 P0-3",
+    "title": "putOne Canceled closes an active handle",
+    "ok": true,
+    "raw_line": "14/76 network_reliability_p0_test.test.stage4b3 P0-3 C-T2 putOne Canceled closes an active handle...OK"
+  },
+  {
+    "id": "C-T3",
+    "runner_index": 15,
+    "group": "stage4b3 P0-3",
+    "title": "closing handle wakes blocked producer and keeps first reason",
+    "ok": true,
+    "raw_line": "15/76 network_reliability_p0_test.test.stage4b3 P0-3 C-T3 closing handle wakes blocked producer and keeps first reason...OK"
+  },
+  {
+    "id": "C-T4",
+    "runner_index": 16,
+    "group": "stage4b3 P0-3",
+    "title": "queued frame persists after immediate close without new sends",
+    "ok": true,
+    "raw_line": "16/76 network_reliability_p0_test.test.stage4b3 P0-3 C-T4 queued frame persists after immediate close without new sends...OK"
+  },
+  {
+    "id": "C-T5",
+    "runner_index": 17,
+    "group": "stage4b3 P0-3",
+    "title": "frame taken by transport is unaffected by later close",
+    "ok": true,
+    "raw_line": "17/76 network_reliability_p0_test.test.stage4b3 P0-3 C-T5 frame taken by transport is unaffected by later close...OK"
+  },
+  {
+    "id": "C-T6",
+    "runner_index": 18,
+    "group": "stage4b3 P0-3",
+    "title": "death response encode failure rejects later EntityRemoveNotify",
+    "ok": true,
+    "raw_line": "18/76 network_reliability_p0_test.test.stage4b3 P0-3 C-T6 death response encode failure rejects later EntityRemoveNotify...OK"
+  },
+  {
+    "id": "C-T7",
+    "runner_index": 19,
+    "group": "stage4b3 P0-3",
+    "title": "first close reason is never overwritten",
+    "ok": true,
+    "raw_line": "19/76 network_reliability_p0_test.test.stage4b3 P0-3 C-T7 first close reason is never overwritten...OK"
+  },
+  {
+    "id": "C-T8",
+    "runner_index": 20,
+    "group": "stage4b3 P0-3",
+    "title": "failure on player A does not close player B",
+    "ok": true,
+    "raw_line": "20/76 network_reliability_p0_test.test.stage4b3 P0-3 C-T8 failure on player A does not close player B...OK"
+  }
+]

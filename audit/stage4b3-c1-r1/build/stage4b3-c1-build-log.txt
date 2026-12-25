@@ -1,0 +1,55 @@
+Stage 4B-3-C1 build log (aggregated from raw runner logs)
+Generated: 2026-12-25T22:22:11.634799+08:00
+
+==============================================================================
+RUN: build_default
+command: E:/Zigrika-Work/toolchain/zig-0.16.0/zig.exe build
+cwd: E:/Zigrika-Work/zigrika
+started: 2026-12-25T22:17:31.069687+08:00 finished: 2026-12-25T22:18:31.098664+08:00 duration_s: 60.029
+exit_code: 0 timed_out: False
+--- stdout ---
+
+--- stderr ---
+
+==============================================================================
+RUN: build_default_summary
+command: E:/Zigrika-Work/toolchain/zig-0.16.0/zig.exe build --summary all
+cwd: E:/Zigrika-Work/zigrika
+started: 2026-12-25T22:18:37.415689+08:00 finished: 2026-12-25T22:18:38.229184+08:00 duration_s: 0.813
+exit_code: 0 timed_out: False
+--- stdout ---
+
+--- stderr ---
+Build Summary: 7/7 steps succeeded
+install cached
++- install zigrika-cfgsv cached
+|  +- compile exe zigrika-cfgsv Debug native cached 411ms MaxRSS:18M
++- install zigrika-loginsv cached
+|  +- compile exe zigrika-loginsv Debug native cached 411ms MaxRSS:18M
++- install zigrika-gamesv cached
+   +- compile exe zigrika-gamesv Debug native cached 411ms MaxRSS:18M
+
+
+==============================================================================
+RUN: build_fresh_isolated
+command: E:/Zigrika-Work/toolchain/zig-0.16.0/zig.exe build --cache-dir E:/Zigrika-Work/reports/c1-logs/c1-fresh-cache --global-cache-dir E:/Zigrika-Work/reports/c1-logs/c1-fresh-global --prefix E:/Zigrika-Work/reports/c1-logs/c1-fresh-out --summary all
+cwd: E:/Zigrika-Work/zigrika
+started: 2026-12-25T22:18:38.480670+08:00 finished: 2026-12-25T22:19:55.016739+08:00 duration_s: 76.536
+exit_code: 0 timed_out: False
+--- stdout ---
+
+--- stderr ---
+Build Summary: 7/7 steps succeeded
+install success
++- install zigrika-cfgsv success
+|  +- compile exe zigrika-cfgsv Debug native success 59s MaxRSS:266M
++- install zigrika-loginsv success
+|  +- compile exe zigrika-loginsv Debug native success 59s MaxRSS:332M
++- install zigrika-gamesv success
+   +- compile exe zigrika-gamesv Debug native success 59s MaxRSS:2G
+
+
+==============================================================================
+NOTE: an earlier run of build_default at 2026-12-25T22:16:39+08:00 failed with exit 1 due to the
+@hasDecl(EventDequeue=*FileSystem, ...) compile error from a top-level pub fn has_scene_data; see
+stage4b3-c1-implementation-report.md section 4. Its raw log was overwritten by the successful retry.

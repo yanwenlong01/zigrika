@@ -1,0 +1,26 @@
+{
+  "name": "regression_buff_timer_scheduler",
+  "command": [
+    "E:/Zigrika-Work/toolchain/zig-0.16.0/zig.exe",
+    "test",
+    "--dep",
+    "common",
+    "--dep",
+    "proto",
+    "-Mroot=gamesv/src/buff_timer_scheduler_test.zig",
+    "-Mcommon=common/src/root.zig",
+    "-Mproto=proto/src/root.zig"
+  ],
+  "cwd": "E:/Zigrika-Work/zigrika",
+  "started_at": "2026-12-25T21:46:31.332135+08:00",
+  "finished_at": "2026-12-25T21:46:32.021964+08:00",
+  "duration_seconds": 0.69,
+  "exit_code": 0,
+  "timed_out": false,
+  "stdout_log": "E:/Zigrika-Work/reports/c0-logs\\regression_buff_timer_scheduler.stdout.log",
+  "stderr_log": "E:/Zigrika-Work/reports/c0-logs\\regression_buff_timer_scheduler.stderr.log",
+  "stdout_bytes": 0,
+  "stderr_bytes": 6786,
+  "stdout_tail": "",
+  "stderr_tail": " logic.SceneTime.test.fractional flow survives repeated reanchoring...OK\n40/72 logic.SceneTime.test.non-finite dilation is ignored...OK\n41/72 logic.SceneTime.test.huge finite dilation is ignored...OK\n42/72 logic.SceneTime.test.flow timestamps saturate in both directions...OK\n43/72 logic.SceneTime.test.extreme monotonic timestamps do not overflow elapsed time...OK\n44/72 logic.SceneTime.test.reanchoring after saturation remains safe...OK\n45/72 logic.schedulers.FsmWakeScheduler.test.wake delay follows dirty work and the earliest deadline...OK\n46/72 logic.schedulers.FsmWakeScheduler.test.wake delay follows rescheduling cancellation and entity removal...OK\n47/72 logic.schedulers.FsmWakeScheduler.test.wake delay clamps widened subtraction...OK\n48/72 logic.handlers.buff.test.stack refresh notify omits preserved duration...OK\n49/72 logic.handlers.buff.test.stack refresh notify includes refreshed duration...OK\n50/72 logic.handlers.buff.test.activation notify carries the changed active state...OK\n51/72 network.handlers.buff.test.requested buff duration validates explicit client values...OK\n52/72 network.Connection.test.connection queues owned push and response frames in sequence order...OK\n53/72 network.Connection.test.queued proto key response retains the old key boundary...OK\n54/72 network.Connection.test.closing a full outbound queue wakes and releases its producer...OK\n55/72 network.Connection.test.gameplay wake preserves simultaneous completions...OK\n56/72 network.Connection.test.canceled gameplay waits do not become wake reasons...OK\n57/72 network.Connection.test.gameplay queue and explicit closure are terminal...OK\n58/72 network.Connection.test.gameplay deadline remains independent from inbound messages...OK\n59/72 network.Connection.test.gameplay budget always starts one chain and then enforces both limits...OK\n60/72 network.Connection.test.gameplay wake selects the earliest exact deadline...OK\n61/72 logic.schedulers.DirtySaveQueue.test.dirty save deadline starts on the first mutation and is not postponed...OK\n62/72 logic.schedulers.DirtySaveQueue.test.all dirty paths arm one deadline and successful completion clears it...OK\n63/72 logic.schedulers.DirtySaveQueue.test.failed completion retains dirty state and schedules a stable retry...OK\n64/72 logic.schedulers.DirtySaveQueue.test.due dirty save enqueues one timestamped event...OK\n65/72 logic.schedulers.DirtySaveQueue.test.dirty save deadlines clamp without wrapping...OK\n66/72 network.test.central wake preserves simultaneous completions...OK\n67/72 network.test.canceled central waits do not become wake reasons...OK\n68/72 network.test.closed packet queue becomes a terminal wake reason...OK\n69/72 network.test.packet queue owns an inline copy...OK\n70/72 network.test.full packet queue applies backpressure until space is available...OK\n71/72 network.test.closing a full packet queue wakes its producer...OK\n72/72 network.test.transport work waits for either an event or its deadline...OK\nAll 72 tests passed.\n"
+}

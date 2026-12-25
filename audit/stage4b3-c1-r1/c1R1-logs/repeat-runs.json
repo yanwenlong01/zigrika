@@ -1,0 +1,472 @@
+{
+  "generated_at": "2026-12-25T22:49:18.349631+08:00",
+  "total_runs": 25,
+  "all_passed": true,
+  "runs": [
+    {
+      "group": "r1_context",
+      "iteration": 1,
+      "filter": "R1-T (16 tests: R1-T01..T16)",
+      "command": [
+        "E:/Zigrika-Work/toolchain/zig-0.16.0/zig.exe",
+        "test",
+        "common/src/filesystem_c1_test.zig",
+        "--test-filter",
+        "R1-T"
+      ],
+      "started_at": "2026-12-25T22:48:46.407581+08:00",
+      "finished_at": "2026-12-25T22:48:47.301534+08:00",
+      "duration_seconds": 0.894,
+      "exit_code": 0,
+      "summary_line": "All 16 tests passed.",
+      "timed_out": false,
+      "output_file": "E:/Zigrika-Work/reports/c1R1-logs/repeat-r1_context-01.log"
+    },
+    {
+      "group": "r1_context",
+      "iteration": 2,
+      "filter": "R1-T (16 tests: R1-T01..T16)",
+      "command": [
+        "E:/Zigrika-Work/toolchain/zig-0.16.0/zig.exe",
+        "test",
+        "common/src/filesystem_c1_test.zig",
+        "--test-filter",
+        "R1-T"
+      ],
+      "started_at": "2026-12-25T22:48:47.303369+08:00",
+      "finished_at": "2026-12-25T22:48:48.348974+08:00",
+      "duration_seconds": 1.046,
+      "exit_code": 0,
+      "summary_line": "All 16 tests passed.",
+      "timed_out": false,
+      "output_file": "E:/Zigrika-Work/reports/c1R1-logs/repeat-r1_context-02.log"
+    },
+    {
+      "group": "r1_context",
+      "iteration": 3,
+      "filter": "R1-T (16 tests: R1-T01..T16)",
+      "command": [
+        "E:/Zigrika-Work/toolchain/zig-0.16.0/zig.exe",
+        "test",
+        "common/src/filesystem_c1_test.zig",
+        "--test-filter",
+        "R1-T"
+      ],
+      "started_at": "2026-12-25T22:48:48.351772+08:00",
+      "finished_at": "2026-12-25T22:48:49.817976+08:00",
+      "duration_seconds": 1.466,
+      "exit_code": 0,
+      "summary_line": "All 16 tests passed.",
+      "timed_out": false,
+      "output_file": "E:/Zigrika-Work/reports/c1R1-logs/repeat-r1_context-03.log"
+    },
+    {
+      "group": "r1_context",
+      "iteration": 4,
+      "filter": "R1-T (16 tests: R1-T01..T16)",
+      "command": [
+        "E:/Zigrika-Work/toolchain/zig-0.16.0/zig.exe",
+        "test",
+        "common/src/filesystem_c1_test.zig",
+        "--test-filter",
+        "R1-T"
+      ],
+      "started_at": "2026-12-25T22:48:49.821275+08:00",
+      "finished_at": "2026-12-25T22:48:50.625314+08:00",
+      "duration_seconds": 0.804,
+      "exit_code": 0,
+      "summary_line": "All 16 tests passed.",
+      "timed_out": false,
+      "output_file": "E:/Zigrika-Work/reports/c1R1-logs/repeat-r1_context-04.log"
+    },
+    {
+      "group": "r1_context",
+      "iteration": 5,
+      "filter": "R1-T (16 tests: R1-T01..T16)",
+      "command": [
+        "E:/Zigrika-Work/toolchain/zig-0.16.0/zig.exe",
+        "test",
+        "common/src/filesystem_c1_test.zig",
+        "--test-filter",
+        "R1-T"
+      ],
+      "started_at": "2026-12-25T22:48:50.627594+08:00",
+      "finished_at": "2026-12-25T22:48:51.451745+08:00",
+      "duration_seconds": 0.824,
+      "exit_code": 0,
+      "summary_line": "All 16 tests passed.",
+      "timed_out": false,
+      "output_file": "E:/Zigrika-Work/reports/c1R1-logs/repeat-r1_context-05.log"
+    },
+    {
+      "group": "r1_context",
+      "iteration": 6,
+      "filter": "R1-T (16 tests: R1-T01..T16)",
+      "command": [
+        "E:/Zigrika-Work/toolchain/zig-0.16.0/zig.exe",
+        "test",
+        "common/src/filesystem_c1_test.zig",
+        "--test-filter",
+        "R1-T"
+      ],
+      "started_at": "2026-12-25T22:48:51.454859+08:00",
+      "finished_at": "2026-12-25T22:48:52.336439+08:00",
+      "duration_seconds": 0.882,
+      "exit_code": 0,
+      "summary_line": "All 16 tests passed.",
+      "timed_out": false,
+      "output_file": "E:/Zigrika-Work/reports/c1R1-logs/repeat-r1_context-06.log"
+    },
+    {
+      "group": "r1_context",
+      "iteration": 7,
+      "filter": "R1-T (16 tests: R1-T01..T16)",
+      "command": [
+        "E:/Zigrika-Work/toolchain/zig-0.16.0/zig.exe",
+        "test",
+        "common/src/filesystem_c1_test.zig",
+        "--test-filter",
+        "R1-T"
+      ],
+      "started_at": "2026-12-25T22:48:52.339125+08:00",
+      "finished_at": "2026-12-25T22:48:53.139558+08:00",
+      "duration_seconds": 0.8,
+      "exit_code": 0,
+      "summary_line": "All 16 tests passed.",
+      "timed_out": false,
+      "output_file": "E:/Zigrika-Work/reports/c1R1-logs/repeat-r1_context-07.log"
+    },
+    {
+      "group": "r1_context",
+      "iteration": 8,
+      "filter": "R1-T (16 tests: R1-T01..T16)",
+      "command": [
+        "E:/Zigrika-Work/toolchain/zig-0.16.0/zig.exe",
+        "test",
+        "common/src/filesystem_c1_test.zig",
+        "--test-filter",
+        "R1-T"
+      ],
+      "started_at": "2026-12-25T22:48:53.141523+08:00",
+      "finished_at": "2026-12-25T22:48:53.962316+08:00",
+      "duration_seconds": 0.821,
+      "exit_code": 0,
+      "summary_line": "All 16 tests passed.",
+      "timed_out": false,
+      "output_file": "E:/Zigrika-Work/reports/c1R1-logs/repeat-r1_context-08.log"
+    },
+    {
+      "group": "r1_context",
+      "iteration": 9,
+      "filter": "R1-T (16 tests: R1-T01..T16)",
+      "command": [
+        "E:/Zigrika-Work/toolchain/zig-0.16.0/zig.exe",
+        "test",
+        "common/src/filesystem_c1_test.zig",
+        "--test-filter",
+        "R1-T"
+      ],
+      "started_at": "2026-12-25T22:48:53.964118+08:00",
+      "finished_at": "2026-12-25T22:48:54.960929+08:00",
+      "duration_seconds": 0.997,
+      "exit_code": 0,
+      "summary_line": "All 16 tests passed.",
+      "timed_out": false,
+      "output_file": "E:/Zigrika-Work/reports/c1R1-logs/repeat-r1_context-09.log"
+    },
+    {
+      "group": "r1_context",
+      "iteration": 10,
+      "filter": "R1-T (16 tests: R1-T01..T16)",
+      "command": [
+        "E:/Zigrika-Work/toolchain/zig-0.16.0/zig.exe",
+        "test",
+        "common/src/filesystem_c1_test.zig",
+        "--test-filter",
+        "R1-T"
+      ],
+      "started_at": "2026-12-25T22:48:54.963182+08:00",
+      "finished_at": "2026-12-25T22:48:55.816166+08:00",
+      "duration_seconds": 0.853,
+      "exit_code": 0,
+      "summary_line": "All 16 tests passed.",
+      "timed_out": false,
+      "output_file": "E:/Zigrika-Work/reports/c1R1-logs/repeat-r1_context-10.log"
+    },
+    {
+      "group": "r1_f07",
+      "iteration": 1,
+      "filter": "C1-F07 (path lock cancellation via hook event sync)",
+      "command": [
+        "E:/Zigrika-Work/toolchain/zig-0.16.0/zig.exe",
+        "test",
+        "common/src/filesystem_c1_test.zig",
+        "--test-filter",
+        "C1-F07"
+      ],
+      "started_at": "2026-12-25T22:48:55.818057+08:00",
+      "finished_at": "2026-12-25T22:49:01.363335+08:00",
+      "duration_seconds": 5.545,
+      "exit_code": 0,
+      "summary_line": "All 1 tests passed.",
+      "timed_out": false,
+      "output_file": "E:/Zigrika-Work/reports/c1R1-logs/repeat-r1_f07-01.log"
+    },
+    {
+      "group": "r1_f07",
+      "iteration": 2,
+      "filter": "C1-F07 (path lock cancellation via hook event sync)",
+      "command": [
+        "E:/Zigrika-Work/toolchain/zig-0.16.0/zig.exe",
+        "test",
+        "common/src/filesystem_c1_test.zig",
+        "--test-filter",
+        "C1-F07"
+      ],
+      "started_at": "2026-12-25T22:49:01.365270+08:00",
+      "finished_at": "2026-12-25T22:49:01.708819+08:00",
+      "duration_seconds": 0.344,
+      "exit_code": 0,
+      "summary_line": "All 1 tests passed.",
+      "timed_out": false,
+      "output_file": "E:/Zigrika-Work/reports/c1R1-logs/repeat-r1_f07-02.log"
+    },
+    {
+      "group": "r1_f07",
+      "iteration": 3,
+      "filter": "C1-F07 (path lock cancellation via hook event sync)",
+      "command": [
+        "E:/Zigrika-Work/toolchain/zig-0.16.0/zig.exe",
+        "test",
+        "common/src/filesystem_c1_test.zig",
+        "--test-filter",
+        "C1-F07"
+      ],
+      "started_at": "2026-12-25T22:49:01.711030+08:00",
+      "finished_at": "2026-12-25T22:49:02.063087+08:00",
+      "duration_seconds": 0.352,
+      "exit_code": 0,
+      "summary_line": "All 1 tests passed.",
+      "timed_out": false,
+      "output_file": "E:/Zigrika-Work/reports/c1R1-logs/repeat-r1_f07-03.log"
+    },
+    {
+      "group": "r1_f07",
+      "iteration": 4,
+      "filter": "C1-F07 (path lock cancellation via hook event sync)",
+      "command": [
+        "E:/Zigrika-Work/toolchain/zig-0.16.0/zig.exe",
+        "test",
+        "common/src/filesystem_c1_test.zig",
+        "--test-filter",
+        "C1-F07"
+      ],
+      "started_at": "2026-12-25T22:49:02.065590+08:00",
+      "finished_at": "2026-12-25T22:49:02.453037+08:00",
+      "duration_seconds": 0.387,
+      "exit_code": 0,
+      "summary_line": "All 1 tests passed.",
+      "timed_out": false,
+      "output_file": "E:/Zigrika-Work/reports/c1R1-logs/repeat-r1_f07-04.log"
+    },
+    {
+      "group": "r1_f07",
+      "iteration": 5,
+      "filter": "C1-F07 (path lock cancellation via hook event sync)",
+      "command": [
+        "E:/Zigrika-Work/toolchain/zig-0.16.0/zig.exe",
+        "test",
+        "common/src/filesystem_c1_test.zig",
+        "--test-filter",
+        "C1-F07"
+      ],
+      "started_at": "2026-12-25T22:49:02.454829+08:00",
+      "finished_at": "2026-12-25T22:49:02.809808+08:00",
+      "duration_seconds": 0.355,
+      "exit_code": 0,
+      "summary_line": "All 1 tests passed.",
+      "timed_out": false,
+      "output_file": "E:/Zigrika-Work/reports/c1R1-logs/repeat-r1_f07-05.log"
+    },
+    {
+      "group": "r1_f07",
+      "iteration": 6,
+      "filter": "C1-F07 (path lock cancellation via hook event sync)",
+      "command": [
+        "E:/Zigrika-Work/toolchain/zig-0.16.0/zig.exe",
+        "test",
+        "common/src/filesystem_c1_test.zig",
+        "--test-filter",
+        "C1-F07"
+      ],
+      "started_at": "2026-12-25T22:49:02.811971+08:00",
+      "finished_at": "2026-12-25T22:49:03.166079+08:00",
+      "duration_seconds": 0.354,
+      "exit_code": 0,
+      "summary_line": "All 1 tests passed.",
+      "timed_out": false,
+      "output_file": "E:/Zigrika-Work/reports/c1R1-logs/repeat-r1_f07-06.log"
+    },
+    {
+      "group": "r1_f07",
+      "iteration": 7,
+      "filter": "C1-F07 (path lock cancellation via hook event sync)",
+      "command": [
+        "E:/Zigrika-Work/toolchain/zig-0.16.0/zig.exe",
+        "test",
+        "common/src/filesystem_c1_test.zig",
+        "--test-filter",
+        "C1-F07"
+      ],
+      "started_at": "2026-12-25T22:49:03.168842+08:00",
+      "finished_at": "2026-12-25T22:49:03.518387+08:00",
+      "duration_seconds": 0.35,
+      "exit_code": 0,
+      "summary_line": "All 1 tests passed.",
+      "timed_out": false,
+      "output_file": "E:/Zigrika-Work/reports/c1R1-logs/repeat-r1_f07-07.log"
+    },
+    {
+      "group": "r1_f07",
+      "iteration": 8,
+      "filter": "C1-F07 (path lock cancellation via hook event sync)",
+      "command": [
+        "E:/Zigrika-Work/toolchain/zig-0.16.0/zig.exe",
+        "test",
+        "common/src/filesystem_c1_test.zig",
+        "--test-filter",
+        "C1-F07"
+      ],
+      "started_at": "2026-12-25T22:49:03.520158+08:00",
+      "finished_at": "2026-12-25T22:49:03.867694+08:00",
+      "duration_seconds": 0.348,
+      "exit_code": 0,
+      "summary_line": "All 1 tests passed.",
+      "timed_out": false,
+      "output_file": "E:/Zigrika-Work/reports/c1R1-logs/repeat-r1_f07-08.log"
+    },
+    {
+      "group": "r1_f07",
+      "iteration": 9,
+      "filter": "C1-F07 (path lock cancellation via hook event sync)",
+      "command": [
+        "E:/Zigrika-Work/toolchain/zig-0.16.0/zig.exe",
+        "test",
+        "common/src/filesystem_c1_test.zig",
+        "--test-filter",
+        "C1-F07"
+      ],
+      "started_at": "2026-12-25T22:49:03.869487+08:00",
+      "finished_at": "2026-12-25T22:49:04.218767+08:00",
+      "duration_seconds": 0.349,
+      "exit_code": 0,
+      "summary_line": "All 1 tests passed.",
+      "timed_out": false,
+      "output_file": "E:/Zigrika-Work/reports/c1R1-logs/repeat-r1_f07-09.log"
+    },
+    {
+      "group": "r1_f07",
+      "iteration": 10,
+      "filter": "C1-F07 (path lock cancellation via hook event sync)",
+      "command": [
+        "E:/Zigrika-Work/toolchain/zig-0.16.0/zig.exe",
+        "test",
+        "common/src/filesystem_c1_test.zig",
+        "--test-filter",
+        "C1-F07"
+      ],
+      "started_at": "2026-12-25T22:49:04.220869+08:00",
+      "finished_at": "2026-12-25T22:49:04.588327+08:00",
+      "duration_seconds": 0.367,
+      "exit_code": 0,
+      "summary_line": "All 1 tests passed.",
+      "timed_out": false,
+      "output_file": "E:/Zigrika-Work/reports/c1R1-logs/repeat-r1_f07-10.log"
+    },
+    {
+      "group": "full_unit",
+      "iteration": 1,
+      "filter": "all 49 tests",
+      "command": [
+        "E:/Zigrika-Work/toolchain/zig-0.16.0/zig.exe",
+        "test",
+        "common/src/filesystem_c1_test.zig"
+      ],
+      "started_at": "2026-12-25T22:49:04.590395+08:00",
+      "finished_at": "2026-12-25T22:49:07.004542+08:00",
+      "duration_seconds": 2.414,
+      "exit_code": 0,
+      "summary_line": "All 49 tests passed.",
+      "timed_out": false,
+      "output_file": "E:/Zigrika-Work/reports/c1R1-logs/repeat-full_unit-01.log"
+    },
+    {
+      "group": "full_unit",
+      "iteration": 2,
+      "filter": "all 49 tests",
+      "command": [
+        "E:/Zigrika-Work/toolchain/zig-0.16.0/zig.exe",
+        "test",
+        "common/src/filesystem_c1_test.zig"
+      ],
+      "started_at": "2026-12-25T22:49:07.006376+08:00",
+      "finished_at": "2026-12-25T22:49:10.654709+08:00",
+      "duration_seconds": 3.648,
+      "exit_code": 0,
+      "summary_line": "All 49 tests passed.",
+      "timed_out": false,
+      "output_file": "E:/Zigrika-Work/reports/c1R1-logs/repeat-full_unit-02.log"
+    },
+    {
+      "group": "full_unit",
+      "iteration": 3,
+      "filter": "all 49 tests",
+      "command": [
+        "E:/Zigrika-Work/toolchain/zig-0.16.0/zig.exe",
+        "test",
+        "common/src/filesystem_c1_test.zig"
+      ],
+      "started_at": "2026-12-25T22:49:10.656637+08:00",
+      "finished_at": "2026-12-25T22:49:13.321937+08:00",
+      "duration_seconds": 2.665,
+      "exit_code": 0,
+      "summary_line": "All 49 tests passed.",
+      "timed_out": false,
+      "output_file": "E:/Zigrika-Work/reports/c1R1-logs/repeat-full_unit-03.log"
+    },
+    {
+      "group": "full_unit",
+      "iteration": 4,
+      "filter": "all 49 tests",
+      "command": [
+        "E:/Zigrika-Work/toolchain/zig-0.16.0/zig.exe",
+        "test",
+        "common/src/filesystem_c1_test.zig"
+      ],
+      "started_at": "2026-12-25T22:49:13.323942+08:00",
+      "finished_at": "2026-12-25T22:49:15.810766+08:00",
+      "duration_seconds": 2.487,
+      "exit_code": 0,
+      "summary_line": "All 49 tests passed.",
+      "timed_out": false,
+      "output_file": "E:/Zigrika-Work/reports/c1R1-logs/repeat-full_unit-04.log"
+    },
+    {
+      "group": "full_unit",
+      "iteration": 5,
+      "filter": "all 49 tests",
+      "command": [
+        "E:/Zigrika-Work/toolchain/zig-0.16.0/zig.exe",
+        "test",
+        "common/src/filesystem_c1_test.zig"
+      ],
+      "started_at": "2026-12-25T22:49:15.812725+08:00",
+      "finished_at": "2026-12-25T22:49:18.347843+08:00",
+      "duration_seconds": 2.535,
+      "exit_code": 0,
+      "summary_line": "All 49 tests passed.",
+      "timed_out": false,
+      "output_file": "E:/Zigrika-Work/reports/c1R1-logs/repeat-full_unit-05.log"
+    }
+  ]
+}

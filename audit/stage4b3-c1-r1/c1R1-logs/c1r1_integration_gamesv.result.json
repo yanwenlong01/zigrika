@@ -1,0 +1,26 @@
+{
+  "name": "c1r1_integration_gamesv",
+  "command": [
+    "E:/Zigrika-Work/toolchain/zig-0.16.0/zig.exe",
+    "test",
+    "--dep",
+    "common",
+    "--dep",
+    "proto",
+    "-Mroot=gamesv/src/filesystem_c1_integration_test.zig",
+    "-Mcommon=common/src/root.zig",
+    "-Mproto=proto/src/root.zig"
+  ],
+  "cwd": "E:/Zigrika-Work/zigrika",
+  "started_at": "2026-12-25T22:44:41.987838+08:00",
+  "finished_at": "2026-12-25T22:44:48.778960+08:00",
+  "duration_seconds": 6.791,
+  "exit_code": 0,
+  "timed_out": false,
+  "stdout_log": "E:/Zigrika-Work/reports/c1R1-logs\\c1r1_integration_gamesv.stdout.log",
+  "stderr_log": "E:/Zigrika-Work/reports/c1R1-logs\\c1r1_integration_gamesv.stderr.log",
+  "stdout_bytes": 0,
+  "stderr_bytes": 1573,
+  "stdout_tail": "",
+  "stderr_tail": "1/17 filesystem_c1_integration_test.test.C1-I01 Scene.clear_entities uses FileSystem root and clears entity cache...OK\n2/17 filesystem_c1_integration_test.test.C1-I02 Scene.delete removes only the target entity and its cache...OK\n3/17 filesystem_c1_integration_test.test.C1-I03 has_scene_data reflects the FileSystem root, not cwd or argv fallback...OK\n4/17 filesystem_c1_integration_test.test.C1-I04 clear_entities, Scene.delete and has_scene_data share one hierarchy...OK\n5/17 logic.Scene.test.scene pending updates wake only for pending work...OK\n6/17 logic.SceneTime.test.current flow timestamp follows dilation...OK\n7/17 logic.SceneTime.test.dilation changes materialize elapsed flow at the previous rate...OK\n8/17 logic.SceneTime.test.lazy reads do not mutate or accumulate rounding drift...OK\n9/17 logic.SceneTime.test.fractional flow survives repeated reanchoring...OK\n10/17 logic.SceneTime.test.non-finite dilation is ignored...OK\n11/17 logic.SceneTime.test.huge finite dilation is ignored...OK\n12/17 logic.SceneTime.test.flow timestamps saturate in both directions...OK\n13/17 logic.SceneTime.test.extreme monotonic timestamps do not overflow elapsed time...OK\n14/17 logic.SceneTime.test.reanchoring after saturation remains safe...OK\n15/17 logic.schedulers.FsmWakeScheduler.test.wake delay follows dirty work and the earliest deadline...OK\n16/17 logic.schedulers.FsmWakeScheduler.test.wake delay follows rescheduling cancellation and entity removal...OK\n17/17 logic.schedulers.FsmWakeScheduler.test.wake delay clamps widened subtraction...OK\nAll 17 tests passed.\n"
+}

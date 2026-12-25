@@ -1,0 +1,9 @@
+Build Summary: 7/7 steps succeeded
+install cached
++- install zigrika-cfgsv cached
+|  +- compile exe zigrika-cfgsv Debug native cached 359ms MaxRSS:18M
++- install zigrika-loginsv cached
+|  +- compile exe zigrika-loginsv Debug native cached 358ms MaxRSS:18M
++- install zigrika-gamesv cached
+   +- compile exe zigrika-gamesv Debug native cached 358ms MaxRSS:18M
+

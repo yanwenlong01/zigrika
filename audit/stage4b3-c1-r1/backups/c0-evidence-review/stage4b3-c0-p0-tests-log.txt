@@ -1,0 +1,77 @@
+1/76 network_reliability_p0_test.test.stage4b3 P0-1 A-T1 protobuf encode allocation failure is not swallowed...OK
+2/76 network_reliability_p0_test.test.stage4b3 P0-1 A-T2 encryption scratch buffer OOM returns OutOfMemory...OK
+3/76 network_reliability_p0_test.test.stage4b3 P0-1 A-T3 encryption write allocation failure returns error...OK
+4/76 network_reliability_p0_test.test.stage4b3 P0-1 A-T4 finalize-stage output growth failure returns error...OK
+5/76 network_reliability_p0_test.test.stage4b3 P0-1 A-T5 every allocation failure returns an error without leaks...OK
+6/76 network_reliability_p0_test.test.stage4b3 P0-1 A-T6 encoded encrypted frame remains protocol compatible...OK
+7/76 network_reliability_p0_test.test.stage4b3 P0-2 B-T1 production Connection requires a non-optional handle...OK
+8/76 network_reliability_p0_test.test.stage4b3 P0-2 B-T2 gameplay state binds and sends through the provided handle...OK
+9/76 network_reliability_p0_test.test.stage4b3 P0-2 B-T3 send after handle close is rejected...OK
+10/76 network_reliability_p0_test.test.stage4b3 P0-2 B-T4 gameplay connection does not own or outlive the handle...OK
+11/76 network_reliability_p0_test.test.stage4b3 P0-2 B-T5 independent handles do not share close state...OK
+12/76 network_reliability_p0_test.test.stage4b3 P0-2 B-T6 test fixture initializes explicit close state...OK
+13/76 network_reliability_p0_test.test.stage4b3 P0-3 C-T1 putOne Closed fails closed and records send_failed...OK
+14/76 network_reliability_p0_test.test.stage4b3 P0-3 C-T2 putOne Canceled closes an active handle...OK
+15/76 network_reliability_p0_test.test.stage4b3 P0-3 C-T3 closing handle wakes blocked producer and keeps first reason...OK
+16/76 network_reliability_p0_test.test.stage4b3 P0-3 C-T4 queued frame persists after immediate close without new sends...OK
+17/76 network_reliability_p0_test.test.stage4b3 P0-3 C-T5 frame taken by transport is unaffected by later close...OK
+18/76 network_reliability_p0_test.test.stage4b3 P0-3 C-T6 death response encode failure rejects later EntityRemoveNotify...OK
+19/76 network_reliability_p0_test.test.stage4b3 P0-3 C-T7 first close reason is never overwritten...OK
+20/76 network_reliability_p0_test.test.stage4b3 P0-3 C-T8 failure on player A does not close player B...OK
+21/76 network.test.central wake preserves simultaneous completions...OK
+22/76 network.test.canceled central waits do not become wake reasons...OK
+23/76 network.test.closed packet queue becomes a terminal wake reason...OK
+24/76 network.test.packet queue owns an inline copy...OK
+25/76 network.test.full packet queue applies backpressure until space is available...OK
+26/76 network.test.closing a full packet queue wakes its producer...OK
+27/76 network.test.transport work waits for either an event or its deadline...OK
+28/76 network.Connection.test.connection queues owned push and response frames in sequence order...OK
+29/76 network.Connection.test.queued proto key response retains the old key boundary...OK
+30/76 network.Connection.test.closing a full outbound queue wakes and releases its producer...OK
+31/76 network.Connection.test.gameplay wake preserves simultaneous completions...OK
+32/76 network.Connection.test.canceled gameplay waits do not become wake reasons...OK
+33/76 network.Connection.test.gameplay queue and explicit closure are terminal...OK
+34/76 network.Connection.test.gameplay deadline remains independent from inbound messages...OK
+35/76 network.Connection.test.gameplay budget always starts one chain and then enforces both limits...OK
+36/76 network.Connection.test.gameplay wake selects the earliest exact deadline...OK
+37/76 logic.Scene.test.scene pending updates wake only for pending work...OK
+38/76 logic.schedulers.BuffTimerScheduler.test.buff wake delays follow the exact earliest deadline...OK
+39/76 logic.schedulers.BuffTimerScheduler.test.invalidated buff timers use only a bounded rebuild backoff...OK
+40/76 logic.schedulers.BuffTimerScheduler.test.periodic deadlines preserve phase while skipping missed pulses...OK
+41/76 logic.schedulers.BuffTimerScheduler.test.periodic deadlines do not accumulate delayed-wake drift...OK
+42/76 logic.schedulers.BuffTimerScheduler.test.periodic deadlines floor invalid intervals and cannot wrap...OK
+43/76 logic.schedulers.BuffTimerScheduler.test.inactive periodic buffs skip effects while retaining cadence...OK
+44/76 logic.schedulers.BuffTimerScheduler.test.periodic activation changes execution without changing cadence...OK
+45/76 logic.schedulers.BuffTimerScheduler.test.application disposition honors refresh and inhibition policies...OK
+46/76 logic.schedulers.BuffTimerScheduler.test.refresh policies preserve or replace independent deadlines...OK
+47/76 logic.schedulers.BuffTimerScheduler.test.preserved missing deadlines are reconstructed without application execution...OK
+48/76 logic.schedulers.BuffTimerScheduler.test.new buff scheduling installs future deadlines only...OK
+49/76 logic.schedulers.BuffTimerScheduler.test.peeking a due entry retains it until completion...OK
+50/76 logic.schedulers.BuffTimerScheduler.test.expiration disposition removes or retains configured stacks...OK
+51/76 logic.schedulers.BuffTimerScheduler.test.partial expiration rearms duration and refreshes periodic cadence...OK
+52/76 logic.schedulers.BuffTimerScheduler.test.partial expiration preserves periodic phase when configured...OK
+53/76 logic.schedulers.BuffTimerScheduler.test.partial expiration cancels non-positive configured duration...OK
+54/76 logic.schedulers.BuffTimerScheduler.test.failed expiry preparation defers its handle without blocking others...OK
+55/76 logic.schedulers.BuffTimerScheduler.test.periodic failure retains the next aligned deadline...OK
+56/76 logic.schedulers.BuffTimerScheduler.test.failure retry deadlines clamp without wrapping...OK
+57/76 logic.schedulers.BuffTimerScheduler.test.buff seconds convert to milliseconds with flooring and saturation...OK
+58/76 logic.schedulers.BuffTimerScheduler.test.buff deadlines saturate without wrapping...OK
+59/76 logic.schedulers.BuffTimerScheduler.test.remaining buff duration handles integer timestamp limits...OK
+60/76 logic.schedulers.DirtySaveQueue.test.dirty save deadline starts on the first mutation and is not postponed...OK
+61/76 logic.schedulers.DirtySaveQueue.test.all dirty paths arm one deadline and successful completion clears it...OK
+62/76 logic.schedulers.DirtySaveQueue.test.failed completion retains dirty state and schedules a stable retry...OK
+63/76 logic.schedulers.DirtySaveQueue.test.due dirty save enqueues one timestamped event...OK
+64/76 logic.schedulers.DirtySaveQueue.test.dirty save deadlines clamp without wrapping...OK
+65/76 logic.SceneTime.test.current flow timestamp follows dilation...OK
+66/76 logic.SceneTime.test.dilation changes materialize elapsed flow at the previous rate...OK
+67/76 logic.SceneTime.test.lazy reads do not mutate or accumulate rounding drift...OK
+68/76 logic.SceneTime.test.fractional flow survives repeated reanchoring...OK
+69/76 logic.SceneTime.test.non-finite dilation is ignored...OK
+70/76 logic.SceneTime.test.huge finite dilation is ignored...OK
+71/76 logic.SceneTime.test.flow timestamps saturate in both directions...OK
+72/76 logic.SceneTime.test.extreme monotonic timestamps do not overflow elapsed time...OK
+73/76 logic.SceneTime.test.reanchoring after saturation remains safe...OK
+74/76 logic.schedulers.FsmWakeScheduler.test.wake delay follows dirty work and the earliest deadline...OK
+75/76 logic.schedulers.FsmWakeScheduler.test.wake delay follows rescheduling cancellation and entity removal...OK
+76/76 logic.schedulers.FsmWakeScheduler.test.wake delay clamps widened subtraction...OK
+All 76 tests passed.

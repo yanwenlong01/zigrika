@@ -1,0 +1,923 @@
+{
+  "stage": "4B-3-C1-R1",
+  "title": "FileSystem 锁与缓存一致性修复实施报告（C1-R1）",
+  "verdict": "PASS_SELF_CHECK_PENDING_INDEPENDENT_REVIEW",
+  "generated_at": "2026-12-25T22:52:05.741773+08:00",
+  "workcopy": "E:/Zigrika-Work/zigrika",
+  "original_source": "D:/Zigrika",
+  "original_source_touched": false,
+  "fixed_head": "2f94ef5af65d4e8b3b09ab372d0bf576829cda81",
+  "head_before": "2f94ef5af65d4e8b3b09ab372d0bf576829cda81",
+  "head_after": "2f94ef5af65d4e8b3b09ab372d0bf576829cda81",
+  "head_unchanged": true,
+  "branch": "master",
+  "zig": {
+    "version": "0.16.0",
+    "binary": "E:/Zigrika-Work/toolchain/zig-0.16.0/zig.exe"
+  },
+  "execution_window": {
+    "pre_snapshot": "2026-12-25T22:35:48.192937+08:00",
+    "post_snapshot": "2026-12-25T22:49:25.379203+08:00"
+  },
+  "scope": {
+    "authorized": "基于已完成的 C1 补丁，仅修复 ChatGPT 独立审查发现的 R1-01/R1-02/R1-03 三个问题及其直接关联测试；不重做 C1，不进入 C2。",
+    "modified": [
+      "common/src/FileSystem.zig",
+      "common/src/filesystem_c1_test.zig"
+    ],
+    "allowed_but_not_needed": [
+      "gamesv/src/logic/Scene.zig",
+      "gamesv/src/logic/handlers/scene.zig"
+    ],
+    "not_modified": [
+      "D:/Zigrika",
+      "gamesv/src/network/Message.zig",
+      "gamesv/src/network/Connection.zig",
+      "gamesv/src/network_reliability_p0_test.zig",
+      "gamesv/src/filesystem_c1_integration_test.zig",
+      "any client file",
+      "any state file"
+    ],
+    "out_of_scope_changes": [],
+    "no_commit_no_c2": true
+  },
+  "prechange_backup": {
+    "stage": "4B-3-C1-R1",
+    "title": "Pre-change backup manifest for C1-R1 planned modifications",
+    "created_at": "2026-12-25T22:35:47.957541+08:00",
+    "workcopy": "E:/Zigrika-Work/zigrika",
+    "backup_dir": "E:/Zigrika-Work/backups/stage4b3-c1R1-prechange",
+    "fixed_head": "2f94ef5af65d4e8b3b09ab372d0bf576829cda81",
+    "c1_baseline_hashes": {
+      "common/src/FileSystem.zig": "2aa0d723e857d7d5264c5e8ad805fae41913fa83a04227e912c6bea63d685c21",
+      "common/src/filesystem_c1_test.zig": "78373531280d2a02f65df076ce87306af1dc33e19ff1006a97ee11d5fa10124c"
+    },
+    "files": [
+      {
+        "original_path": "E:/Zigrika-Work/zigrika/common/src/FileSystem.zig",
+        "relative_path": "common/src/FileSystem.zig",
+        "size_bytes": 28212,
+        "sha256": "2aa0d723e857d7d5264c5e8ad805fae41913fa83a04227e912c6bea63d685c21",
+        "backup_path": "E:/Zigrika-Work/backups/stage4b3-c1R1-prechange/files/common/src/FileSystem.zig",
+        "backup_size_bytes": 28212,
+        "backup_sha256": "2aa0d723e857d7d5264c5e8ad805fae41913fa83a04227e912c6bea63d685c21"
+      },
+      {
+        "original_path": "E:/Zigrika-Work/zigrika/common/src/filesystem_c1_test.zig",
+        "relative_path": "common/src/filesystem_c1_test.zig",
+        "size_bytes": 45884,
+        "sha256": "78373531280d2a02f65df076ce87306af1dc33e19ff1006a97ee11d5fa10124c",
+        "backup_path": "E:/Zigrika-Work/backups/stage4b3-c1R1-prechange/files/common/src/filesystem_c1_test.zig",
+        "backup_size_bytes": 45884,
+        "backup_sha256": "78373531280d2a02f65df076ce87306af1dc33e19ff1006a97ee11d5fa10124c"
+      }
+    ],
+    "planned_new_files": [],
+    "possibly_modified_only_if_directly_related": [
+      "gamesv/src/logic/Scene.zig",
+      "gamesv/src/logic/handlers/scene.zig"
+    ]
+  },
+  "changes_summary": {
+    "r1_01_lock_order": {
+      "problem": "C1 held map_lock while waiting on a per-path file lock / performed disk IO under shared locks, and FileEntry carried both cache data and lock ownership; a FileLock holder calling readFile/writeFile/deleteFile could deadlock against a waiter acquiring the file lock first.",
+      "fix": "Split FileEntry (reference-counted cached content) from PathLock (per-path mutex record). Strict lock order PathLock.mutex -> io_lock -> map_lock: only lockFile takes PathLock.mutex and it does so before io_lock/map_lock; readFile/writeFile/deleteFile/deleteTree only take io_lock then short map_lock sections; map_lock never covers disk IO. FileLock.unlock releases the entry lease before unlocking the path mutex, then drops the PathLock ref so a waiting thread always observes current refcounts and a freed PathLock is never touched. Active leases are tracked in active_leases (lease_id -> *PathLock) under map_lock so stale/copied FileLock values resolve safely. Re-entrant lockFile by the owning thread returns error.FileLockReentrant instead of self-deadlocking.",
+      "lock_order_table": [
+        "PathLock.mutex  (acquired only by lockFile, before io_lock/map_lock; never waited on while holding io_lock or map_lock)",
+        "io_lock         (serializes disk IO + cache transitions; acquired by readFile/writeFile/deleteFile/deleteTree/lockFile)",
+        "map_lock        (short metadata-only critical sections; never held across disk IO, never held while waiting for PathLock.mutex)"
+      ],
+      "disk_io_under_global_lock": "All disk IO happens under io_lock (needed to serialize cache/disk transitions), and never under map_lock. Diagnostics that take map_lock (debugCacheCount/debugCacheContains/debugPathLockCount) complete while a writer is blocked in a disk write (R1-T16). Disk IO is not performed while holding map_lock anywhere."
+    },
+    "r1_02_write_file_failure": {
+      "problem": "C1 writeFile mutated cache before disk write; a failed createFile/write could truncate or partially write the file while cache still served old content, and a coarse mtime could compare equal so later reads kept hitting stale cache.",
+      "fix": "writeFile now preallocates all cache structures under map_lock before touching disk, then performs the disk write with map_lock released. On any disk failure, every existing cache entry for the path is detached unconditionally without allocation (so failure invalidation cannot itself fail on OOM and cannot depend on mtime change); later reads must go to disk. On success, cache is published only after disk write completes; with an active lease the old entry is detached and a fresh entry installed (lease keeps old content alive), otherwise content is replaced in place. cache_update_fail injection detaches existing entries and returns OOM. No sleep, retry or timestamp precision changes are used."
+    },
+    "r1_03_lockfile_error_paths": {
+      "problem": "C1 lock_fail was injected before cache entry creation and there was no explicit cleanup of a cache entry newly created by lockFile when a later lock/refresh step failed; unlock double-release could touch a stale pointer.",
+      "fix": "lockFile acquires PathLock ref (via defer-guarded ownership), path mutex, io_lock, then builds/fetches the cache entry; lock_fail injection now happens after cache entry materialization. A defer guarantees that on any non-success exit the newly created cache entry (if still mapped and not detached) is detached, the path mutex is unlocked, io_lock is released and the PathLock ref is dropped. If the file disappears during initial stat/read or refresh, existing/new entries for the path are detached and null is returned. Success registers the lease in active_leases under map_lock with pre-reserved capacity. FileLock.unlock resolves the lease id in active_leases under map_lock first: repeated unlock (including through a copied FileLock) returns error.LockAlreadyReleased without dereferencing any Entry/PathLock pointer."
+    }
+  },
+  "requirements_answers": {
+    "q1_deadlock_eliminated": {
+      "answer": "是（在本次修改范围内）。",
+      "details": "PathLock.mutex 只在 lockFile 中获取，且在获取 io_lock / map_lock 之前完成；任何函数都不会在持有 io_lock 或 map_lock 时等待 PathLock.mutex。原先 FileLock 持有期间调用 readFile/writeFile/deleteFile 会阻塞的原因是写/读路径也会进入同一把锁/共享锁；现在 holder 的 readFile/writeFile/deleteFile 只取 io_lock（不取 PathLock.mutex），等待者阻塞在 PathLock.mutex 上且不持有 io_lock/map_lock，因此 holder 可完成操作并最终 unlock，等待者随后前进。R1-T01/T02/T03 验证 readFile/writeFile/deleteFile 在等待者存在时完成；R1-T04/T06 验证多线程与取消/删除交错；R1-T16 验证磁盘 IO 期间 map_lock 可用。",
+      "evidence": [
+        "R1-T01",
+        "R1-T02",
+        "R1-T03",
+        "R1-T04",
+        "R1-T06",
+        "R1-T16",
+        "C1-F07(updated)"
+      ]
+    },
+    "q2_no_unnecessary_global_lock_during_disk_io": {
+      "answer": "是。所有磁盘 IO 只持有 io_lock，不持有 map_lock；map_lock 仅用于短小的内存元数据临界区。",
+      "details": "readFile/writeFile/deleteFile/deleteTree/lockFile 的磁盘 stat/open/read/write/delete 均在 io_lock 下、map_lock 之外完成。io_lock 是串行化磁盘与缓存一致性转换所必需的全局锁；没有在持有 map_lock 时做任何磁盘 IO。R1-T16 用 before_write_disk 钩子阻塞写者，期间 debugCacheCount 等需要 map_lock 的诊断调用成功返回，直接证明 map_lock 未被磁盘 IO 持有。",
+      "evidence": [
+        "R1-T16",
+        "code inspection of readFile/writeFile/deleteFile/deleteTree/lockFile/makeDirAndWriteFile/statFileMtimeNs/readEntireFileAlloc"
+      ]
+    },
+    "q3_entry_cannot_be_destroyed_while_in_use": {
+      "answer": "是。FileEntry 引用计数为 map 引用 1 + 每个活动 lease 1；只有 detached 且 refs 降到 0 才销毁。",
+      "details": "detachEntryLocked/dropCachePrefixLocked/storeContentLocked 先从 map 移除并置 detached=true，再 releaseEntryRef 释放 map 引用；releaseEntryRef 在 prev==1 时断言 detached 后才 destroyEntry。活动 FileLock 持有额外 ref（lockFile 成功时 fetchAdd(1)，unlock 时 releaseEntryRef），因此写/删替换缓存时旧 entry 及内容不会被释放，lock.content 保持有效（C1-C07、R1-T05、R1-T15）。PathLock 有独立 refs（表查找 + 等待者 + 活动 lease）；unlock 经 active_leases 注册表解析 lease，释放 entry lease、解锁 mutex 后再 releasePathLockRef；无引用时才从 path_locks 移除并释放，deinit 断言 path_locks/active_leases 为空与 entry refs==1 且未 detached。",
+      "evidence": [
+        "R1-T05",
+        "R1-T14",
+        "R1-T15",
+        "C1-C07",
+        "C1-F08",
+        "deinit assertions"
+      ]
+    },
+    "q4_stale_cache_after_write_failure": {
+      "answer": "否，不可能再返回旧缓存。",
+      "details": "写盘失败时 map_lock 下无条件 detach 该路径现有缓存条目（纯内存操作，不分配内存，不会因 OOM 半途失败），并且该失效不依赖 mtime 变化。之后的 readFile 缓存未命中，只能读磁盘。R1-T07 注入写失败（旧文件被截断并只写入 1 字节 'n'），验证缓存已不存在且再次读取得到 'n'；R1-T08 额外把磁盘 mtime 写回缓存前的旧值，验证即使 mtime 等于旧缓存 mtime 也不会命中，仍返回 'n'。R1-T10 验证成功写盘但缓存更新失败（含活动 lease）时 map 中不保留旧条目、lease 内容保持旧值；R1-T09 验证成功写后盘/缓存一致。",
+      "evidence": [
+        "R1-T07",
+        "R1-T08",
+        "R1-T09",
+        "R1-T10",
+        "C1-C09",
+        "C1-C10"
+      ]
+    },
+    "q5_lockfile_error_paths_release_everything": {
+      "answer": "是。所有 lockFile 失败路径释放路径锁、路径锁 ref、io_lock、map_lock，并清理本次新建的缓存条目，不留无效缓存条目。",
+      "details": "lockFile 中 path_ref_owned 由 defer 守卫（先前 errdefer 在 return null 路径泄漏已修正）；mutex_held 由 defer 解锁；io_lock 由 defer 解锁；非成功退出时 defer 检查 created_entry：若仍映射且未 detach 则 detachEntryLocked。失败覆盖：validateStatePath 失败、FileLockReentrant、path mutex lock 取消、io_lock lock 取消、初次 stat/文件缺失（return null）、读盘失败、lock_fail 注入（在建条目之后）、刷新 stat 报错/文件消失、刷新读盘失败/消失、storeContentLocked OOM、active_leases.ensureUnusedCapacity OOM。R1-T12 验证 lock_fail 后 cacheCount==0、pathLockCount==0、created==destroyed；R1-T13 用钩子在锁获取期间从磁盘删除文件，覆盖全新条目与已有缓存两子场景，均返回 null 且无残留；R1-T14 重复 unlock（包括带 replace_with）返回 LockAlreadyReleased、不重复释放、不写盘；R1-T15 detach 后最后一个 lease 释放恰好销毁一次；C1-F06 的 OOM 扫描加入 cacheCount/pathLockCount/created==destroyed 断言。",
+      "evidence": [
+        "R1-T12",
+        "R1-T13",
+        "R1-T14",
+        "R1-T15",
+        "C1-F06(extended)",
+        "C1-L04",
+        "C1-L05"
+      ]
+    },
+    "q6_new_concurrency_tests_verify_ordering": {
+      "answer": "是。新增并发测试全部通过显式同步屏障/钩子事件协调线程时序，不使用 sleep 碰运气。",
+      "details": "同步机制：PathWaitSignal（在 .path_lock_wait_begin 钩子中 post 信号量，主线程 wait 确认等待者已到达且阻塞在路径锁之前）；BlockingWriteHook（在 .before_write_disk 钩子中 post 并 waitUncancelable 阻塞写者，主线程此时检查 map_lock 可用性）；DeleteOnLockRefreshHook（在 .before_lock_refresh 钩子中直接删除磁盘文件，精确模拟锁获取期间文件消失）；R1MixedCtx 使用 Io.Semaphore 作为起跑屏障让 4 个线程同时开始。线程通过 io.concurrent 创建并用 await/cancel 控制完成或取消。C1-F07 原有 Io.sleep(io, 30ms) 同步已被替换为 PathWaitSignal 事件同步，其断言也从“writer 阻塞在 map_lock 上被取消”（编码了死锁隐患的旧设计）改为“等待者不持 map_lock，writer 可完成”。",
+      "evidence": [
+        "R1-T01..R1-T16 source",
+        "C1-F07 updated",
+        "16/16 x 10 repeat runs + 1/1 C1-F07 x 10 + 49/49 x 5 = 25 runs all passed"
+      ]
+    },
+    "q7_c0_p0_three_files_byte_identical": {
+      "answer": "是。",
+      "details": "三文件执行前后与 C0/C1 既定 SHA-256 完全一致：gamesv/src/network/Message.zig=e28397a0c1016d83808fdb59597e19113b43c2469a67fe853002a48a3ed4e6ba; gamesv/src/network/Connection.zig=5d06eca49380048bc8b04d8ff2c29206c1d407888dfb2684722fa4b59156fea3; gamesv/src/network_reliability_p0_test.zig=4154569586d7bc4f6b069dbbafbdaa29f6320e0cdd30be36a207fb7dcbb61ba5",
+      "evidence": [
+        "pre-snapshot.json",
+        "post-snapshot.json",
+        "pre-post-compare.json"
+      ]
+    },
+    "q8_no_out_of_scope_changes": {
+      "answer": "未发现越权改动。",
+      "details": "相对 R1 前快照，源码清单仅 common/src/FileSystem.zig 与 common/src/filesystem_c1_test.zig 内容变化，无新增/删除文件；Scene.zig、handlers/scene.zig、filesystem_c1_integration_test.zig 字节不变；D:/Zigrika、客户端、state、assets、代理/网络配置均未触碰；未 commit、未切分支、未启动服务端/客户端、未进 C2。",
+      "evidence": [
+        "pre-post-compare.json",
+        "file-hashes.json",
+        "post-snapshot.json processes=0, state unchanged, assets unchanged"
+      ]
+    }
+  },
+  "implementation_corrections": [
+    {
+      "id": "R1-FIX-1",
+      "what": "lockFile path_lock ref defer",
+      "reason": "errdefer 只在 error 返回时触发，而 lockFile 在文件缺失时 return null（非 error），会泄漏 PathLock 引用并触发 deinit 断言失败。改为 var path_ref_owned = true; defer if (path_ref_owned) fs.releasePathLockRef(path_lock); 成功前置 false。",
+      "status": "fixed during implementation; C1-F07/R1-T13 passed afterwards"
+    },
+    {
+      "id": "R1-FIX-2",
+      "what": "C1-F07 同步方式与断言更新",
+      "reason": "原测试依赖 Io.sleep(io, 30ms) 同步竞态，且断言 writer 阻塞在 map_lock 上被取消——该断言编码了有死锁隐患的旧锁设计。R1 要求不允许仅靠 sleep，且新锁序下等待者不持 map_lock。改为 PathWaitSignal 钩子事件同步，断言 writer 可完成而等待者保持阻塞，并保留取消等待路径覆盖。",
+      "status": "updated test, no C1 coverage deleted; 10x repeat passed"
+    },
+    {
+      "id": "R1-FIX-3",
+      "what": "R1-T08 mtime 还原 API",
+      "reason": "初始用 Io.Dir.setTimestamps 在 Zig 0.16 Windows 上触发 @panic(\"TODO implement dirSetTimestamps windows\")；改用 root.tmp.dir.openFile(..., .{ .mode = .read_write }) 得到的 Io.File.setTimestamps（Windows 已实现 NtSetInformationFile）还原 modify_timestamp，access_timestamp 保持 unchanged。",
+      "status": "fixed; R1-T08 passed"
+    },
+    {
+      "id": "R1-FIX-4",
+      "what": "重复 unlock 与 PathLock 生命周期设计",
+      "reason": "最初通过 retired_path_locks 永久保留已释放的 PathLock 以避免 stale FileLock 的 unlock 解引用已释放内存，但这会让 PathLock 泄漏。改为 active_leases 注册表（lease_id -> *PathLock，map_lock 保护）：unlock 先在注册表查找 lease_id，找不到立即返回 error.LockAlreadyReleased，不触碰任何 Entry/PathLock 指针，因此 PathLock 可在最后一个 ref 释放时安全销毁，deinit 以 path_locks/active_leases 为空断言校验。",
+      "status": "implemented; R1-T14/R1-T15 passed"
+    },
+    {
+      "id": "R1-FIX-5",
+      "what": "lock_fail 注入点后移",
+      "reason": "C1 的 lock_fail 在函数入口检查，无法验证“新建缓存条目后锁获取失败”的清理路径。R1 移到缓存条目创建之后（before_lock_refresh 之前），由 defer 清理新条目；R1-T12 验证 cache 与 path lock 全部清零，C1-F06 OOM 扫描也加入对应断言。",
+      "status": "implemented; R1-T12/C1-F06 passed"
+    }
+  ],
+  "tests": {
+    "groups": {
+      "c1r1_unit_filesystem": {
+        "run": "c1r1_unit_filesystem",
+        "expected": 49,
+        "note": "33 existing C1 tests (C1-F07 updated to hook-event sync, C1-F06 extended) + 16 new R1 tests (R1-T01..R1-T16)",
+        "reported_total": 49,
+        "ok_lines": 49,
+        "fail_or_error_lines": 0,
+        "exit_code": 0,
+        "timed_out": false,
+        "passed": true,
+        "log": "E:/Zigrika-Work/reports/c1R1-logs\\c1r1_unit_filesystem.stderr.log",
+        "started_at": "2026-12-25T22:44:31.609181+08:00",
+        "finished_at": "2026-12-25T22:44:34.044378+08:00",
+        "duration_seconds": 2.435,
+        "test_names": [
+          "C1-P01 custom absolute state_dir roots all file operations",
+          "C1-P02 relative state_dir keeps keys relative to that root, not cwd",
+          "C1-P03 default state root opens and uses root-relative canonical keys",
+          "C1-P04 separators: platform absolute root with backslashes and slash keys",
+          "C1-P05 empty paths have explicit rules",
+          "C1-P06 path traversal and abnormal components are rejected without disk effects",
+          "C1-P07 adjacent directory prefix is never matched by raw startsWith",
+          "C1-P08 shared path builders are the single source of truth",
+          "C1-C01 cache hit avoids repeated disk reads",
+          "C1-C02 write updates disk and cache; subsequent read sees new content",
+          "C1-C03 deleteFile clears cache only after successful delete",
+          "C1-C04 deleteTree invalidates all descendant cache entries",
+          "C1-C05 delete failures keep cache consistent with disk",
+          "C1-C06 adjacent directory cache entries are unaffected by prefix delete",
+          "C1-C07 active leases keep content alive; cache replacement never dangles",
+          "C1-C08 unlock(replace_with) uses owned path, not caller buffer",
+          "C1-C09 write failure does not install new content in cache",
+          "C1-C10 cache update failure after successful disk write invalidates old cache",
+          "C1-C11 concurrent read/write keeps consistency and lock counts",
+          "C1-C12 concurrent deleteTree and reads never leave stale cache entries",
+          "C1-L01 lock existing file acquires content and releases cleanly",
+          "C1-L02 missing file returns null without creating cache or lock",
+          "C1-L03 create file, fail create/write, then reacquire",
+          "C1-L04 open and lock failure branches release the mutex and lease",
+          "C1-L05 unlock double release and replace-write failure",
+          "C1-L06 reentrant lock is rejected; concurrent waiter proceeds after unlock",
+          "C1-L07 lock while holding FileLock: same-thread nested operations do not deadlock",
+          "C1-F01 file open failure injection and directory-as-file open failure",
+          "C1-F02 directory creation failure injection",
+          "C1-F04 delete failure injection keeps disk/cache/lock consistent",
+          "C1-F06 allocation failure injection reports OOM without corruption or leaks",
+          "C1-F07 concurrent operation cancellation releases mutex and lease state",
+          "C1-F08 cache refcounts return to baseline after mixed operations",
+          "R1-T01 FileLock holder readFile completes while waiter blocks on same path lock",
+          "R1-T02 FileLock holder writeFile completes while waiter blocks on same path lock",
+          "R1-T03 FileLock holder deleteFile completes while waiter blocks on same path lock",
+          "R1-T04 multiple threads lock, read and write the same path concurrently",
+          "R1-T05 deleteTree during active FileLock detaches entry and destroys on last lease",
+          "R1-T06 concurrent lock acquisition, cancellation and deletion interleave",
+          "R1-T07 write failure truncation invalidates old cache before next read",
+          "R1-T08 write failure with unchanged mtime still invalidates cache",
+          "R1-T09 successful write keeps disk and cache consistent",
+          "R1-T10 cache update failure with active lease never leaves stale map entry",
+          "R1-T11 delete failure contracts keep disk and cache explicitly consistent",
+          "R1-T12 lock failure after new cache entry creation leaves no cache or lock",
+          "R1-T13 file disappearing during lock acquisition releases path lock and cache entry",
+          "R1-T14 repeated unlock calls do not double-release entries or locks",
+          "R1-T15 detach then last lease release destroys Entry exactly once",
+          "R1-T16 map_lock stays available while disk write is blocked"
+        ]
+      },
+      "c1r1_integration_gamesv": {
+        "run": "c1r1_integration_gamesv",
+        "expected": 17,
+        "note": "4 C1-I tests + 13 existing Scene/SceneTime/FsmWakeScheduler tests pulled in by the gamesv module graph; unchanged C1 test file",
+        "reported_total": 17,
+        "ok_lines": 17,
+        "fail_or_error_lines": 0,
+        "exit_code": 0,
+        "timed_out": false,
+        "passed": true,
+        "log": "E:/Zigrika-Work/reports/c1R1-logs\\c1r1_integration_gamesv.stderr.log",
+        "started_at": "2026-12-25T22:44:41.987838+08:00",
+        "finished_at": "2026-12-25T22:44:48.778960+08:00",
+        "duration_seconds": 6.791,
+        "test_names": [
+          "C1-I01 Scene.clear_entities uses FileSystem root and clears entity cache",
+          "C1-I02 Scene.delete removes only the target entity and its cache",
+          "C1-I03 has_scene_data reflects the FileSystem root, not cwd or argv fallback",
+          "C1-I04 clear_entities, Scene.delete and has_scene_data share one hierarchy",
+          "scene pending updates wake only for pending work",
+          "current flow timestamp follows dilation",
+          "dilation changes materialize elapsed flow at the previous rate",
+          "lazy reads do not mutate or accumulate rounding drift",
+          "fractional flow survives repeated reanchoring",
+          "non-finite dilation is ignored",
+          "huge finite dilation is ignored",
+          "flow timestamps saturate in both directions",
+          "extreme monotonic timestamps do not overflow elapsed time",
+          "reanchoring after saturation remains safe",
+          "wake delay follows dirty work and the earliest deadline",
+          "wake delay follows rescheduling cancellation and entity removal",
+          "wake delay clamps widened subtraction"
+        ]
+      },
+      "c0_p0_reliability": {
+        "run": "c1r1_c0_p0_reliability",
+        "expected": 76,
+        "reported_total": 76,
+        "ok_lines": 76,
+        "fail_or_error_lines": 0,
+        "exit_code": 0,
+        "timed_out": false,
+        "passed": true,
+        "log": "E:/Zigrika-Work/reports/c1R1-logs\\c1r1_c0_p0_reliability.stderr.log",
+        "started_at": "2026-12-25T22:44:49.500191+08:00",
+        "finished_at": "2026-12-25T22:44:58.049533+08:00",
+        "duration_seconds": 8.549,
+        "test_names": [
+          "stage4b3 P0-1 A-T1 protobuf encode allocation failure is not swallowed",
+          "stage4b3 P0-1 A-T2 encryption scratch buffer OOM returns OutOfMemory",
+          "stage4b3 P0-1 A-T3 encryption write allocation failure returns error",
+          "stage4b3 P0-1 A-T4 finalize-stage output growth failure returns error",
+          "stage4b3 P0-1 A-T5 every allocation failure returns an error without leaks",
+          "stage4b3 P0-1 A-T6 encoded encrypted frame remains protocol compatible",
+          "stage4b3 P0-2 B-T1 production Connection requires a non-optional handle",
+          "stage4b3 P0-2 B-T2 gameplay state binds and sends through the provided handle",
+          "stage4b3 P0-2 B-T3 send after handle close is rejected",
+          "stage4b3 P0-2 B-T4 gameplay connection does not own or outlive the handle",
+          "stage4b3 P0-2 B-T5 independent handles do not share close state",
+          "stage4b3 P0-2 B-T6 test fixture initializes explicit close state",
+          "stage4b3 P0-3 C-T1 putOne Closed fails closed and records send_failed",
+          "stage4b3 P0-3 C-T2 putOne Canceled closes an active handle",
+          "stage4b3 P0-3 C-T3 closing handle wakes blocked producer and keeps first reason",
+          "stage4b3 P0-3 C-T4 queued frame persists after immediate close without new sends",
+          "stage4b3 P0-3 C-T5 frame taken by transport is unaffected by later close",
+          "stage4b3 P0-3 C-T6 death response encode failure rejects later EntityRemoveNotify",
+          "stage4b3 P0-3 C-T7 first close reason is never overwritten",
+          "stage4b3 P0-3 C-T8 failure on player A does not close player B",
+          "central wake preserves simultaneous completions",
+          "canceled central waits do not become wake reasons",
+          "closed packet queue becomes a terminal wake reason",
+          "packet queue owns an inline copy",
+          "full packet queue applies backpressure until space is available",
+          "closing a full packet queue wakes its producer",
+          "transport work waits for either an event or its deadline",
+          "connection queues owned push and response frames in sequence order",
+          "queued proto key response retains the old key boundary",
+          "closing a full outbound queue wakes and releases its producer",
+          "gameplay wake preserves simultaneous completions",
+          "canceled gameplay waits do not become wake reasons",
+          "gameplay queue and explicit closure are terminal",
+          "gameplay deadline remains independent from inbound messages",
+          "gameplay budget always starts one chain and then enforces both limits",
+          "gameplay wake selects the earliest exact deadline",
+          "scene pending updates wake only for pending work",
+          "buff wake delays follow the exact earliest deadline",
+          "invalidated buff timers use only a bounded rebuild backoff",
+          "periodic deadlines preserve phase while skipping missed pulses",
+          "periodic deadlines do not accumulate delayed-wake drift",
+          "periodic deadlines floor invalid intervals and cannot wrap",
+          "inactive periodic buffs skip effects while retaining cadence",
+          "periodic activation changes execution without changing cadence",
+          "application disposition honors refresh and inhibition policies",
+          "refresh policies preserve or replace independent deadlines",
+          "preserved missing deadlines are reconstructed without application execution",
+          "new buff scheduling installs future deadlines only",
+          "peeking a due entry retains it until completion",
+          "expiration disposition removes or retains configured stacks",
+          "partial expiration rearms duration and refreshes periodic cadence",
+          "partial expiration preserves periodic phase when configured",
+          "partial expiration cancels non-positive configured duration",
+          "failed expiry preparation defers its handle without blocking others",
+          "periodic failure retains the next aligned deadline",
+          "failure retry deadlines clamp without wrapping",
+          "buff seconds convert to milliseconds with flooring and saturation",
+          "buff deadlines saturate without wrapping",
+          "remaining buff duration handles integer timestamp limits",
+          "dirty save deadline starts on the first mutation and is not postponed",
+          "all dirty paths arm one deadline and successful completion clears it",
+          "failed completion retains dirty state and schedules a stable retry",
+          "due dirty save enqueues one timestamped event",
+          "dirty save deadlines clamp without wrapping",
+          "current flow timestamp follows dilation",
+          "dilation changes materialize elapsed flow at the previous rate",
+          "lazy reads do not mutate or accumulate rounding drift",
+          "fractional flow survives repeated reanchoring",
+          "non-finite dilation is ignored",
+          "huge finite dilation is ignored",
+          "flow timestamps saturate in both directions",
+          "extreme monotonic timestamps do not overflow elapsed time",
+          "reanchoring after saturation remains safe",
+          "wake delay follows dirty work and the earliest deadline",
+          "wake delay follows rescheduling cancellation and entity removal",
+          "wake delay clamps widened subtraction"
+        ]
+      },
+      "regression_session_supervisor": {
+        "run": "regression_session_supervisor",
+        "expected": 61,
+        "reported_total": 61,
+        "ok_lines": 61,
+        "fail_or_error_lines": 0,
+        "exit_code": 0,
+        "timed_out": false,
+        "passed": true,
+        "log": "E:/Zigrika-Work/reports/c1R1-logs\\regression_session_supervisor.stderr.log",
+        "started_at": "2026-12-25T22:45:06.269444+08:00",
+        "finished_at": "2026-12-25T22:45:14.306378+08:00",
+        "duration_seconds": 8.037,
+        "test_names": [
+          "same-player replacement waits for the old claim to be released",
+          "missing player claims require no cleanup release",
+          "acquired player claims are released during supervisor cleanup",
+          "session closure retains the first terminal reason",
+          "central wake preserves simultaneous completions",
+          "canceled central waits do not become wake reasons",
+          "closed packet queue becomes a terminal wake reason",
+          "packet queue owns an inline copy",
+          "full packet queue applies backpressure until space is available",
+          "closing a full packet queue wakes its producer",
+          "transport work waits for either an event or its deadline",
+          "connection queues owned push and response frames in sequence order",
+          "queued proto key response retains the old key boundary",
+          "closing a full outbound queue wakes and releases its producer",
+          "gameplay wake preserves simultaneous completions",
+          "canceled gameplay waits do not become wake reasons",
+          "gameplay queue and explicit closure are terminal",
+          "gameplay deadline remains independent from inbound messages",
+          "gameplay budget always starts one chain and then enforces both limits",
+          "gameplay wake selects the earliest exact deadline",
+          "scene pending updates wake only for pending work",
+          "buff wake delays follow the exact earliest deadline",
+          "invalidated buff timers use only a bounded rebuild backoff",
+          "periodic deadlines preserve phase while skipping missed pulses",
+          "periodic deadlines do not accumulate delayed-wake drift",
+          "periodic deadlines floor invalid intervals and cannot wrap",
+          "inactive periodic buffs skip effects while retaining cadence",
+          "periodic activation changes execution without changing cadence",
+          "application disposition honors refresh and inhibition policies",
+          "refresh policies preserve or replace independent deadlines",
+          "preserved missing deadlines are reconstructed without application execution",
+          "new buff scheduling installs future deadlines only",
+          "peeking a due entry retains it until completion",
+          "expiration disposition removes or retains configured stacks",
+          "partial expiration rearms duration and refreshes periodic cadence",
+          "partial expiration preserves periodic phase when configured",
+          "partial expiration cancels non-positive configured duration",
+          "failed expiry preparation defers its handle without blocking others",
+          "periodic failure retains the next aligned deadline",
+          "failure retry deadlines clamp without wrapping",
+          "buff seconds convert to milliseconds with flooring and saturation",
+          "buff deadlines saturate without wrapping",
+          "remaining buff duration handles integer timestamp limits",
+          "dirty save deadline starts on the first mutation and is not postponed",
+          "all dirty paths arm one deadline and successful completion clears it",
+          "failed completion retains dirty state and schedules a stable retry",
+          "due dirty save enqueues one timestamped event",
+          "dirty save deadlines clamp without wrapping",
+          "current flow timestamp follows dilation",
+          "dilation changes materialize elapsed flow at the previous rate",
+          "lazy reads do not mutate or accumulate rounding drift",
+          "fractional flow survives repeated reanchoring",
+          "non-finite dilation is ignored",
+          "huge finite dilation is ignored",
+          "flow timestamps saturate in both directions",
+          "extreme monotonic timestamps do not overflow elapsed time",
+          "reanchoring after saturation remains safe",
+          "wake delay follows dirty work and the earliest deadline",
+          "wake delay follows rescheduling cancellation and entity removal",
+          "wake delay clamps widened subtraction"
+        ]
+      },
+      "regression_central_transport": {
+        "run": "regression_central_transport",
+        "expected": 8,
+        "reported_total": 8,
+        "ok_lines": 8,
+        "fail_or_error_lines": 0,
+        "exit_code": 0,
+        "timed_out": false,
+        "passed": true,
+        "log": "E:/Zigrika-Work/reports/c1R1-logs\\regression_central_transport.stderr.log",
+        "started_at": "2026-12-25T22:45:14.933847+08:00",
+        "finished_at": "2026-12-25T22:45:20.638908+08:00",
+        "duration_seconds": 5.705,
+        "test_names": [
+          "central wake preserves simultaneous completions",
+          "canceled central waits do not become wake reasons",
+          "closed packet queue becomes a terminal wake reason",
+          "packet queue owns an inline copy",
+          "full packet queue applies backpressure until space is available",
+          "closing a full packet queue wakes its producer",
+          "transport work waits for either an event or its deadline"
+        ]
+      },
+      "regression_kcp_transport": {
+        "run": "regression_kcp_transport",
+        "expected": 21,
+        "reported_total": 21,
+        "ok_lines": 20,
+        "fail_or_error_lines": 0,
+        "exit_code": 0,
+        "timed_out": false,
+        "passed": true,
+        "log": "E:/Zigrika-Work/reports/c1R1-logs\\regression_kcp_transport.stderr.log",
+        "started_at": "2026-12-25T22:45:21.231538+08:00",
+        "finished_at": "2026-12-25T22:45:27.524624+08:00",
+        "duration_seconds": 6.293,
+        "test_names": [
+          "stream assembler accepts split prefixes bodies and multiple messages",
+          "stream assembler frees truncated storage on reset and deinit",
+          "stream assembler accepts the maximum prefix and recovers from allocation failure",
+          "KCP rejects malformed and truncated packet input",
+          "indexed transport deadlines update and order deterministically",
+          "conversation IDs are monotonic and skip active values after wrap",
+          "two phase idle deadlines use selected policy",
+          "deadline arithmetic clamps without wrapping",
+          "packet routing matches the complete registered endpoint",
+          "closed conversation IDs leave active packet routing immediately",
+          "transport work budget enforces action and time limits after one action",
+          "central wake preserves simultaneous completions",
+          "canceled central waits do not become wake reasons",
+          "closed packet queue becomes a terminal wake reason",
+          "packet queue owns an inline copy",
+          "full packet queue applies backpressure until space is available",
+          "closing a full packet queue wakes its producer",
+          "transport work waits for either an event or its deadline",
+          "1itimediff"
+        ]
+      },
+      "regression_buff_timer_scheduler": {
+        "run": "regression_buff_timer_scheduler",
+        "expected": 72,
+        "reported_total": 72,
+        "ok_lines": 72,
+        "fail_or_error_lines": 0,
+        "exit_code": 0,
+        "timed_out": false,
+        "passed": true,
+        "log": "E:/Zigrika-Work/reports/c1R1-logs\\regression_buff_timer_scheduler.stderr.log",
+        "started_at": "2026-12-25T22:45:28.252358+08:00",
+        "finished_at": "2026-12-25T22:45:35.860475+08:00",
+        "duration_seconds": 7.608,
+        "test_names": [
+          "include dirty save queue tests",
+          "include session connection tests",
+          "include buff handler tests",
+          "include logic buff handler tests",
+          "orders deadlines and stable tie breakers",
+          "upsert reorders deadlines without duplicating keys",
+          "cancel operations preserve heap indexes",
+          "pop due leaves future entries queued",
+          "reset releases state and permits reuse",
+          "materializes remaining duration without changing deadlines",
+          "clamps updated deadlines and leaves missing expiry values unchanged",
+          "entity and scene synchronization stay within their requested scope",
+          "buff wake delays follow the exact earliest deadline",
+          "invalidated buff timers use only a bounded rebuild backoff",
+          "periodic deadlines preserve phase while skipping missed pulses",
+          "periodic deadlines do not accumulate delayed-wake drift",
+          "periodic deadlines floor invalid intervals and cannot wrap",
+          "inactive periodic buffs skip effects while retaining cadence",
+          "periodic activation changes execution without changing cadence",
+          "application disposition honors refresh and inhibition policies",
+          "refresh policies preserve or replace independent deadlines",
+          "preserved missing deadlines are reconstructed without application execution",
+          "new buff scheduling installs future deadlines only",
+          "peeking a due entry retains it until completion",
+          "expiration disposition removes or retains configured stacks",
+          "partial expiration rearms duration and refreshes periodic cadence",
+          "partial expiration preserves periodic phase when configured",
+          "partial expiration cancels non-positive configured duration",
+          "failed expiry preparation defers its handle without blocking others",
+          "periodic failure retains the next aligned deadline",
+          "failure retry deadlines clamp without wrapping",
+          "buff seconds convert to milliseconds with flooring and saturation",
+          "buff deadlines saturate without wrapping",
+          "remaining buff duration handles integer timestamp limits",
+          "scene pending updates wake only for pending work",
+          "current flow timestamp follows dilation",
+          "dilation changes materialize elapsed flow at the previous rate",
+          "lazy reads do not mutate or accumulate rounding drift",
+          "fractional flow survives repeated reanchoring",
+          "non-finite dilation is ignored",
+          "huge finite dilation is ignored",
+          "flow timestamps saturate in both directions",
+          "extreme monotonic timestamps do not overflow elapsed time",
+          "reanchoring after saturation remains safe",
+          "wake delay follows dirty work and the earliest deadline",
+          "wake delay follows rescheduling cancellation and entity removal",
+          "wake delay clamps widened subtraction",
+          "stack refresh notify omits preserved duration",
+          "stack refresh notify includes refreshed duration",
+          "activation notify carries the changed active state",
+          "requested buff duration validates explicit client values",
+          "connection queues owned push and response frames in sequence order",
+          "queued proto key response retains the old key boundary",
+          "closing a full outbound queue wakes and releases its producer",
+          "gameplay wake preserves simultaneous completions",
+          "canceled gameplay waits do not become wake reasons",
+          "gameplay queue and explicit closure are terminal",
+          "gameplay deadline remains independent from inbound messages",
+          "gameplay budget always starts one chain and then enforces both limits",
+          "gameplay wake selects the earliest exact deadline",
+          "dirty save deadline starts on the first mutation and is not postponed",
+          "all dirty paths arm one deadline and successful completion clears it",
+          "failed completion retains dirty state and schedules a stable retry",
+          "due dirty save enqueues one timestamped event",
+          "dirty save deadlines clamp without wrapping",
+          "central wake preserves simultaneous completions",
+          "canceled central waits do not become wake reasons",
+          "closed packet queue becomes a terminal wake reason",
+          "packet queue owns an inline copy",
+          "full packet queue applies backpressure until space is available",
+          "closing a full packet queue wakes its producer",
+          "transport work waits for either an event or its deadline"
+        ]
+      }
+    },
+    "all_passed": true,
+    "repeat_runs": {
+      "total": 25,
+      "all_passed": true,
+      "groups": {
+        "R1-T filter (16 tests)": {
+          "iterations": 10,
+          "result": "16/16 passed each"
+        },
+        "C1-F07": {
+          "iterations": 10,
+          "result": "1/1 passed each"
+        },
+        "full unit (49 tests)": {
+          "iterations": 5,
+          "result": "49/49 passed each"
+        }
+      },
+      "record": "c1R1-logs/repeat-runs.json"
+    }
+  },
+  "builds": {
+    "build_default": {
+      "command": [
+        "E:/Zigrika-Work/toolchain/zig-0.16.0/zig.exe",
+        "build"
+      ],
+      "cwd": "E:/Zigrika-Work/zigrika",
+      "started_at": "2026-12-25T22:45:39.725429+08:00",
+      "finished_at": "2026-12-25T22:46:39.940727+08:00",
+      "duration_seconds": 60.215,
+      "exit_code": 0,
+      "timed_out": false,
+      "stdout_log": "E:/Zigrika-Work/reports/c1R1-logs\\build_default.stdout.log",
+      "stderr_log": "E:/Zigrika-Work/reports/c1R1-logs\\build_default.stderr.log",
+      "stdout_bytes": 0,
+      "stderr_bytes": 0
+    },
+    "build_default_summary": {
+      "command": [
+        "E:/Zigrika-Work/toolchain/zig-0.16.0/zig.exe",
+        "build",
+        "--summary",
+        "all"
+      ],
+      "cwd": "E:/Zigrika-Work/zigrika",
+      "started_at": "2026-12-25T22:46:43.380444+08:00",
+      "finished_at": "2026-12-25T22:46:44.065588+08:00",
+      "duration_seconds": 0.685,
+      "exit_code": 0,
+      "timed_out": false,
+      "stdout_log": "E:/Zigrika-Work/reports/c1R1-logs\\build_default_summary.stdout.log",
+      "stderr_log": "E:/Zigrika-Work/reports/c1R1-logs\\build_default_summary.stderr.log",
+      "stdout_bytes": 0,
+      "stderr_bytes": 360
+    },
+    "build_fresh_isolated": {
+      "command": [
+        "E:/Zigrika-Work/toolchain/zig-0.16.0/zig.exe",
+        "build",
+        "--cache-dir",
+        "E:/Zigrika-Work/reports/c1R1-logs/c1r1-fresh-cache",
+        "--global-cache-dir",
+        "E:/Zigrika-Work/reports/c1R1-logs/c1r1-fresh-global",
+        "--prefix",
+        "E:/Zigrika-Work/reports/c1R1-logs/c1r1-fresh-out",
+        "--summary",
+        "all"
+      ],
+      "cwd": "E:/Zigrika-Work/zigrika",
+      "started_at": "2026-12-25T22:46:47.604595+08:00",
+      "finished_at": "2026-12-25T22:48:02.790312+08:00",
+      "duration_seconds": 75.186,
+      "exit_code": 0,
+      "timed_out": false,
+      "stdout_log": "E:/Zigrika-Work/reports/c1R1-logs\\build_fresh_isolated.stdout.log",
+      "stderr_log": "E:/Zigrika-Work/reports/c1R1-logs\\build_fresh_isolated.stderr.log",
+      "stdout_bytes": 0,
+      "stderr_bytes": 362
+    }
+  },
+  "fmt_check": {
+    "policy": "zig fmt --check only, no formatting applied. Worktree common/src/FileSystem.zig is CRLF (core.autocrlf=true); zig fmt --check exits 1 for CRLF copies of both the current and the C1 baseline file. LF-normalized copies of both baseline and current FileSystem.zig exit 0, and the LF test file common/src/filesystem_c1_test.zig exits 0 directly. No new formatting drift introduced by R1.",
+    "runs": {
+      "fmt_check_cur_filesystem": {
+        "exit_code": 1,
+        "stdout_log": "E:/Zigrika-Work/reports/c1R1-logs\\fmt_check_cur_filesystem.stdout.log",
+        "stderr_log": "E:/Zigrika-Work/reports/c1R1-logs\\fmt_check_cur_filesystem.stderr.log"
+      },
+      "fmt_check_cur_unit_test": {
+        "exit_code": 0,
+        "stdout_log": "E:/Zigrika-Work/reports/c1R1-logs\\fmt_check_cur_unit_test.stdout.log",
+        "stderr_log": "E:/Zigrika-Work/reports/c1R1-logs\\fmt_check_cur_unit_test.stderr.log"
+      },
+      "fmt_check_cur_scene": {
+        "exit_code": 1,
+        "stdout_log": "E:/Zigrika-Work/reports/c1R1-logs\\fmt_check_cur_scene.stdout.log",
+        "stderr_log": "E:/Zigrika-Work/reports/c1R1-logs\\fmt_check_cur_scene.stderr.log"
+      },
+      "fmt_check_cur_handlers_scene": {
+        "exit_code": 1,
+        "stdout_log": "E:/Zigrika-Work/reports/c1R1-logs\\fmt_check_cur_handlers_scene.stdout.log",
+        "stderr_log": "E:/Zigrika-Work/reports/c1R1-logs\\fmt_check_cur_handlers_scene.stderr.log"
+      },
+      "fmt_check_new_integration": {
+        "exit_code": 0,
+        "stdout_log": "E:/Zigrika-Work/reports/c1R1-logs\\fmt_check_new_integration.stdout.log",
+        "stderr_log": "E:/Zigrika-Work/reports/c1R1-logs\\fmt_check_new_integration.stderr.log"
+      },
+      "fmt_check_base_filesystem": {
+        "exit_code": 1,
+        "stdout_log": "E:/Zigrika-Work/reports/c1R1-logs\\fmt_check_base_filesystem.stdout.log",
+        "stderr_log": "E:/Zigrika-Work/reports/c1R1-logs\\fmt_check_base_filesystem.stderr.log"
+      },
+      "fmt_check_base_unit_test": {
+        "exit_code": 0,
+        "stdout_log": "E:/Zigrika-Work/reports/c1R1-logs\\fmt_check_base_unit_test.stdout.log",
+        "stderr_log": "E:/Zigrika-Work/reports/c1R1-logs\\fmt_check_base_unit_test.stderr.log"
+      },
+      "fmt_check_lf_cur_filesystem": {
+        "exit_code": 0,
+        "stdout_log": "E:/Zigrika-Work/reports/c1R1-logs\\fmt_check_lf_cur_filesystem.stdout.log",
+        "stderr_log": "E:/Zigrika-Work/reports/c1R1-logs\\fmt_check_lf_cur_filesystem.stderr.log"
+      },
+      "fmt_check_lf_cur_unit_test": {
+        "exit_code": 0,
+        "stdout_log": "E:/Zigrika-Work/reports/c1R1-logs\\fmt_check_lf_cur_unit_test.stdout.log",
+        "stderr_log": "E:/Zigrika-Work/reports/c1R1-logs\\fmt_check_lf_cur_unit_test.stderr.log"
+      },
+      "fmt_check_lf_base_filesystem": {
+        "exit_code": 0,
+        "stdout_log": "E:/Zigrika-Work/reports/c1R1-logs\\fmt_check_lf_base_filesystem.stdout.log",
+        "stderr_log": "E:/Zigrika-Work/reports/c1R1-logs\\fmt_check_lf_base_filesystem.stderr.log"
+      },
+      "fmt_check_lf_base_unit_test": {
+        "exit_code": 0,
+        "stdout_log": "E:/Zigrika-Work/reports/c1R1-logs\\fmt_check_lf_base_unit_test.stdout.log",
+        "stderr_log": "E:/Zigrika-Work/reports/c1R1-logs\\fmt_check_lf_base_unit_test.stderr.log"
+      }
+    }
+  },
+  "evidence_classification": {
+    "executed_and_passed": [
+      "49/49 C1-R1 unit tests",
+      "17/17 C1 Scene integration",
+      "76/76 C0 P0",
+      "61/61 Session Supervisor",
+      "8/8 Central Transport",
+      "21/21 KCP Transport",
+      "72/72 Buff Timer Scheduler",
+      "default zig build exit 0",
+      "default zig build --summary all 7/7",
+      "isolated-cache full build 7/7 compiled from empty cache",
+      "25/25 repeat runs",
+      "fmt --check LF-normalized current/baseline exit 0; CRLF worktree/base both exit 1 due to line endings only",
+      "pre/post snapshots: HEAD/P0/state/assets/process unchanged, only 2 expected source files changed"
+    ],
+    "static_inspection_only": [
+      "lock order review across readFile/writeFile/deleteFile/deleteTree/lockFile/unlock/acquirePathLock/releasePathLockRef/storeContentLocked/detachEntryLocked/dropCachePrefixLocked",
+      "lifecycle refcount reasoning"
+    ],
+    "design_inference": [],
+    "not_verified": [
+      "no real client/game integration or long-duration stress beyond the recorded repeat runs",
+      "no Windows filesystem crash-consistency / power-loss testing (out of scope for this stage)"
+    ]
+  },
+  "before_after": {
+    "git": {
+      "pre_head": "2f94ef5af65d4e8b3b09ab372d0bf576829cda81",
+      "post_head": "2f94ef5af65d4e8b3b09ab372d0bf576829cda81",
+      "head_unchanged": true,
+      "pre_branch": "master",
+      "post_branch": "master",
+      "pre_status_short": [
+        " M common/src/FileSystem.zig",
+        " M gamesv/src/logic/Scene.zig",
+        " M gamesv/src/logic/handlers/scene.zig",
+        " M gamesv/src/network/Connection.zig",
+        " M gamesv/src/network/Message.zig",
+        "?? common/src/filesystem_c1_test.zig",
+        "?? gamesv/src/filesystem_c1_integration_test.zig",
+        "?? gamesv/src/network_reliability_p0_test.zig"
+      ],
+      "post_status_short": [
+        " M common/src/FileSystem.zig",
+        " M gamesv/src/logic/Scene.zig",
+        " M gamesv/src/logic/handlers/scene.zig",
+        " M gamesv/src/network/Connection.zig",
+        " M gamesv/src/network/Message.zig",
+        "?? common/src/filesystem_c1_test.zig",
+        "?? gamesv/src/filesystem_c1_integration_test.zig",
+        "?? gamesv/src/network_reliability_p0_test.zig"
+      ],
+      "pre_diff_sha256": "7b2017d465df95d87c2e49cc12e17cfc8f468d357286c077a5034ebbfff3281f",
+      "post_diff_sha256": "6d35c0fd10f5c612c95f635c8e9db04b0604b8d3cbf2ac7a5715bf8f17dd83c0",
+      "diff_sha_changed": true
+    },
+    "p0_files": {
+      "gamesv/src/network/Message.zig": {
+        "pre_sha256": "e28397a0c1016d83808fdb59597e19113b43c2469a67fe853002a48a3ed4e6ba",
+        "post_sha256": "e28397a0c1016d83808fdb59597e19113b43c2469a67fe853002a48a3ed4e6ba",
+        "unchanged": true
+      },
+      "gamesv/src/network/Connection.zig": {
+        "pre_sha256": "5d06eca49380048bc8b04d8ff2c29206c1d407888dfb2684722fa4b59156fea3",
+        "post_sha256": "5d06eca49380048bc8b04d8ff2c29206c1d407888dfb2684722fa4b59156fea3",
+        "unchanged": true
+      },
+      "gamesv/src/network_reliability_p0_test.zig": {
+        "pre_sha256": "4154569586d7bc4f6b069dbbafbdaa29f6320e0cdd30be36a207fb7dcbb61ba5",
+        "post_sha256": "4154569586d7bc4f6b069dbbafbdaa29f6320e0cdd30be36a207fb7dcbb61ba5",
+        "unchanged": true
+      }
+    },
+    "source_manifest": {
+      "pre_count": 381,
+      "post_count": 381,
+      "added": [],
+      "removed": [],
+      "changed": [
+        "common/src/FileSystem.zig",
+        "common/src/filesystem_c1_test.zig"
+      ]
+    },
+    "key_files_changed": [],
+    "state_manifest": {
+      "pre_count": 53,
+      "post_count": 53,
+      "added": [],
+      "removed": [],
+      "changed": []
+    },
+    "assets_stats": {
+      "pre": {
+        "exists": true,
+        "file_count": 1914,
+        "total_bytes": 782631018,
+        "max_mtime_ns": 1794926611946534100
+      },
+      "post": {
+        "exists": true,
+        "file_count": 1914,
+        "total_bytes": 782631018,
+        "max_mtime_ns": 1794926611946534100
+      },
+      "unchanged": true
+    },
+    "processes": {
+      "pre_count": 0,
+      "post_count": 0,
+      "post_lines": []
+    },
+    "zig_version": {
+      "pre": "0.16.0",
+      "post": "0.16.0"
+    },
+    "timestamps": {
+      "pre": "2026-12-25T22:35:48.192937+08:00",
+      "post": "2026-12-25T22:49:25.379203+08:00"
+    }
+  },
+  "rollback": {
+    "how": "恢复 C1 基线两文件：copy E:/Zigrika-Work/backups/stage4b3-c1R1-prechange/files/common/src/FileSystem.zig -> workcopy common/src/FileSystem.zig; copy .../files/common/src/filesystem_c1_test.zig -> workcopy common/src/filesystem_c1_test.zig. 两个文件均为完整文件备份，SHA-256 已记录（见 modified_files.c1_baseline_backup）。无其他 R1 新增文件，无数据/配置迁移。",
+    "inverse_patch": "stage4b3-c1R1-git-diff.patch 为 git 统一 diff（保留原始 CRLF/LF 字节），已在 C1 基线的副本上以 patch -p1 --dry-run 验证可干净应用（exit 0，见 c1R1-logs/r1-patch-apply-check.log）；反向可用 patch -R。"
+  },
+  "deliverables": [
+    "E:/Zigrika-Work/reports/stage4b3-c1R1-implementation-report.md",
+    "E:/Zigrika-Work/reports/stage4b3-c1R1-implementation-report.json",
+    "E:/Zigrika-Work/reports/stage4b3-c1R1-git-diff.patch",
+    "E:/Zigrika-Work/reports/stage4b3-c1R1-file-hashes.json",
+    "E:/Zigrika-Work/reports/stage4b3-c1R1-git-state-before-after.md",
+    "E:/Zigrika-Work/reports/stage4b3-c1R1-new-tests-log.txt",
+    "E:/Zigrika-Work/reports/stage4b3-c1R1-regression-tests-log.txt",
+    "E:/Zigrika-Work/reports/stage4b3-c1R1-build-log.txt",
+    "E:/Zigrika-Work/reports/stage4b3-c1R1-prechange-backup-hashes.json",
+    "E:/Zigrika-Work/reports/stage4b3-c1R1-test-results.json",
+    "E:/Zigrika-Work/backups/stage4b3-c1R1-prechange/ (backup files + backup-manifest.json)",
+    "E:/Zigrika-Work/reports/c1R1-logs/ (raw runner logs, snapshots, repeat-runs.json, pre-post-compare.json)"
+  ],
+  "known_limitations": [
+    "This report is a self-check; final acceptance depends on independent review.",
+    "io_lock remains a global lock serializing disk IO and cache transitions; the fix removes the lock-order cycle and keeps map_lock out of disk IO, it does not claim to introduce fine-grained per-path IO concurrency (out of scope for R1).",
+    "Concurrency validation is bounded to the recorded repeat runs and fault injection; no OS-level crash/power-loss testing was performed."
+  ],
+  "stop_state": "Stopped after producing deliverables. No git commit/add/stash/checkout; no client/server launched; no cache/backup/report cleanup; did not enter C2."
+}

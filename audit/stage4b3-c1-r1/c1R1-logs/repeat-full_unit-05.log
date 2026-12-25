@@ -1,0 +1,50 @@
+1/49 filesystem_c1_test.test.C1-P01 custom absolute state_dir roots all file operations...OK
+2/49 filesystem_c1_test.test.C1-P02 relative state_dir keeps keys relative to that root, not cwd...OK
+3/49 filesystem_c1_test.test.C1-P03 default state root opens and uses root-relative canonical keys...OK
+4/49 filesystem_c1_test.test.C1-P04 separators: platform absolute root with backslashes and slash keys...OK
+5/49 filesystem_c1_test.test.C1-P05 empty paths have explicit rules...OK
+6/49 filesystem_c1_test.test.C1-P06 path traversal and abnormal components are rejected without disk effects...OK
+7/49 filesystem_c1_test.test.C1-P07 adjacent directory prefix is never matched by raw startsWith...OK
+8/49 filesystem_c1_test.test.C1-P08 shared path builders are the single source of truth...OK
+9/49 filesystem_c1_test.test.C1-C01 cache hit avoids repeated disk reads...OK
+10/49 filesystem_c1_test.test.C1-C02 write updates disk and cache; subsequent read sees new content...OK
+11/49 filesystem_c1_test.test.C1-C03 deleteFile clears cache only after successful delete...OK
+12/49 filesystem_c1_test.test.C1-C04 deleteTree invalidates all descendant cache entries...OK
+13/49 filesystem_c1_test.test.C1-C05 delete failures keep cache consistent with disk...OK
+14/49 filesystem_c1_test.test.C1-C06 adjacent directory cache entries are unaffected by prefix delete...OK
+15/49 filesystem_c1_test.test.C1-C07 active leases keep content alive; cache replacement never dangles...OK
+16/49 filesystem_c1_test.test.C1-C08 unlock(replace_with) uses owned path, not caller buffer...OK
+17/49 filesystem_c1_test.test.C1-C09 write failure does not install new content in cache...OK
+18/49 filesystem_c1_test.test.C1-C10 cache update failure after successful disk write invalidates old cache...OK
+19/49 filesystem_c1_test.test.C1-C11 concurrent read/write keeps consistency and lock counts...OK
+20/49 filesystem_c1_test.test.C1-C12 concurrent deleteTree and reads never leave stale cache entries...OK
+21/49 filesystem_c1_test.test.C1-L01 lock existing file acquires content and releases cleanly...OK
+22/49 filesystem_c1_test.test.C1-L02 missing file returns null without creating cache or lock...OK
+23/49 filesystem_c1_test.test.C1-L03 create file, fail create/write, then reacquire...OK
+24/49 filesystem_c1_test.test.C1-L04 open and lock failure branches release the mutex and lease...OK
+25/49 filesystem_c1_test.test.C1-L05 unlock double release and replace-write failure...OK
+26/49 filesystem_c1_test.test.C1-L06 reentrant lock is rejected; concurrent waiter proceeds after unlock...OK
+27/49 filesystem_c1_test.test.C1-L07 lock while holding FileLock: same-thread nested operations do not deadlock...OK
+28/49 filesystem_c1_test.test.C1-F01 file open failure injection and directory-as-file open failure...OK
+29/49 filesystem_c1_test.test.C1-F02 directory creation failure injection...OK
+30/49 filesystem_c1_test.test.C1-F04 delete failure injection keeps disk/cache/lock consistent...OK
+31/49 filesystem_c1_test.test.C1-F06 allocation failure injection reports OOM without corruption or leaks...OK
+32/49 filesystem_c1_test.test.C1-F07 concurrent operation cancellation releases mutex and lease state...OK
+33/49 filesystem_c1_test.test.C1-F08 cache refcounts return to baseline after mixed operations...OK
+34/49 filesystem_c1_test.test.R1-T01 FileLock holder readFile completes while waiter blocks on same path lock...OK
+35/49 filesystem_c1_test.test.R1-T02 FileLock holder writeFile completes while waiter blocks on same path lock...OK
+36/49 filesystem_c1_test.test.R1-T03 FileLock holder deleteFile completes while waiter blocks on same path lock...OK
+37/49 filesystem_c1_test.test.R1-T04 multiple threads lock, read and write the same path concurrently...OK
+38/49 filesystem_c1_test.test.R1-T05 deleteTree during active FileLock detaches entry and destroys on last lease...OK
+39/49 filesystem_c1_test.test.R1-T06 concurrent lock acquisition, cancellation and deletion interleave...OK
+40/49 filesystem_c1_test.test.R1-T07 write failure truncation invalidates old cache before next read...OK
+41/49 filesystem_c1_test.test.R1-T08 write failure with unchanged mtime still invalidates cache...OK
+42/49 filesystem_c1_test.test.R1-T09 successful write keeps disk and cache consistent...OK
+43/49 filesystem_c1_test.test.R1-T10 cache update failure with active lease never leaves stale map entry...OK
+44/49 filesystem_c1_test.test.R1-T11 delete failure contracts keep disk and cache explicitly consistent...OK
+45/49 filesystem_c1_test.test.R1-T12 lock failure after new cache entry creation leaves no cache or lock...OK
+46/49 filesystem_c1_test.test.R1-T13 file disappearing during lock acquisition releases path lock and cache entry...OK
+47/49 filesystem_c1_test.test.R1-T14 repeated unlock calls do not double-release entries or locks...OK
+48/49 filesystem_c1_test.test.R1-T15 detach then last lease release destroys Entry exactly once...OK
+49/49 filesystem_c1_test.test.R1-T16 map_lock stays available while disk write is blocked...OK
+All 49 tests passed.

@@ -1,0 +1,21 @@
+{
+  "name": "zig_build_summary",
+  "command": [
+    "E:/Zigrika-Work/toolchain/zig-0.16.0/zig.exe",
+    "build",
+    "--summary",
+    "all"
+  ],
+  "cwd": "E:/Zigrika-Work/zigrika",
+  "started_at": "2026-12-25T21:46:23.355151+08:00",
+  "finished_at": "2026-12-25T21:46:24.052888+08:00",
+  "duration_seconds": 0.698,
+  "exit_code": 0,
+  "timed_out": false,
+  "stdout_log": "E:/Zigrika-Work/reports/c0-logs\\zig_build_summary.stdout.log",
+  "stderr_log": "E:/Zigrika-Work/reports/c0-logs\\zig_build_summary.stderr.log",
+  "stdout_bytes": 0,
+  "stderr_bytes": 360,
+  "stdout_tail": "",
+  "stderr_tail": "Build Summary: 7/7 steps succeeded\ninstall cached\n+- install zigrika-cfgsv cached\n|  +- compile exe zigrika-cfgsv Debug native cached 359ms MaxRSS:18M\n+- install zigrika-loginsv cached\n|  +- compile exe zigrika-loginsv Debug native cached 358ms MaxRSS:18M\n+- install zigrika-gamesv cached\n   +- compile exe zigrika-gamesv Debug native cached 358ms MaxRSS:18M\n\n"
+}

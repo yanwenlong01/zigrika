@@ -1,0 +1,20 @@
+{
+  "name": "c1r1_unit_filesystem",
+  "command": [
+    "E:/Zigrika-Work/toolchain/zig-0.16.0/zig.exe",
+    "test",
+    "common/src/filesystem_c1_test.zig"
+  ],
+  "cwd": "E:/Zigrika-Work/zigrika",
+  "started_at": "2026-12-25T22:44:31.609181+08:00",
+  "finished_at": "2026-12-25T22:44:34.044378+08:00",
+  "duration_seconds": 2.435,
+  "exit_code": 0,
+  "timed_out": false,
+  "stdout_log": "E:/Zigrika-Work/reports/c1R1-logs\\c1r1_unit_filesystem.stdout.log",
+  "stderr_log": "E:/Zigrika-Work/reports/c1R1-logs\\c1r1_unit_filesystem.stderr.log",
+  "stdout_bytes": 0,
+  "stderr_bytes": 5029,
+  "stdout_tail": "",
+  "stderr_tail": "e acquires content and releases cleanly...OK\n22/49 filesystem_c1_test.test.C1-L02 missing file returns null without creating cache or lock...OK\n23/49 filesystem_c1_test.test.C1-L03 create file, fail create/write, then reacquire...OK\n24/49 filesystem_c1_test.test.C1-L04 open and lock failure branches release the mutex and lease...OK\n25/49 filesystem_c1_test.test.C1-L05 unlock double release and replace-write failure...OK\n26/49 filesystem_c1_test.test.C1-L06 reentrant lock is rejected; concurrent waiter proceeds after unlock...OK\n27/49 filesystem_c1_test.test.C1-L07 lock while holding FileLock: same-thread nested operations do not deadlock...OK\n28/49 filesystem_c1_test.test.C1-F01 file open failure injection and directory-as-file open failure...OK\n29/49 filesystem_c1_test.test.C1-F02 directory creation failure injection...OK\n30/49 filesystem_c1_test.test.C1-F04 delete failure injection keeps disk/cache/lock consistent...OK\n31/49 filesystem_c1_test.test.C1-F06 allocation failure injection reports OOM without corruption or leaks...OK\n32/49 filesystem_c1_test.test.C1-F07 concurrent operation cancellation releases mutex and lease state...OK\n33/49 filesystem_c1_test.test.C1-F08 cache refcounts return to baseline after mixed operations...OK\n34/49 filesystem_c1_test.test.R1-T01 FileLock holder readFile completes while waiter blocks on same path lock...OK\n35/49 filesystem_c1_test.test.R1-T02 FileLock holder writeFile completes while waiter blocks on same path lock...OK\n36/49 filesystem_c1_test.test.R1-T03 FileLock holder deleteFile completes while waiter blocks on same path lock...OK\n37/49 filesystem_c1_test.test.R1-T04 multiple threads lock, read and write the same path concurrently...OK\n38/49 filesystem_c1_test.test.R1-T05 deleteTree during active FileLock detaches entry and destroys on last lease...OK\n39/49 filesystem_c1_test.test.R1-T06 concurrent lock acquisition, cancellation and deletion interleave...OK\n40/49 filesystem_c1_test.test.R1-T07 write failure truncation invalidates old cache before next read...OK\n41/49 filesystem_c1_test.test.R1-T08 write failure with unchanged mtime still invalidates cache...OK\n42/49 filesystem_c1_test.test.R1-T09 successful write keeps disk and cache consistent...OK\n43/49 filesystem_c1_test.test.R1-T10 cache update failure with active lease never leaves stale map entry...OK\n44/49 filesystem_c1_test.test.R1-T11 delete failure contracts keep disk and cache explicitly consistent...OK\n45/49 filesystem_c1_test.test.R1-T12 lock failure after new cache entry creation leaves no cache or lock...OK\n46/49 filesystem_c1_test.test.R1-T13 file disappearing during lock acquisition releases path lock and cache entry...OK\n47/49 filesystem_c1_test.test.R1-T14 repeated unlock calls do not double-release entries or locks...OK\n48/49 filesystem_c1_test.test.R1-T15 detach then last lease release destroys Entry exactly once...OK\n49/49 filesystem_c1_test.test.R1-T16 map_lock stays available while disk write is blocked...OK\nAll 49 tests passed.\n"
+}

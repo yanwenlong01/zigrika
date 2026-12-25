@@ -1,0 +1,832 @@
+{
+  "stage": "4B-3-C0",
+  "title": "第一批 P0 基线固化与验证（C0）基线报告",
+  "verdict": "PASS",
+  "generated_at": "2026-12-25T21:52:16.449881+08:00",
+  "workcopy": "E:/Zigrika-Work/zigrika",
+  "original_source": "D:/Zigrika",
+  "original_source_touched": false,
+  "fixed_head": "2f94ef5af65d4e8b3b09ab372d0bf576829cda81",
+  "branch": "master",
+  "zig": {
+    "version": "0.16.0",
+    "version_command": "E:/Zigrika-Work/toolchain/zig-0.16.0/zig.exe version",
+    "binary": "E:/Zigrika-Work/toolchain/zig-0.16.0/zig.exe"
+  },
+  "scope_and_authorization": {
+    "authorized_scope": "C0 baseline solidification and verification only",
+    "explicitly_not_authorized": [
+      "git commit",
+      "C1",
+      "any source/config/test/state modification",
+      "any later code change"
+    ],
+    "code_config_test_state_modified_by_c0": false,
+    "git_commit_or_index_operations_executed": [],
+    "only_writes": [
+      "E:/Zigrika-Work/reports/** (deliverables and c0-logs)",
+      "workcopy zig-out/.zig-cache via authorized `zig build` (ignored by git; default build hit cache, no source/cache cleanup)"
+    ]
+  },
+  "execution_window": {
+    "pre_snapshot_at": "2026-12-25T21:44:58.668717+08:00",
+    "post_snapshot_at": "2026-12-25T21:48:47.577987+08:00",
+    "actual_command_window": "2026-12-25T21:46:18+08:00 .. 2026-12-25T21:48:40+08:00"
+  },
+  "git_verification": {
+    "head_before": "2f94ef5af65d4e8b3b09ab372d0bf576829cda81",
+    "head_after": "2f94ef5af65d4e8b3b09ab372d0bf576829cda81",
+    "head_matches_fixed": true,
+    "branch_before": "master",
+    "branch_after": "master",
+    "status_short_before": [
+      " M gamesv/src/network/Connection.zig",
+      " M gamesv/src/network/Message.zig",
+      "?? gamesv/src/network_reliability_p0_test.zig"
+    ],
+    "status_short_after": [
+      " M gamesv/src/network/Connection.zig",
+      " M gamesv/src/network/Message.zig",
+      "?? gamesv/src/network_reliability_p0_test.zig"
+    ],
+    "status_unchanged": true,
+    "full_worktree_diff_sha256_before": "42a8cbabbafd962ec769099ae723b62bc2efd696a9d938e0319094d84c6d06cc",
+    "full_worktree_diff_sha256_after": "42a8cbabbafd962ec769099ae723b62bc2efd696a9d938e0319094d84c6d06cc",
+    "full_diff_unchanged": true,
+    "tracked_diff_bytes": 8058,
+    "tracked_diff_sha256": "42a8cbabbafd962ec769099ae723b62bc2efd696a9d938e0319094d84c6d06cc",
+    "tracked_diff_equals_historical_patch_tracked_sections": true,
+    "diff_stat": "gamesv/src/network/Connection.zig | 83 ++++++++++++++++++++++-----------------\n gamesv/src/network/Message.zig    |  4 +-\n 2 files changed, 50 insertions(+), 37 deletions(-)",
+    "diff_numstat": "48\t35\tgamesv/src/network/Connection.zig\n2\t2\tgamesv/src/network/Message.zig",
+    "status_porcelain_untracked_all_before": [
+      " M gamesv/src/network/Connection.zig",
+      " M gamesv/src/network/Message.zig",
+      "?? gamesv/src/network_reliability_p0_test.zig"
+    ],
+    "status_porcelain_untracked_all_after": [
+      " M gamesv/src/network/Connection.zig",
+      " M gamesv/src/network/Message.zig",
+      "?? gamesv/src/network_reliability_p0_test.zig"
+    ],
+    "only_three_p0_paths_dirty": true,
+    "existing_modifications_overwritten_or_cleaned": false,
+    "pre_full_diff_copy": "E:/Zigrika-Work/reports/c0-logs/pre-git-diff.patch",
+    "post_full_diff_copy": "E:/Zigrika-Work/reports/c0-logs/post-git-diff.patch",
+    "note": "Tracked diff copy covers modified Connection.zig/Message.zig (8058 B, equals first two sections of historical patch). The untracked new test file has no git diff against HEAD; its content is covered by hash, no-index diff, and baseline patch section 3."
+  },
+  "file_hash_verification": {
+    "all_three_exist": true,
+    "all_match_historical_stage4b3_p0_hashes": true,
+    "all_match_byte_sizes": true,
+    "all_unchanged_before_after_c0": true,
+    "files": [
+      {
+        "path": "gamesv/src/network/Message.zig",
+        "bytes": 5564,
+        "sha256": "e28397a0c1016d83808fdb59597e19113b43c2469a67fe853002a48a3ed4e6ba",
+        "historical_after_bytes": 5564,
+        "historical_after_sha256": "e28397a0c1016d83808fdb59597e19113b43c2469a67fe853002a48a3ed4e6ba",
+        "bytes_match": true,
+        "sha256_match": true,
+        "historical_manifest": "stage4b3-p0-file-hashes.json"
+      },
+      {
+        "path": "gamesv/src/network/Connection.zig",
+        "bytes": 28719,
+        "sha256": "5d06eca49380048bc8b04d8ff2c29206c1d407888dfb2684722fa4b59156fea3",
+        "historical_after_bytes": 28719,
+        "historical_after_sha256": "5d06eca49380048bc8b04d8ff2c29206c1d407888dfb2684722fa4b59156fea3",
+        "bytes_match": true,
+        "sha256_match": true,
+        "historical_manifest": "stage4b3-p0-file-hashes.json"
+      },
+      {
+        "path": "gamesv/src/network_reliability_p0_test.zig",
+        "bytes": 21588,
+        "sha256": "4154569586d7bc4f6b069dbbafbdaa29f6320e0cdd30be36a207fb7dcbb61ba5",
+        "historical_after_bytes": 21588,
+        "historical_after_sha256": "4154569586d7bc4f6b069dbbafbdaa29f6320e0cdd30be36a207fb7dcbb61ba5",
+        "bytes_match": true,
+        "sha256_match": true,
+        "historical_manifest": "stage4b3-p0-file-hashes.json"
+      }
+    ]
+  },
+  "evidence_chain": {
+    "historical_patch": {
+      "bytes": 30336,
+      "sha256": "4e5d615a3f72fd633689b9287e43fa19f8dea7c8d7b5bc5b22946aa631c99223",
+      "recorded_bytes": 30336,
+      "recorded_sha256": "4e5d615a3f72fd633689b9287e43fa19f8dea7c8d7b5bc5b22946aa631c99223",
+      "bytes_match": true,
+      "sha256_match": true
+    },
+    "patch_reproduction": {
+      "tracked_bytes": 8058,
+      "newfile_bytes": 22278,
+      "combined_bytes": 30336,
+      "combined_sha256": "4e5d615a3f72fd633689b9287e43fa19f8dea7c8d7b5bc5b22946aa631c99223",
+      "identical_to_historical_patch": true
+    },
+    "section_comparison": {
+      "historical_section_count": 3,
+      "current_section_count": 3,
+      "sections": [
+        {
+          "index": 0,
+          "title": "diff --git a/gamesv/src/network/Connection.zig b/gamesv/src/network/Connection.zig",
+          "historical_sha256": "22c3858ca961a395e9ce326dc68faa404691ef13bf219f0761eaac511ac71cb0",
+          "current_sha256": "22c3858ca961a395e9ce326dc68faa404691ef13bf219f0761eaac511ac71cb0",
+          "identical": true,
+          "historical_bytes": 7170,
+          "current_bytes": 7170
+        },
+        {
+          "index": 1,
+          "title": "diff --git a/gamesv/src/network/Message.zig b/gamesv/src/network/Message.zig",
+          "historical_sha256": "251b40d19d3e152ca8859c4b7448986811feedd6a4756c94baa740e58dea45fd",
+          "current_sha256": "251b40d19d3e152ca8859c4b7448986811feedd6a4756c94baa740e58dea45fd",
+          "identical": true,
+          "historical_bytes": 888,
+          "current_bytes": 888
+        },
+        {
+          "index": 2,
+          "title": "diff --git a/gamesv/src/network_reliability_p0_test.zig b/gamesv/src/network_reliability_p0_test.zig",
+          "historical_sha256": "ac5c2bd155850461398d1c81951b483131df36a8fff6276e5dd47e58910c2c2e",
+          "current_sha256": "ac5c2bd155850461398d1c81951b483131df36a8fff6276e5dd47e58910c2c2e",
+          "identical": true,
+          "historical_bytes": 22278,
+          "current_bytes": 22278
+        }
+      ],
+      "all_identical": true
+    },
+    "new_file_content_reconstructed_from_patch": {
+      "reconstructed_bytes": 21588,
+      "actual_bytes": 21588,
+      "reconstructed_sha256": "4154569586d7bc4f6b069dbbafbdaa29f6320e0cdd30be36a207fb7dcbb61ba5",
+      "actual_sha256": "4154569586d7bc4f6b069dbbafbdaa29f6320e0cdd30be36a207fb7dcbb61ba5",
+      "content_identical": true
+    },
+    "line_ending_analysis": {
+      "git_core_autocrlf": "true",
+      "finding": "HEAD blobs are stored as LF; checked-out/modified worktree files are CRLF. Historical 'before' SHA-256 values refer to pre-modification CRLF worktree files (backup copies). HEAD blob byte counts differ only due to CRLF->LF conversion.",
+      "files": [
+        {
+          "path": "gamesv/src/network/Message.zig",
+          "head_blob_sha1": "4a1267fb31c1ce49d581657305d21cdb4a0f850e",
+          "head_blob_bytes_lf": 5407,
+          "head_blob_sha256_lf": "1dbdabafc0bbe33a91a54d854e10a5451ccbef57421e83beb2c9f1aac52d0c87",
+          "historical_before_bytes": 5583,
+          "historical_before_sha256": "51896096188d0620198d0122cd4255eb45c0b7a293cebe7eb2e9af1594950275",
+          "pre_modification_backup_bytes": 5583,
+          "pre_modification_backup_sha256": "51896096188d0620198d0122cd4255eb45c0b7a293cebe7eb2e9af1594950275",
+          "backup_matches_historical_before": true,
+          "backup_normalized_equals_head_blob": true,
+          "worktree_has_crlf": true
+        },
+        {
+          "path": "gamesv/src/network/Connection.zig",
+          "head_blob_sha1": "b8027d1260a8b1376b2d7b2402a717d80402b51e",
+          "head_blob_bytes_lf": 27363,
+          "head_blob_sha256_lf": "3ce8ac97d97565a77c9e01420e1a9c842cd551234a9eb14eb031e9ab3db51897",
+          "historical_before_bytes": 28057,
+          "historical_before_sha256": "e6fc2a627be040830f052d3b3a86dc75987bae5f1604159300781603f6da70b4",
+          "pre_modification_backup_bytes": 28057,
+          "pre_modification_backup_sha256": "e6fc2a627be040830f052d3b3a86dc75987bae5f1604159300781603f6da70b4",
+          "backup_matches_historical_before": true,
+          "backup_normalized_equals_head_blob": true,
+          "worktree_has_crlf": true
+        },
+        {
+          "path": "gamesv/src/network_reliability_p0_test.zig",
+          "head_blob_sha1": null,
+          "head_blob_bytes_lf": null,
+          "head_blob_sha256_lf": null,
+          "historical_before_bytes": null,
+          "historical_before_sha256": null,
+          "pre_modification_backup_bytes": null,
+          "pre_modification_backup_sha256": null,
+          "backup_matches_historical_before": true,
+          "backup_normalized_equals_head_blob": null,
+          "worktree_has_crlf": false
+        }
+      ],
+      "conclusion": "No evidence gap: HEAD blob -> (autocrlf) pre-modification backup = historical before hash; worktree after modification = historical after hash = current hash. All links verified byte-exactly."
+    },
+    "evidence_gaps": []
+  },
+  "baseline_patch": {
+    "path": "E:/Zigrika-Work/reports/stage4b3-c0-p0-baseline.patch",
+    "bytes": 30336,
+    "sha256": "4e5d615a3f72fd633689b9287e43fa19f8dea7c8d7b5bc5b22946aa631c99223",
+    "contains_only_three_p0_files": true,
+    "files": [
+      "gamesv/src/network/Connection.zig",
+      "gamesv/src/network/Message.zig",
+      "gamesv/src/network_reliability_p0_test.zig"
+    ],
+    "identical_to_historical_stage4b3_p0_git_diff_patch": true,
+    "apply_numstat": "48 35 gamesv/src/network/Connection.zig; 2 2 gamesv/src/network/Message.zig; 464 0 gamesv/src/network_reliability_p0_test.zig",
+    "reverse_apply_check_exit_code": 0,
+    "reverse_apply_check_meaning": "git apply --check --reverse succeeded read-only, confirming patch matches current worktree; no apply performed.",
+    "other_worktree_changes_included": false
+  },
+  "build_verification": {
+    "default_build": {
+      "command": [
+        "E:/Zigrika-Work/toolchain/zig-0.16.0/zig.exe",
+        "build"
+      ],
+      "cwd": "E:/Zigrika-Work/zigrika",
+      "started_at": "2026-12-25T21:46:18.515711+08:00",
+      "finished_at": "2026-12-25T21:46:19.283329+08:00",
+      "duration_seconds": 0.768,
+      "exit_code": 0,
+      "stdout_log": "E:/Zigrika-Work/reports/c0-logs\\zig_build.stdout.log",
+      "stderr_log": "E:/Zigrika-Work/reports/c0-logs\\zig_build.stderr.log",
+      "stdout_bytes": 0,
+      "stderr_bytes": 0,
+      "result": "exit 0, no stdout/stderr; 7/7 steps, cache hit"
+    },
+    "default_build_summary": {
+      "command": [
+        "E:/Zigrika-Work/toolchain/zig-0.16.0/zig.exe",
+        "build",
+        "--summary",
+        "all"
+      ],
+      "cwd": "E:/Zigrika-Work/zigrika",
+      "started_at": "2026-12-25T21:46:23.355151+08:00",
+      "finished_at": "2026-12-25T21:46:24.052888+08:00",
+      "duration_seconds": 0.698,
+      "exit_code": 0,
+      "stdout_log": "E:/Zigrika-Work/reports/c0-logs\\zig_build_summary.stdout.log",
+      "stderr_log": "E:/Zigrika-Work/reports/c0-logs\\zig_build_summary.stderr.log",
+      "stdout_bytes": 0,
+      "stderr_bytes": 360,
+      "build_summary_text": "Build Summary: 7/7 steps succeeded; install + 3 executables cached"
+    },
+    "fresh_cache_build": {
+      "command": [
+        "E:/Zigrika-Work/toolchain/zig-0.16.0/zig.exe",
+        "build",
+        "--cache-dir",
+        "E:/Zigrika-Work/reports/c0-logs/c0-fresh-cache",
+        "--global-cache-dir",
+        "E:/Zigrika-Work/reports/c0-logs/c0-fresh-global",
+        "--prefix",
+        "E:/Zigrika-Work/reports/c0-logs/c0-fresh-out",
+        "--summary",
+        "all"
+      ],
+      "cwd": "E:/Zigrika-Work/zigrika",
+      "started_at": "2026-12-25T21:47:09.010059+08:00",
+      "finished_at": "2026-12-25T21:48:40.286428+08:00",
+      "duration_seconds": 91.276,
+      "exit_code": 0,
+      "stdout_log": "E:/Zigrika-Work/reports/c0-logs\\fresh_build.stdout.log",
+      "stderr_log": "E:/Zigrika-Work/reports/c0-logs\\fresh_build.stderr.log",
+      "stdout_bytes": 0,
+      "stderr_bytes": 362,
+      "purpose": "Rule out relying only on existing cache; recompiled from source using isolated cache/global-cache/prefix under reports/c0-logs without clearing or altering existing caches",
+      "build_summary_text": "Build Summary: 7/7 steps succeeded; install success; cfgsv/loginsv/gamesv Debug native success 58s each",
+      "artifacts": [
+        {
+          "path": "E:/Zigrika-Work/reports/c0-logs/c0-fresh-out/bin/zigrika-cfgsv.exe",
+          "bytes": 2066432,
+          "sha256": "020521096484fbf50eb943983127e591138ea2e8f036dce16e874a2b378e2ebd"
+        },
+        {
+          "path": "E:/Zigrika-Work/reports/c0-logs/c0-fresh-out/bin/zigrika-gamesv.exe",
+          "bytes": 19624960,
+          "sha256": "3ce5f37f36ba68622581a3df9af012f5666d0aaaecfd960111cc04fe41a3dfec"
+        },
+        {
+          "path": "E:/Zigrika-Work/reports/c0-logs/c0-fresh-out/bin/zigrika-loginsv.exe",
+          "bytes": 2673664,
+          "sha256": "a689495f10bb0f47963acd1af125a614e6ed9dc9b55e84c8de97c9da38d0bd47"
+        }
+      ]
+    },
+    "all_build_commands_exit_zero": true,
+    "build_log": "E:/Zigrika-Work/reports/stage4b3-c0-build-log.txt",
+    "workcopy_source_modified_by_build": false,
+    "workcopy_cache_cleared": false
+  },
+  "p0_tests": {
+    "entry_determination": {
+      "build_zig_path": "E:/Zigrika-Work/zigrika/build.zig",
+      "build_zig_has_test_step": false,
+      "zig_build_steps": [
+        "install (default)",
+        "uninstall",
+        "run-cfgsv",
+        "run-loginsv",
+        "run-gamesv",
+        "serve-all",
+        "clear-all"
+      ],
+      "existing_test_roots_in_gamesv_src": [
+        "gamesv/src/buff_timer_scheduler_test.zig",
+        "gamesv/src/central_transport_test.zig",
+        "gamesv/src/kcp_transport_test.zig",
+        "gamesv/src/network_reliability_p0_test.zig",
+        "gamesv/src/session_supervisor_test.zig"
+      ],
+      "selected_entry": "direct `zig test` on gamesv/src/network_reliability_p0_test.zig with common/proto module flags (same command as stage4b3-p0-report)",
+      "no_integration_listener_tests_started": true
+    },
+    "command": [
+      "E:/Zigrika-Work/toolchain/zig-0.16.0/zig.exe",
+      "test",
+      "--dep",
+      "common",
+      "--dep",
+      "proto",
+      "-Mroot=gamesv/src/network_reliability_p0_test.zig",
+      "-Mcommon=common/src/root.zig",
+      "-Mproto=proto/src/root.zig"
+    ],
+    "cwd": "E:/Zigrika-Work/zigrika",
+    "started_at": "2026-12-25T21:46:24.277010+08:00",
+    "finished_at": "2026-12-25T21:46:24.748666+08:00",
+    "duration_seconds": 0.472,
+    "exit_code": 0,
+    "stdout_log": "E:/Zigrika-Work/reports/c0-logs\\p0_tests.stdout.log",
+    "stderr_log": "E:/Zigrika-Work/reports/c0-logs\\p0_tests.stderr.log",
+    "stdout_bytes": 0,
+    "stderr_bytes": 7687,
+    "final_runner_line": "All 76 tests passed.",
+    "executed": 76,
+    "passed": 76,
+    "failed": 0,
+    "skipped": 0,
+    "required_p0_cases": {
+      "A": 6,
+      "B": 6,
+      "C": 8,
+      "total_required": 20,
+      "found": 20,
+      "passed": 20,
+      "missing": [],
+      "all_ok": true
+    },
+    "cases": [
+      {
+        "id": "A-T1",
+        "group": "stage4b3 P0-1",
+        "title": "protobuf encode allocation failure is not swallowed",
+        "status": "PASS",
+        "runner_index": 1
+      },
+      {
+        "id": "A-T2",
+        "group": "stage4b3 P0-1",
+        "title": "encryption scratch buffer OOM returns OutOfMemory",
+        "status": "PASS",
+        "runner_index": 2
+      },
+      {
+        "id": "A-T3",
+        "group": "stage4b3 P0-1",
+        "title": "encryption write allocation failure returns error",
+        "status": "PASS",
+        "runner_index": 3
+      },
+      {
+        "id": "A-T4",
+        "group": "stage4b3 P0-1",
+        "title": "finalize-stage output growth failure returns error",
+        "status": "PASS",
+        "runner_index": 4
+      },
+      {
+        "id": "A-T5",
+        "group": "stage4b3 P0-1",
+        "title": "every allocation failure returns an error without leaks",
+        "status": "PASS",
+        "runner_index": 5
+      },
+      {
+        "id": "A-T6",
+        "group": "stage4b3 P0-1",
+        "title": "encoded encrypted frame remains protocol compatible",
+        "status": "PASS",
+        "runner_index": 6
+      },
+      {
+        "id": "B-T1",
+        "group": "stage4b3 P0-2",
+        "title": "production Connection requires a non-optional handle",
+        "status": "PASS",
+        "runner_index": 7
+      },
+      {
+        "id": "B-T2",
+        "group": "stage4b3 P0-2",
+        "title": "gameplay state binds and sends through the provided handle",
+        "status": "PASS",
+        "runner_index": 8
+      },
+      {
+        "id": "B-T3",
+        "group": "stage4b3 P0-2",
+        "title": "send after handle close is rejected",
+        "status": "PASS",
+        "runner_index": 9
+      },
+      {
+        "id": "B-T4",
+        "group": "stage4b3 P0-2",
+        "title": "gameplay connection does not own or outlive the handle",
+        "status": "PASS",
+        "runner_index": 10
+      },
+      {
+        "id": "B-T5",
+        "group": "stage4b3 P0-2",
+        "title": "independent handles do not share close state",
+        "status": "PASS",
+        "runner_index": 11
+      },
+      {
+        "id": "B-T6",
+        "group": "stage4b3 P0-2",
+        "title": "test fixture initializes explicit close state",
+        "status": "PASS",
+        "runner_index": 12
+      },
+      {
+        "id": "C-T1",
+        "group": "stage4b3 P0-3",
+        "title": "putOne Closed fails closed and records send_failed",
+        "status": "PASS",
+        "runner_index": 13
+      },
+      {
+        "id": "C-T2",
+        "group": "stage4b3 P0-3",
+        "title": "putOne Canceled closes an active handle",
+        "status": "PASS",
+        "runner_index": 14
+      },
+      {
+        "id": "C-T3",
+        "group": "stage4b3 P0-3",
+        "title": "closing handle wakes blocked producer and keeps first reason",
+        "status": "PASS",
+        "runner_index": 15
+      },
+      {
+        "id": "C-T4",
+        "group": "stage4b3 P0-3",
+        "title": "queued frame persists after immediate close without new sends",
+        "status": "PASS",
+        "runner_index": 16
+      },
+      {
+        "id": "C-T5",
+        "group": "stage4b3 P0-3",
+        "title": "frame taken by transport is unaffected by later close",
+        "status": "PASS",
+        "runner_index": 17
+      },
+      {
+        "id": "C-T6",
+        "group": "stage4b3 P0-3",
+        "title": "death response encode failure rejects later EntityRemoveNotify",
+        "status": "PASS",
+        "runner_index": 18
+      },
+      {
+        "id": "C-T7",
+        "group": "stage4b3 P0-3",
+        "title": "first close reason is never overwritten",
+        "status": "PASS",
+        "runner_index": 19
+      },
+      {
+        "id": "C-T8",
+        "group": "stage4b3 P0-3",
+        "title": "failure on player A does not close player B",
+        "status": "PASS",
+        "runner_index": 20
+      }
+    ],
+    "raw_log": "E:/Zigrika-Work/reports/stage4b3-c0-p0-tests-log.txt",
+    "raw_log_bytes": 7687,
+    "raw_log_sha256": "e5994dfc3150a088ab7dc0b43bb11b6107944c87061d4b0da258a1e1b92f9031",
+    "matches_prior_report": {
+      "expected_total": 76,
+      "actual_total": 76,
+      "expected_new_cases": 20,
+      "actual_new_cases": 20,
+      "match": true
+    },
+    "deterministic_runner_counts": {
+      "runner_lines": 76,
+      "ok_lines": 76,
+      "failed_lines": []
+    }
+  },
+  "regression_tests": {
+    "roots": [
+      {
+        "name": "session_supervisor",
+        "root": "gamesv/src/session_supervisor_test.zig",
+        "command": "E:/Zigrika-Work/toolchain/zig-0.16.0/zig.exe test --dep common --dep proto -Mroot=gamesv/src/session_supervisor_test.zig -Mcommon=common/src/root.zig -Mproto=proto/src/root.zig",
+        "started_at": "2026-12-25T21:46:29.166998+08:00",
+        "finished_at": "2026-12-25T21:46:29.659163+08:00",
+        "duration_seconds": 0.492,
+        "exit_code": 0,
+        "total": 61,
+        "passed": 61,
+        "failed": 0,
+        "skipped": 0,
+        "raw_stdout_log": "E:/Zigrika-Work/reports/c0-logs\\regression_session_supervisor.stdout.log",
+        "raw_stderr_log": "E:/Zigrika-Work/reports/c0-logs\\regression_session_supervisor.stderr.log",
+        "matches_prior_report": true,
+        "note": null
+      },
+      {
+        "name": "central_transport",
+        "root": "gamesv/src/central_transport_test.zig",
+        "command": "E:/Zigrika-Work/toolchain/zig-0.16.0/zig.exe test --dep common --dep proto -Mroot=gamesv/src/central_transport_test.zig -Mcommon=common/src/root.zig -Mproto=proto/src/root.zig",
+        "started_at": "2026-12-25T21:46:29.886564+08:00",
+        "finished_at": "2026-12-25T21:46:30.365863+08:00",
+        "duration_seconds": 0.479,
+        "exit_code": 0,
+        "total": 8,
+        "passed": 8,
+        "failed": 0,
+        "skipped": 0,
+        "raw_stdout_log": "E:/Zigrika-Work/reports/c0-logs\\regression_central_transport.stdout.log",
+        "raw_stderr_log": "E:/Zigrika-Work/reports/c0-logs\\regression_central_transport.stderr.log",
+        "matches_prior_report": true,
+        "note": null
+      },
+      {
+        "name": "kcp_transport",
+        "root": "gamesv/src/kcp_transport_test.zig",
+        "command": "E:/Zigrika-Work/toolchain/zig-0.16.0/zig.exe test --dep common --dep proto -Mroot=gamesv/src/kcp_transport_test.zig -Mcommon=common/src/root.zig -Mproto=proto/src/root.zig",
+        "started_at": "2026-12-25T21:46:30.595033+08:00",
+        "finished_at": "2026-12-25T21:46:31.059727+08:00",
+        "duration_seconds": 0.465,
+        "exit_code": 0,
+        "total": 21,
+        "passed": 21,
+        "failed": 0,
+        "skipped": 0,
+        "raw_stdout_log": "E:/Zigrika-Work/reports/c0-logs\\regression_kcp_transport.stdout.log",
+        "raw_stderr_log": "E:/Zigrika-Work/reports/c0-logs\\regression_kcp_transport.stderr.log",
+        "matches_prior_report": true,
+        "note": "ikcp inner test prints OK on the following line; official final line is 'All 21 tests passed.'"
+      },
+      {
+        "name": "buff_timer_scheduler",
+        "root": "gamesv/src/buff_timer_scheduler_test.zig",
+        "command": "E:/Zigrika-Work/toolchain/zig-0.16.0/zig.exe test --dep common --dep proto -Mroot=gamesv/src/buff_timer_scheduler_test.zig -Mcommon=common/src/root.zig -Mproto=proto/src/root.zig",
+        "started_at": "2026-12-25T21:46:31.332135+08:00",
+        "finished_at": "2026-12-25T21:46:32.021964+08:00",
+        "duration_seconds": 0.69,
+        "exit_code": 0,
+        "total": 72,
+        "passed": 72,
+        "failed": 0,
+        "skipped": 0,
+        "raw_stdout_log": "E:/Zigrika-Work/reports/c0-logs\\regression_buff_timer_scheduler.stdout.log",
+        "raw_stderr_log": "E:/Zigrika-Work/reports/c0-logs\\regression_buff_timer_scheduler.stderr.log",
+        "matches_prior_report": true,
+        "note": null
+      }
+    ],
+    "totals": {
+      "root_invocations": 5,
+      "tests_executed_sum": 238,
+      "tests_passed_sum": 238,
+      "tests_failed_sum": 0,
+      "all_exit_codes_zero": true,
+      "overlap_note": "Test roots import shared modules; the same underlying tests can appear in multiple roots (as in the prior report). Sums are per-root runner counts and include overlaps."
+    },
+    "prior_report_expected": {
+      "session_supervisor": 61,
+      "central_transport": 8,
+      "kcp_transport": 21,
+      "buff_timer_scheduler": 72,
+      "p0_root": 76
+    },
+    "all_match_prior_report": true,
+    "failures": [],
+    "raw_combined_log": "E:/Zigrika-Work/reports/stage4b3-c0-regression-tests-log.txt",
+    "results_json": "E:/Zigrika-Work/reports/stage4b3-c0-regression-results.json"
+  },
+  "fmt_check": {
+    "results": [
+      {
+        "path": "gamesv/src/network_reliability_p0_test.zig",
+        "exit_code": 0,
+        "classification": "PASS"
+      },
+      {
+        "path": "gamesv/src/network/Message.zig",
+        "exit_code": 1,
+        "classification": "pre-existing baseline non-conformance (unchanged from before P0)"
+      },
+      {
+        "path": "gamesv/src/network/Connection.zig",
+        "exit_code": 1,
+        "classification": "pre-existing baseline non-conformance (unchanged from before P0)"
+      },
+      {
+        "path": "backup baseline Message.zig (pre-modification)",
+        "exit_code": 1,
+        "classification": "baseline comparison: also exit 1"
+      },
+      {
+        "path": "backup baseline Connection.zig (pre-modification)",
+        "exit_code": 1,
+        "classification": "baseline comparison: also exit 1"
+      }
+    ],
+    "matches_previous_report": true,
+    "previous_report_statement": "new test file fmt PASS; Message.zig and Connection.zig return 1 on baseline backups as well; no whole-file reformat applied",
+    "formatting_applied": false,
+    "source_reformatted": false,
+    "note": "zig fmt --check exit 1 for the two pre-existing files is not a build or test failure; it reflects the pre-existing baseline. Not treated as a C0 failure; no formatting performed without authorization."
+  },
+  "before_after": {
+    "git_head_unchanged": true,
+    "branch_unchanged": true,
+    "status_unchanged": true,
+    "diff_sha256_unchanged": true,
+    "p0_files_unchanged": true,
+    "source_config_manifest": {
+      "pre_file_count": 379,
+      "post_file_count": 379,
+      "added": [],
+      "removed": [],
+      "changed": []
+    },
+    "state_manifest": {
+      "pre_file_count": 53,
+      "post_file_count": 53,
+      "pre_total_bytes": 66716,
+      "post_total_bytes": 66716,
+      "added": [],
+      "removed": [],
+      "changed": []
+    },
+    "assets_stats": {
+      "exists": true,
+      "file_count": 1914,
+      "total_bytes": 782631018,
+      "max_mtime_ns": 1794926611946534100
+    },
+    "assets_stats_unchanged": true,
+    "processes_pre": [],
+    "processes_post": [],
+    "snapshot_files": {
+      "pre": "E:/Zigrika-Work/reports/c0-logs/pre-snapshot.json",
+      "post": "E:/Zigrika-Work/reports/c0-logs/post-snapshot.json",
+      "compare": "E:/Zigrika-Work/reports/c0-logs/pre_post_compare.json"
+    },
+    "comparison_markdown": "E:/Zigrika-Work/reports/stage4b3-c0-git-state-before-after.md"
+  },
+  "prohibited_actions_audit": {
+    "modified_source_config_test_state": false,
+    "git_commit_add_stash_reset_checkout_clean_rebase_merge_executed": false,
+    "started_cfgsv_loginsv_gamesv": false,
+    "started_client_helios_krsdk_launcher": false,
+    "modified_client_files": false,
+    "modified_proxy_hosts_firewall_registry_vm_nic": false,
+    "moved_or_deleted_3_8_5_isolated_files": false,
+    "ran_clear_all": false,
+    "network_download_or_dependency_update_executed": false,
+    "dependency_fetch_note": "No download/update command was executed. build.zig.zon declares no package dependencies; builds used the local Zig 0.16.0 toolchain only.",
+    "started_listeners_or_reached_scene_combat_login": false,
+    "fixed_build_cache_or_temp_files_deleted": false,
+    "evidence": "pre/post source+state manifests identical; process snapshot 0 before/after; HEAD unchanged; status unchanged",
+    "audit_result": "PASS"
+  },
+  "evidence_classification": {
+    "historical_evidence_not_reexecuted_here": [
+      "stage4b3-p0-implementation-report.md: prior P0-1..P0-4 implementation record and previous test results (76/76, 61/8/21/72, zig build PASS)",
+      "stage4b3-p0-test-results.json: prior detailed case records for A-T1..C-T8",
+      "stage4b3-p0-file-hashes.json: prior hash baseline (before/after)",
+      "stage4b3-p0-git-diff.patch: prior patch artifact (verified byte-identical to C0 reproduction)",
+      "E:/Zigrika-Work/backups/stage4b3-p0-pre-20261224-231010: pre-modification backup (verified SHA-256)"
+    ],
+    "current_execution_facts": [
+      "HEAD/branch/status/full diff verified before and after",
+      "Three P0 file SHA-256 recomputed and compared with history and baseline patch",
+      "Patch regenerated from git diff + no-index new-file diff; byte-identical to historical patch (30336 B, 4e5d615a...)",
+      "zig build default and --summary all (exit 0; 7/7 cached)",
+      "zig build fresh isolated cache/prefix (exit 0; 7/7 success; three executables compiled 58s each)",
+      "P0 test root executed: 76/76 passed; all 20 A/B/C cases individually present and OK",
+      "4 regression roots executed: 61/61, 8/8, 21/21, 72/72, all exit 0",
+      "zig fmt --check on 3 P0 files and 2 baseline backups",
+      "Pre/post snapshots and manifests compared"
+    ],
+    "failures": [],
+    "baseline_pre_existing_non_pass_checks": [
+      "zig fmt --check exit 1 for Message.zig and Connection.zig (identical exit 1 on pre-modification backup copies); documented as pre-existing baseline, no formatting performed"
+    ],
+    "not_verified": [
+      "real client/server integration, login, scene, combat, network delivery (prohibited in C0)",
+      "runtime behavior of cfgsv/loginsv/gamesv listeners (not started)",
+      "client 3.8.2 / launcher / Helios / KRSDK behavior (untouched)",
+      "zig build test (no such step in build.zig)",
+      "Release/other optimization modes and non-Windows targets (only default Debug native build tested)",
+      "git commit, push, C1 or later phases (not authorized)"
+    ]
+  },
+  "stop_condition_checklist": [
+    {
+      "condition": "固定 HEAD 有充分证据",
+      "status": "PASS",
+      "evidence": "pre/post HEAD = 2f94ef5af65d4e8b3b09ab372d0bf576829cda81; status only 3 P0 paths; diff SHA unchanged"
+    },
+    {
+      "condition": "三个 P0 文件哈希有充分证据",
+      "status": "PASS",
+      "evidence": "Message e28397a0..., Connection 5d06eca4..., test 41545695...; all match stage4b3-p0-file-hashes.json and backup/HEAD chain; unchanged pre/post"
+    },
+    {
+      "condition": "构建有充分证据",
+      "status": "PASS",
+      "evidence": "zig build exit 0; summary 7/7; fresh isolated cache build 7/7 success with 3 exes compiled; log saved"
+    },
+    {
+      "condition": "专项测试有充分证据",
+      "status": "PASS",
+      "evidence": "76/76 passed, exit 0, all 20 A-T1..A-T6/B-T1..B-T6/C-T1..C-T8 found OK; raw log saved"
+    },
+    {
+      "condition": "回归测试有充分证据",
+      "status": "PASS",
+      "evidence": "4 roots 61/61, 8/8, 21/21, 72/72, all exit 0; 238/238 total runner counts; logs saved"
+    },
+    {
+      "condition": "只读/禁止事项遵守",
+      "status": "PASS",
+      "evidence": "pre/post manifests identical; no git commit/add/reset etc.; no listeners/client started; processes 0"
+    }
+  ],
+  "deliverables": [
+    {
+      "path": "E:/Zigrika-Work/reports/stage4b3-c0-baseline-report.md",
+      "bytes": 27183,
+      "sha256": "944fa9b1ea7e68c4923d4807de75ed6cc30d3ffa3ae8552b1124d0c882fe7a40",
+      "classification": "deliverable 1: report markdown"
+    },
+    {
+      "path": "E:/Zigrika-Work/reports/stage4b3-c0-baseline-report.json",
+      "classification": "deliverable 2: report json (self; size/hash stated in final reply)"
+    },
+    {
+      "path": "E:/Zigrika-Work/reports/stage4b3-c0-p0-baseline.patch",
+      "bytes": 30336,
+      "sha256": "4e5d615a3f72fd633689b9287e43fa19f8dea7c8d7b5bc5b22946aa631c99223",
+      "classification": "deliverable 3: baseline patch"
+    },
+    {
+      "path": "E:/Zigrika-Work/reports/stage4b3-c0-p0-baseline-hashes.json",
+      "bytes": 5499,
+      "sha256": "ce31c85b678a9a630f65d3beee55c9c30557e8da3f721e30149c58d51e939a03",
+      "classification": "deliverable 4: baseline hashes manifest"
+    },
+    {
+      "path": "E:/Zigrika-Work/reports/stage4b3-c0-build-log.txt",
+      "bytes": 2304,
+      "sha256": "f4fc5ce3e5d78941eb7cfc6ba1572a0340a77df55fe3320f61994377b3850584",
+      "classification": "deliverable 5: complete build log"
+    },
+    {
+      "path": "E:/Zigrika-Work/reports/stage4b3-c0-p0-tests-log.txt",
+      "bytes": 7687,
+      "sha256": "e5994dfc3150a088ab7dc0b43bb11b6107944c87061d4b0da258a1e1b92f9031",
+      "classification": "deliverable 6: complete dedicated test log"
+    },
+    {
+      "path": "E:/Zigrika-Work/reports/stage4b3-c0-regression-results.json",
+      "bytes": 13755,
+      "sha256": "0b189eaa73d95979ba77dde4605e3884a1e46ed0490e7282e5477352093e1b95",
+      "classification": "deliverable 7: regression test results json"
+    },
+    {
+      "path": "E:/Zigrika-Work/reports/stage4b3-c0-regression-tests-log.txt",
+      "bytes": 17154,
+      "sha256": "53bd8b79a5b93c1e306311e554f46194c02c5eacea5156ce403081e0e4d8dce0",
+      "classification": "deliverable 7: regression raw logs combined"
+    },
+    {
+      "path": "E:/Zigrika-Work/reports/stage4b3-c0-git-state-before-after.md",
+      "bytes": 3229,
+      "sha256": "317dd9174a52bc23c8dc771eb94c34958922c47bbb0971a5ddc81278a81660e5",
+      "classification": "deliverable 8: before/after git state"
+    }
+  ],
+  "next_step": "C0 complete; stop immediately and await ChatGPT review and user's next authorization. Git commit not executed; C1 and any code modification not started."
+}

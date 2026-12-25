@@ -1,0 +1,64 @@
+Stage 4B-3-C1-R1 build + format-check log (aggregated from raw runner logs)
+Generated: 2026-12-25T22:52:05.701308+08:00
+
+==============================================================================
+RUN: build_default
+command: E:/Zigrika-Work/toolchain/zig-0.16.0/zig.exe build
+cwd: E:/Zigrika-Work/zigrika
+started: 2026-12-25T22:45:39.725429+08:00 finished: 2026-12-25T22:46:39.940727+08:00 duration_s: 60.215
+exit_code: 0 timed_out: False
+--- stdout ---
+
+--- stderr ---
+
+==============================================================================
+RUN: build_default_summary
+command: E:/Zigrika-Work/toolchain/zig-0.16.0/zig.exe build --summary all
+cwd: E:/Zigrika-Work/zigrika
+started: 2026-12-25T22:46:43.380444+08:00 finished: 2026-12-25T22:46:44.065588+08:00 duration_s: 0.685
+exit_code: 0 timed_out: False
+--- stdout ---
+
+--- stderr ---
+Build Summary: 7/7 steps succeeded
+install cached
++- install zigrika-cfgsv cached
+|  +- compile exe zigrika-cfgsv Debug native cached 358ms MaxRSS:18M
++- install zigrika-loginsv cached
+|  +- compile exe zigrika-loginsv Debug native cached 359ms MaxRSS:18M
++- install zigrika-gamesv cached
+   +- compile exe zigrika-gamesv Debug native cached 358ms MaxRSS:18M
+
+
+==============================================================================
+RUN: build_fresh_isolated
+command: E:/Zigrika-Work/toolchain/zig-0.16.0/zig.exe build --cache-dir E:/Zigrika-Work/reports/c1R1-logs/c1r1-fresh-cache --global-cache-dir E:/Zigrika-Work/reports/c1R1-logs/c1r1-fresh-global --prefix E:/Zigrika-Work/reports/c1R1-logs/c1r1-fresh-out --summary all
+cwd: E:/Zigrika-Work/zigrika
+started: 2026-12-25T22:46:47.604595+08:00 finished: 2026-12-25T22:48:02.790312+08:00 duration_s: 75.186
+exit_code: 0 timed_out: False
+--- stdout ---
+
+--- stderr ---
+Build Summary: 7/7 steps succeeded
+install success
++- install zigrika-cfgsv success
+|  +- compile exe zigrika-cfgsv Debug native success 57s MaxRSS:265M
++- install zigrika-loginsv success
+|  +- compile exe zigrika-loginsv Debug native success 57s MaxRSS:332M
++- install zigrika-gamesv success
+   +- compile exe zigrika-gamesv Debug native success 57s MaxRSS:2G
+
+
+==============================================================================
+FORMAT CHECKS (zig fmt --check only; no file rewritten)
+fmt_check_cur_filesystem: exit_code=1 stdout='common/src/FileSystem.zig'
+fmt_check_cur_unit_test: exit_code=0 stdout=''
+fmt_check_cur_scene: exit_code=1 stdout='gamesv/src/logic/Scene.zig'
+fmt_check_cur_handlers_scene: exit_code=1 stdout='gamesv/src/logic/handlers/scene.zig'
+fmt_check_new_integration: exit_code=0 stdout=''
+fmt_check_base_filesystem: exit_code=1 stdout='E:/Zigrika-Work/backups/stage4b3-c1R1-prechange/files/common/src/FileSystem.zig'
+fmt_check_base_unit_test: exit_code=0 stdout=''
+fmt_check_lf_cur_filesystem: exit_code=0 stdout=''
+fmt_check_lf_cur_unit_test: exit_code=0 stdout=''
+fmt_check_lf_base_filesystem: exit_code=0 stdout=''
+fmt_check_lf_base_unit_test: exit_code=0 stdout=''

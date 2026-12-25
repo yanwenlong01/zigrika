@@ -1,0 +1,21 @@
+{
+  "name": "fmt_check_p0_test",
+  "command": [
+    "E:/Zigrika-Work/toolchain/zig-0.16.0/zig.exe",
+    "fmt",
+    "--check",
+    "gamesv/src/network_reliability_p0_test.zig"
+  ],
+  "cwd": "E:/Zigrika-Work/zigrika",
+  "started_at": "2026-12-25T21:46:40.849788+08:00",
+  "finished_at": "2026-12-25T21:46:40.938070+08:00",
+  "duration_seconds": 0.088,
+  "exit_code": 0,
+  "timed_out": false,
+  "stdout_log": "E:/Zigrika-Work/reports/c0-logs\\fmt_check_p0_test.stdout.log",
+  "stderr_log": "E:/Zigrika-Work/reports/c0-logs\\fmt_check_p0_test.stderr.log",
+  "stdout_bytes": 0,
+  "stderr_bytes": 0,
+  "stdout_tail": "",
+  "stderr_tail": ""
+}

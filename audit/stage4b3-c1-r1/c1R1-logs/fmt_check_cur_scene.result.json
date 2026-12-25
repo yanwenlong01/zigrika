@@ -1,0 +1,21 @@
+{
+  "name": "fmt_check_cur_scene",
+  "command": [
+    "E:/Zigrika-Work/toolchain/zig-0.16.0/zig.exe",
+    "fmt",
+    "--check",
+    "gamesv/src/logic/Scene.zig"
+  ],
+  "cwd": "E:/Zigrika-Work/zigrika",
+  "started_at": "2026-12-25T22:48:23.500706+08:00",
+  "finished_at": "2026-12-25T22:48:23.528999+08:00",
+  "duration_seconds": 0.028,
+  "exit_code": 1,
+  "timed_out": false,
+  "stdout_log": "E:/Zigrika-Work/reports/c1R1-logs\\fmt_check_cur_scene.stdout.log",
+  "stderr_log": "E:/Zigrika-Work/reports/c1R1-logs\\fmt_check_cur_scene.stderr.log",
+  "stdout_bytes": 27,
+  "stderr_bytes": 0,
+  "stdout_tail": "gamesv/src/logic/Scene.zig\n",
+  "stderr_tail": ""
+}

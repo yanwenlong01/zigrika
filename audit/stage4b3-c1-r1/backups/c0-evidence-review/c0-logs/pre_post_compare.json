@@ -1,0 +1,65 @@
+{
+  "git_head_unchanged": true,
+  "branch_unchanged": true,
+  "status_unchanged": true,
+  "diff_sha_unchanged": true,
+  "p0_files_unchanged": true,
+  "key_files_changed": [],
+  "source_manifest_changes": {
+    "added": [],
+    "removed": [],
+    "changed": []
+  },
+  "state_manifest_changes": {
+    "added": [],
+    "removed": [],
+    "changed": []
+  },
+  "assets_stats_unchanged": true,
+  "processes_pre": [],
+  "processes_post": [],
+  "git": {
+    "pre": {
+      "head": "2f94ef5af65d4e8b3b09ab372d0bf576829cda81",
+      "head_exit": 0,
+      "branch": "master",
+      "status_short": [
+        " M gamesv/src/network/Connection.zig",
+        " M gamesv/src/network/Message.zig",
+        "?? gamesv/src/network_reliability_p0_test.zig"
+      ],
+      "status_porcelain_untracked_all": [
+        " M gamesv/src/network/Connection.zig",
+        " M gamesv/src/network/Message.zig",
+        "?? gamesv/src/network_reliability_p0_test.zig"
+      ],
+      "diff_sha256": "42a8cbabbafd962ec769099ae723b62bc2efd696a9d938e0319094d84c6d06cc",
+      "diff_bytes": 8058,
+      "diff_stat": "gamesv/src/network/Connection.zig | 83 ++++++++++++++++++++++-----------------\n gamesv/src/network/Message.zig    |  4 +-\n 2 files changed, 50 insertions(+), 37 deletions(-)",
+      "diff_numstat": "48\t35\tgamesv/src/network/Connection.zig\n2\t2\tgamesv/src/network/Message.zig"
+    },
+    "post": {
+      "head": "2f94ef5af65d4e8b3b09ab372d0bf576829cda81",
+      "head_exit": 0,
+      "branch": "master",
+      "status_short": [
+        " M gamesv/src/network/Connection.zig",
+        " M gamesv/src/network/Message.zig",
+        "?? gamesv/src/network_reliability_p0_test.zig"
+      ],
+      "status_porcelain_untracked_all": [
+        " M gamesv/src/network/Connection.zig",
+        " M gamesv/src/network/Message.zig",
+        "?? gamesv/src/network_reliability_p0_test.zig"
+      ],
+      "diff_sha256": "42a8cbabbafd962ec769099ae723b62bc2efd696a9d938e0319094d84c6d06cc",
+      "diff_bytes": 8058,
+      "diff_stat": "gamesv/src/network/Connection.zig | 83 ++++++++++++++++++++++-----------------\n gamesv/src/network/Message.zig    |  4 +-\n 2 files changed, 50 insertions(+), 37 deletions(-)",
+      "diff_numstat": "48\t35\tgamesv/src/network/Connection.zig\n2\t2\tgamesv/src/network/Message.zig"
+    }
+  },
+  "timestamps": {
+    "pre": "2026-12-25T21:44:58.668717+08:00",
+    "post": "2026-12-25T21:48:47.577987+08:00"
+  }
+}

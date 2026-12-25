@@ -1,0 +1,9 @@
+Build Summary: 7/7 steps succeeded
+install success
++- install zigrika-cfgsv success
+|  +- compile exe zigrika-cfgsv Debug native success 57s MaxRSS:265M
++- install zigrika-loginsv success
+|  +- compile exe zigrika-loginsv Debug native success 57s MaxRSS:332M
++- install zigrika-gamesv success
+   +- compile exe zigrika-gamesv Debug native success 57s MaxRSS:2G
+

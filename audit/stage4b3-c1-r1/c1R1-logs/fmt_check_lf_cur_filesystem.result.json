@@ -1,0 +1,21 @@
+{
+  "name": "fmt_check_lf_cur_filesystem",
+  "command": [
+    "E:/Zigrika-Work/toolchain/zig-0.16.0/zig.exe",
+    "fmt",
+    "--check",
+    "E:/Zigrika-Work/reports/c1R1-logs/fmt-check/lf_cur_FileSystem.zig"
+  ],
+  "cwd": "E:/Zigrika-Work/zigrika",
+  "started_at": "2026-12-25T22:48:24.833783+08:00",
+  "finished_at": "2026-12-25T22:48:24.873580+08:00",
+  "duration_seconds": 0.04,
+  "exit_code": 0,
+  "timed_out": false,
+  "stdout_log": "E:/Zigrika-Work/reports/c1R1-logs\\fmt_check_lf_cur_filesystem.stdout.log",
+  "stderr_log": "E:/Zigrika-Work/reports/c1R1-logs\\fmt_check_lf_cur_filesystem.stderr.log",
+  "stdout_bytes": 0,
+  "stderr_bytes": 0,
+  "stdout_tail": "",
+  "stderr_tail": ""
+}

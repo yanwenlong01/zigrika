@@ -1,0 +1,73 @@
+Stage 4B-3-C1 new specialist test raw log (unit + integration)
+Generated: 2026-12-25T22:22:11.646763+08:00
+
+==============================================================================
+RUN: c1_unit_filesystem
+command: E:/Zigrika-Work/toolchain/zig-0.16.0/zig.exe test common/src/filesystem_c1_test.zig
+started: 2026-12-25T22:15:37.434765+08:00 finished: 2026-12-25T22:15:39.484047+08:00 duration_s: 2.049
+exit_code: 0 timed_out: False
+--- stdout ---
+
+--- stderr ---
+1/33 filesystem_c1_test.test.C1-P01 custom absolute state_dir roots all file operations...OK
+2/33 filesystem_c1_test.test.C1-P02 relative state_dir keeps keys relative to that root, not cwd...OK
+3/33 filesystem_c1_test.test.C1-P03 default state root opens and uses root-relative canonical keys...OK
+4/33 filesystem_c1_test.test.C1-P04 separators: platform absolute root with backslashes and slash keys...OK
+5/33 filesystem_c1_test.test.C1-P05 empty paths have explicit rules...OK
+6/33 filesystem_c1_test.test.C1-P06 path traversal and abnormal components are rejected without disk effects...OK
+7/33 filesystem_c1_test.test.C1-P07 adjacent directory prefix is never matched by raw startsWith...OK
+8/33 filesystem_c1_test.test.C1-P08 shared path builders are the single source of truth...OK
+9/33 filesystem_c1_test.test.C1-C01 cache hit avoids repeated disk reads...OK
+10/33 filesystem_c1_test.test.C1-C02 write updates disk and cache; subsequent read sees new content...OK
+11/33 filesystem_c1_test.test.C1-C03 deleteFile clears cache only after successful delete...OK
+12/33 filesystem_c1_test.test.C1-C04 deleteTree invalidates all descendant cache entries...OK
+13/33 filesystem_c1_test.test.C1-C05 delete failures keep cache consistent with disk...OK
+14/33 filesystem_c1_test.test.C1-C06 adjacent directory cache entries are unaffected by prefix delete...OK
+15/33 filesystem_c1_test.test.C1-C07 active leases keep content alive; cache replacement never dangles...OK
+16/33 filesystem_c1_test.test.C1-C08 unlock(replace_with) uses owned path, not caller buffer...OK
+17/33 filesystem_c1_test.test.C1-C09 write failure does not install new content in cache...OK
+18/33 filesystem_c1_test.test.C1-C10 cache update failure after successful disk write invalidates old cache...OK
+19/33 filesystem_c1_test.test.C1-C11 concurrent read/write keeps consistency and lock counts...OK
+20/33 filesystem_c1_test.test.C1-C12 concurrent deleteTree and reads never leave stale cache entries...OK
+21/33 filesystem_c1_test.test.C1-L01 lock existing file acquires content and releases cleanly...OK
+22/33 filesystem_c1_test.test.C1-L02 missing file returns null without creating cache or lock...OK
+23/33 filesystem_c1_test.test.C1-L03 create file, fail create/write, then reacquire...OK
+24/33 filesystem_c1_test.test.C1-L04 open and lock failure branches release the mutex and lease...OK
+25/33 filesystem_c1_test.test.C1-L05 unlock double release and replace-write failure...OK
+26/33 filesystem_c1_test.test.C1-L06 reentrant lock is rejected; concurrent waiter proceeds after unlock...OK
+27/33 filesystem_c1_test.test.C1-L07 lock while holding FileLock: same-thread nested operations do not deadlock...OK
+28/33 filesystem_c1_test.test.C1-F01 file open failure injection and directory-as-file open failure...OK
+29/33 filesystem_c1_test.test.C1-F02 directory creation failure injection...OK
+30/33 filesystem_c1_test.test.C1-F04 delete failure injection keeps disk/cache/lock consistent...OK
+31/33 filesystem_c1_test.test.C1-F06 allocation failure injection reports OOM without corruption or leaks...OK
+32/33 filesystem_c1_test.test.C1-F07 concurrent operation cancellation releases mutex and lease state...OK
+33/33 filesystem_c1_test.test.C1-F08 cache refcounts return to baseline after mixed operations...OK
+All 33 tests passed.
+
+==============================================================================
+RUN: c1_integration_gamesv
+command: E:/Zigrika-Work/toolchain/zig-0.16.0/zig.exe test --dep common --dep proto -Mroot=gamesv/src/filesystem_c1_integration_test.zig -Mcommon=common/src/root.zig -Mproto=proto/src/root.zig
+started: 2026-12-25T22:17:24.174905+08:00 finished: 2026-12-25T22:17:30.843851+08:00 duration_s: 6.669
+exit_code: 0 timed_out: False
+--- stdout ---
+
+--- stderr ---
+1/17 filesystem_c1_integration_test.test.C1-I01 Scene.clear_entities uses FileSystem root and clears entity cache...OK
+2/17 filesystem_c1_integration_test.test.C1-I02 Scene.delete removes only the target entity and its cache...OK
+3/17 filesystem_c1_integration_test.test.C1-I03 has_scene_data reflects the FileSystem root, not cwd or argv fallback...OK
+4/17 filesystem_c1_integration_test.test.C1-I04 clear_entities, Scene.delete and has_scene_data share one hierarchy...OK
+5/17 logic.Scene.test.scene pending updates wake only for pending work...OK
+6/17 logic.SceneTime.test.current flow timestamp follows dilation...OK
+7/17 logic.SceneTime.test.dilation changes materialize elapsed flow at the previous rate...OK
+8/17 logic.SceneTime.test.lazy reads do not mutate or accumulate rounding drift...OK
+9/17 logic.SceneTime.test.fractional flow survives repeated reanchoring...OK
+10/17 logic.SceneTime.test.non-finite dilation is ignored...OK
+11/17 logic.SceneTime.test.huge finite dilation is ignored...OK
+12/17 logic.SceneTime.test.flow timestamps saturate in both directions...OK
+13/17 logic.SceneTime.test.extreme monotonic timestamps do not overflow elapsed time...OK
+14/17 logic.SceneTime.test.reanchoring after saturation remains safe...OK
+15/17 logic.schedulers.FsmWakeScheduler.test.wake delay follows dirty work and the earliest deadline...OK
+16/17 logic.schedulers.FsmWakeScheduler.test.wake delay follows rescheduling cancellation and entity removal...OK
+17/17 logic.schedulers.FsmWakeScheduler.test.wake delay clamps widened subtraction...OK
+All 17 tests passed.
+

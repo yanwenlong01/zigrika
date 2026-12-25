@@ -1,0 +1,21 @@
+{
+  "name": "fmt_check_connection",
+  "command": [
+    "E:/Zigrika-Work/toolchain/zig-0.16.0/zig.exe",
+    "fmt",
+    "--check",
+    "gamesv/src/network/Connection.zig"
+  ],
+  "cwd": "E:/Zigrika-Work/zigrika",
+  "started_at": "2026-12-25T21:46:42.107839+08:00",
+  "finished_at": "2026-12-25T21:46:42.141979+08:00",
+  "duration_seconds": 0.034,
+  "exit_code": 1,
+  "timed_out": false,
+  "stdout_log": "E:/Zigrika-Work/reports/c0-logs\\fmt_check_connection.stdout.log",
+  "stderr_log": "E:/Zigrika-Work/reports/c0-logs\\fmt_check_connection.stderr.log",
+  "stdout_bytes": 34,
+  "stderr_bytes": 0,
+  "stdout_tail": "gamesv/src/network/Connection.zig\n",
+  "stderr_tail": ""
+}

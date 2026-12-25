@@ -1,0 +1,1875 @@
+{
+  "label": "post-c1R1",
+  "timestamp": "2026-12-25T22:49:25.379203+08:00",
+  "workcopy": "E:/Zigrika-Work/zigrika",
+  "zig_binary": "E:/Zigrika-Work/toolchain/zig-0.16.0/zig.exe",
+  "zig_version": "0.16.0",
+  "git": {
+    "head": "2f94ef5af65d4e8b3b09ab372d0bf576829cda81",
+    "head_exit": 0,
+    "branch": "master",
+    "status_short": [
+      " M common/src/FileSystem.zig",
+      " M gamesv/src/logic/Scene.zig",
+      " M gamesv/src/logic/handlers/scene.zig",
+      " M gamesv/src/network/Connection.zig",
+      " M gamesv/src/network/Message.zig",
+      "?? common/src/filesystem_c1_test.zig",
+      "?? gamesv/src/filesystem_c1_integration_test.zig",
+      "?? gamesv/src/network_reliability_p0_test.zig"
+    ],
+    "status_porcelain_untracked_all": [
+      " M common/src/FileSystem.zig",
+      " M gamesv/src/logic/Scene.zig",
+      " M gamesv/src/logic/handlers/scene.zig",
+      " M gamesv/src/network/Connection.zig",
+      " M gamesv/src/network/Message.zig",
+      "?? common/src/filesystem_c1_test.zig",
+      "?? gamesv/src/filesystem_c1_integration_test.zig",
+      "?? gamesv/src/network_reliability_p0_test.zig"
+    ],
+    "diff_sha256": "6d35c0fd10f5c612c95f635c8e9db04b0604b8d3cbf2ac7a5715bf8f17dd83c0",
+    "diff_bytes": 57629,
+    "diff_stat": "common/src/FileSystem.zig           | 1015 ++++++++++++++++++++++++++++++-----\n gamesv/src/logic/Scene.zig          |   47 +-\n gamesv/src/logic/handlers/scene.zig |   30 +-\n gamesv/src/network/Connection.zig   |   83 +--\n gamesv/src/network/Message.zig      |    4 +-\n 5 files changed, 957 insertions(+), 222 deletions(-)",
+    "diff_numstat": "869\t146\tcommon/src/FileSystem.zig\n18\t29\tgamesv/src/logic/Scene.zig\n20\t10\tgamesv/src/logic/handlers/scene.zig\n48\t35\tgamesv/src/network/Connection.zig\n2\t2\tgamesv/src/network/Message.zig"
+  },
+  "p0_files": {
+    "gamesv/src/network/Message.zig": {
+      "exists": true,
+      "bytes": 5564,
+      "sha256": "e28397a0c1016d83808fdb59597e19113b43c2469a67fe853002a48a3ed4e6ba",
+      "size_stat": 5564
+    },
+    "gamesv/src/network/Connection.zig": {
+      "exists": true,
+      "bytes": 28719,
+      "sha256": "5d06eca49380048bc8b04d8ff2c29206c1d407888dfb2684722fa4b59156fea3",
+      "size_stat": 28719
+    },
+    "gamesv/src/network_reliability_p0_test.zig": {
+      "exists": true,
+      "bytes": 21588,
+      "sha256": "4154569586d7bc4f6b069dbbafbdaa29f6320e0cdd30be36a207fb7dcbb61ba5",
+      "size_stat": 21588
+    }
+  },
+  "key_files": {
+    "build.zig": {
+      "exists": true,
+      "bytes": 4404,
+      "sha256": "947af4b602239bc7e497d395d150788ee30dd771a3f7e9b776f99ffa859b4ee8"
+    },
+    "build.zig.zon": {
+      "exists": true,
+      "bytes": 154,
+      "sha256": "c612475d77213005de8f44c96c2237f83814a5496f580547d75c275208e82811"
+    },
+    "proto/src/aki_generated.zig": {
+      "exists": true,
+      "bytes": 417831,
+      "sha256": "4b6d61fc0946b7d86951354f86d8c32382a7cde832df51dd9be64f57c34ca0e1"
+    },
+    "gamesv/src/network.zig": {
+      "exists": true,
+      "bytes": 19306,
+      "sha256": "4b155cc916e95dcddfde97563b68ab0f244dbb0879601f9910c29006bcc077a8"
+    },
+    "gamesv/src/network/SessionSupervisor.zig": {
+      "exists": true,
+      "bytes": 5537,
+      "sha256": "f9ef60a807e4b77216d2160c9bb5aa02f57f4989109287b5fa3f9844049313e4"
+    },
+    "gamesv/src/network/State.zig": {
+      "exists": true,
+      "bytes": 3730,
+      "sha256": "95c7a033834aa483ef1c017d7550d46f681aca621e95b29e7482285b2876c7db"
+    },
+    "gamesv/src/network/Message.zig": {
+      "exists": true,
+      "bytes": 5564,
+      "sha256": "e28397a0c1016d83808fdb59597e19113b43c2469a67fe853002a48a3ed4e6ba"
+    },
+    "gamesv/src/network/Connection.zig": {
+      "exists": true,
+      "bytes": 28719,
+      "sha256": "5d06eca49380048bc8b04d8ff2c29206c1d407888dfb2684722fa4b59156fea3"
+    },
+    "gamesv/src/network_reliability_p0_test.zig": {
+      "exists": true,
+      "bytes": 21588,
+      "sha256": "4154569586d7bc4f6b069dbbafbdaa29f6320e0cdd30be36a207fb7dcbb61ba5"
+    },
+    "gamesv/src/logic/Scene.zig": {
+      "exists": true,
+      "bytes": 36528,
+      "sha256": "cd44f743e45a881affdba203287ddcf1118414aba76087d2bb29f01f0771a2da"
+    },
+    "gamesv/src/main.zig": {
+      "exists": true,
+      "bytes": 2581,
+      "sha256": "87a421b5f5f0f6a0fc634bf01860e12679441d07b7e4138c347de00209fde3e2"
+    },
+    ".gitignore": {
+      "exists": true,
+      "bytes": 136,
+      "sha256": "599636191242b09dd65d8384b1b432414a70da8bd8eec560fe675935634b9f66"
+    }
+  },
+  "source_manifest_excluding_assets_cache_git": {
+    "file_count": 381,
+    "files": {
+      ".gitignore": {
+        "bytes": 136,
+        "sha256": "599636191242b09dd65d8384b1b432414a70da8bd8eec560fe675935634b9f66"
+      },
+      "README.md": {
+        "bytes": 2602,
+        "sha256": "b3560d4b4caf47c4dc4a0bce7d54f23527db3973021f88398931a0878fd7d61b"
+      },
+      "build.zig": {
+        "bytes": 4404,
+        "sha256": "947af4b602239bc7e497d395d150788ee30dd771a3f7e9b776f99ffa859b4ee8"
+      },
+      "build.zig.zon": {
+        "bytes": 154,
+        "sha256": "c612475d77213005de8f44c96c2237f83814a5496f580547d75c275208e82811"
+      },
+      "build/clear-state.zig": {
+        "bytes": 239,
+        "sha256": "e79c11b0c21c82fdef6467bad466356aab21340615d20d673b9b1bbac0fe30d2"
+      },
+      "build/serve-all.zig": {
+        "bytes": 1439,
+        "sha256": "cf72ea276ac9f2f7e0518c44bc0b3cac1b59cad22eb56720fd4c958ad5e9ce4e"
+      },
+      "cfgsv/src/encryption.zig": {
+        "bytes": 1670,
+        "sha256": "410137fa1331cc2a1091c2dbff3b414cfc4f1b7b5808b1e81a547679d8bdda8a"
+      },
+      "cfgsv/src/main.zig": {
+        "bytes": 4631,
+        "sha256": "43e3f5f74141be2d0f54164b184f85cd18bbf780b41fc138428ee997eb506ffe"
+      },
+      "cfgsv/src/serve.zig": {
+        "bytes": 6352,
+        "sha256": "2e0fbd3137c0436d5d1193316dfecd8821d4ad47a2fe26402d499e51498ba1ce"
+      },
+      "common/src/FileSystem.zig": {
+        "bytes": 41097,
+        "sha256": "baa4b8f9e81e999f400de65cf1c3e4b414d78f90a10e714e6e1c72edf1b618f1"
+      },
+      "common/src/args.zig": {
+        "bytes": 1773,
+        "sha256": "878a49fd390470ddc75376bb23750d82c612f9d31988dc57aee7456a51b0d2ad"
+      },
+      "common/src/filesystem_c1_test.zig": {
+        "bytes": 73529,
+        "sha256": "062b4a1dd031814528c5cceebba85137dcee3922ecff0f0bb1af3584d620c2e1"
+      },
+      "common/src/root.zig": {
+        "bytes": 139,
+        "sha256": "ae278e0a9fe19d14f9c23f4207bd69988118cbd753589ef3c491ef10dee5c2f2"
+      },
+      "common/src/zigaction.zig": {
+        "bytes": 1819,
+        "sha256": "54f92df8ff120a148885cd28d74d513cb5d4d6c293d062f6c2ed502ec3688670"
+      },
+      "envrc": {
+        "bytes": 449,
+        "sha256": "b2b5c3db4cebab89a25ff57431e93fae92e8db7116b6f043aaa043f36d760ad3"
+      },
+      "gamesv/src/buff_timer_scheduler_test.zig": {
+        "bytes": 10106,
+        "sha256": "0bb493ab54d21773860c6b4cd5409300773cc7f65299c3d46724e3409de7b414"
+      },
+      "gamesv/src/central_transport_test.zig": {
+        "bytes": 72,
+        "sha256": "f6cac6c03e63a28927c984ec5985c13feccbee96ffe4e79289e866e3e3e797ea"
+      },
+      "gamesv/src/data/Assets.zig": {
+        "bytes": 617,
+        "sha256": "9bec5ee19f9ef3ecbf02b981d7244f7509b4a4b8446d2033496aebce5aa8486b"
+      },
+      "gamesv/src/data/DataTables.zig": {
+        "bytes": 28530,
+        "sha256": "b81a03e008a49154732afc020d7c9af1e3ff06a591b96da83b6a416b6995b7e8"
+      },
+      "gamesv/src/data/FsmGraphRegistry.zig": {
+        "bytes": 17193,
+        "sha256": "e085bba918ebf7713fbbad0e00c00cc0ab8ed3b6b3268dd55d859e3df0e40366"
+      },
+      "gamesv/src/data/tables/Activity.zig": {
+        "bytes": 38,
+        "sha256": "f1b9ea89dd7163a114022decf92a98456f63c624144cd6a1f4efbad562d2d60e"
+      },
+      "gamesv/src/data/tables/AiBase.zig": {
+        "bytes": 37,
+        "sha256": "7ed45fb8f130c67bc4da4b93eeb3ceafb4004c42fbde3aca4d4ab5143dab26fc"
+      },
+      "gamesv/src/data/tables/AiStateMachineConfig.zig": {
+        "bytes": 12734,
+        "sha256": "f78df969743381b606e1dcf2adb762ab667a673216766dfda20fc0258b4b2c71"
+      },
+      "gamesv/src/data/tables/Area.zig": {
+        "bytes": 498,
+        "sha256": "073567a7cbf3828579567bf013cbf24fa1b69f81d8dd0a4cdf05f5c1b5c464c7"
+      },
+      "gamesv/src/data/tables/BackgroundCard.zig": {
+        "bytes": 45,
+        "sha256": "030ede422c0f3e395f5da778ec02809a51942b6810dca47763d7f0d826f4fe3c"
+      },
+      "gamesv/src/data/tables/BaseProperty.zig": {
+        "bytes": 3008,
+        "sha256": "44b1a865349f09c9f19dc2ae8b54a433a30bea94ced8baa7435a9a745f5170e5"
+      },
+      "gamesv/src/data/tables/BlueprintConfig.zig": {
+        "bytes": 7257,
+        "sha256": "0e9b462455ac94d5822aaf6d3e439eb28adeade99ac69384acfdbcfc9f0f3958"
+      },
+      "gamesv/src/data/tables/Buff.zig": {
+        "bytes": 3162,
+        "sha256": "6a7485ea2baedaae75a36f4b89ee8c020691e7700fc0c9ae1460aee99190a816"
+      },
+      "gamesv/src/data/tables/CalabashDevelopReward.zig": {
+        "bytes": 191,
+        "sha256": "e0dcebb72ba84ea5ecae794778b22918b3c569def0b7c38aafc8ec107ad74b09"
+      },
+      "gamesv/src/data/tables/CalabashLevel.zig": {
+        "bytes": 292,
+        "sha256": "f0b78877020d28c41b30033f0ad2c724426a9db83f536d7eafc6eccf616956d1"
+      },
+      "gamesv/src/data/tables/CalabashSkin.zig": {
+        "bytes": 10,
+        "sha256": "324c9bef92e9d61548a15b296cf08a90655c3f3284601632a25d555a0a5a582c"
+      },
+      "gamesv/src/data/tables/CharacterInitInfo.zig": {
+        "bytes": 213,
+        "sha256": "933efb1a86c4d38db044ca93c1ae00a984effe6abe8bd5bc3cb0bf517e51dbc5"
+      },
+      "gamesv/src/data/tables/CharacterPartConfig.zig": {
+        "bytes": 286,
+        "sha256": "dd6cb310ce9c75b6dbcc75c95947ea9e773204bc471a6244fb9ed6c619263506"
+      },
+      "gamesv/src/data/tables/ComboTeaching.zig": {
+        "bytes": 62,
+        "sha256": "7eb1519154c8e172b301ad22def8efd560346327f65bc739b913d1458127e95f"
+      },
+      "gamesv/src/data/tables/CommonSkillPreload.zig": {
+        "bytes": 71,
+        "sha256": "79889efc25954a1b1077d7c530d8c366c753e18c89b8b93363c47a9e7f9c3415"
+      },
+      "gamesv/src/data/tables/Damage.zig": {
+        "bytes": 1001,
+        "sha256": "72ccfd6eaf97097741be51f7f1ca49801cef552501f1ec9a079542bf98d91cb0"
+      },
+      "gamesv/src/data/tables/DropPackage.zig": {
+        "bytes": 91,
+        "sha256": "cdaba673c02e18b72ff038c984545dd7658801e7962439bbaf35765a6812e185"
+      },
+      "gamesv/src/data/tables/EntitySkillPreload.zig": {
+        "bytes": 84,
+        "sha256": "eaa8b8f06eb9024cb59ee3cc7840c55071fea5a39c715b04291a087c0b46573e"
+      },
+      "gamesv/src/data/tables/ExploreProgressReward.zig": {
+        "bytes": 81,
+        "sha256": "62ea6074927d140586abaa85e361fbd1f6b47a26ed8be5336caffa37728b8387"
+      },
+      "gamesv/src/data/tables/ExploreReward.zig": {
+        "bytes": 234,
+        "sha256": "36b906e86efbddca5710b8ee04531c87e285ae63c8ed59599b2481189d81add4"
+      },
+      "gamesv/src/data/tables/ExploreScore.zig": {
+        "bytes": 87,
+        "sha256": "ccdbae42bcd453d971b11cdefa094e43d8c873e21acb7e477be28f8e7b847df5"
+      },
+      "gamesv/src/data/tables/ExploreTools.zig": {
+        "bytes": 241,
+        "sha256": "2d1df854a1eed1bc257edb0e872603042b69454be24a1dc086187c1a75abc238"
+      },
+      "gamesv/src/data/tables/FavorGoods.zig": {
+        "bytes": 203,
+        "sha256": "a5354473ed2b854b2746fbe277e9ed7d02bbb422959d4bc22f7130dd58ed658e"
+      },
+      "gamesv/src/data/tables/FavorStory.zig": {
+        "bytes": 185,
+        "sha256": "3cbbcef91b9b96ec1419d6f943c2769bef15b6bb3b761f860df8789f79be2f34"
+      },
+      "gamesv/src/data/tables/FavorWord.zig": {
+        "bytes": 294,
+        "sha256": "ac58608dbcfed4cc3c3bb06a76c0f4c1c245d2e0cb2ca8f746b95d61b15ddccf"
+      },
+      "gamesv/src/data/tables/Flow.zig": {
+        "bytes": 34,
+        "sha256": "941f0d19e6fd33fcb1bb2f22e3b48f9fca961ca55236aa47aaede99eab282059"
+      },
+      "gamesv/src/data/tables/FlySkinConfig.zig": {
+        "bytes": 52,
+        "sha256": "3a3cfcd536a51b50c266de6fe9e769531a6bb08920908948eeadbd7e6f684c7f"
+      },
+      "gamesv/src/data/tables/FunctionCondition.zig": {
+        "bytes": 73,
+        "sha256": "dfb621ecfef136c8ca6fa14d0b13d1f670b73a69d623dcb71633f5c4ed836d11"
+      },
+      "gamesv/src/data/tables/Gacha.zig": {
+        "bytes": 41,
+        "sha256": "4b7df0a4c657f31b5b66523d88cf1a5b247d9f215caac8324f617d7ce4c586cc"
+      },
+      "gamesv/src/data/tables/GachaPool.zig": {
+        "bytes": 37,
+        "sha256": "e16d3ed9165455a3c66d2c380dd2cf77b16c7f89a3fb9b996f0bd64432d4a326"
+      },
+      "gamesv/src/data/tables/GachaTextureInfo.zig": {
+        "bytes": 10,
+        "sha256": "324c9bef92e9d61548a15b296cf08a90655c3f3284601632a25d555a0a5a582c"
+      },
+      "gamesv/src/data/tables/GachaViewInfo.zig": {
+        "bytes": 181,
+        "sha256": "42aaa4798a94aed16390ee53867feee2ed730245d712676487985f7e21d7d87a"
+      },
+      "gamesv/src/data/tables/GameplayTagParent.zig": {
+        "bytes": 64,
+        "sha256": "5fed979640fffac25e3a4c585395d0a8e8800978c96b054a3b324d7b81814775"
+      },
+      "gamesv/src/data/tables/GameplayTagRemap.zig": {
+        "bytes": 69,
+        "sha256": "1268ff9392ff52f2811e255e25d95c78eabfa250fdd2a457a6cb595ad2c5323c"
+      },
+      "gamesv/src/data/tables/GuideGroup.zig": {
+        "bytes": 10,
+        "sha256": "324c9bef92e9d61548a15b296cf08a90655c3f3284601632a25d555a0a5a582c"
+      },
+      "gamesv/src/data/tables/HonamiStoryEffect.zig": {
+        "bytes": 55,
+        "sha256": "6989cd3637643b799a252bdce119fc0e9c496d7bc0f4c7029d9d51ca5217be3e"
+      },
+      "gamesv/src/data/tables/InfrRoadBuild.zig": {
+        "bytes": 77,
+        "sha256": "32c4ec954d9a4e6959e8417c05e829f8e31c5b6903ee8fb50c4294035610d54d"
+      },
+      "gamesv/src/data/tables/InfrV2TreeBuild.zig": {
+        "bytes": 10,
+        "sha256": "324c9bef92e9d61548a15b296cf08a90655c3f3284601632a25d555a0a5a582c"
+      },
+      "gamesv/src/data/tables/InstanceDungeon.zig": {
+        "bytes": 756,
+        "sha256": "36518c7d568b54af107bf22838dbccf3b93483dde4ffa9608032bfc221bc5be9"
+      },
+      "gamesv/src/data/tables/LevelEntityConfig.zig": {
+        "bytes": 306,
+        "sha256": "a3b7428e1390c860810d53cf166790ee0cb331d4c4be8cb60e8a3aa01ec8e441"
+      },
+      "gamesv/src/data/tables/MainRoleConfig.zig": {
+        "bytes": 24,
+        "sha256": "00dbabb03780a0934f63434ea2fc5266743eb48a0eff9ed8192d64a3c5e24887"
+      },
+      "gamesv/src/data/tables/MapBlockInfo.zig": {
+        "bytes": 15,
+        "sha256": "b3efe67c64ff23db40c5e94c5d0a41000881b6500f04860361679a9eccc72604"
+      },
+      "gamesv/src/data/tables/MapFog.zig": {
+        "bytes": 11,
+        "sha256": "94786aad6ee2f2c9d65efef8fa9d5c8abe05868bf93bce7aa4303330625431a3"
+      },
+      "gamesv/src/data/tables/ModelConfigPreload.zig": {
+        "bytes": 39,
+        "sha256": "3da39825b5c0327baf38f56bdc99f36b9fc44ff443aefcba2b6c2220d6926b67"
+      },
+      "gamesv/src/data/tables/MonsterPropertyGrowth.zig": {
+        "bytes": 255,
+        "sha256": "89ca1ea9df02d0f8576006e357e92be102826aaab16360cae187164a20883917"
+      },
+      "gamesv/src/data/tables/Motion.zig": {
+        "bytes": 212,
+        "sha256": "bb7312641ff4381fc77a4f706eaef90d733e386376887263aa1ef546f5a940a2"
+      },
+      "gamesv/src/data/tables/MotorDecalIp.zig": {
+        "bytes": 39,
+        "sha256": "ab3ac60292dad725fb8cbfce27246ecffd4a8a6cadc08336c86eac4605c1367d"
+      },
+      "gamesv/src/data/tables/MotorDecorations.zig": {
+        "bytes": 41,
+        "sha256": "f7a78323f40ecb2ba532b5ae44e5d3928dac788dcac56211eb65c4b1f8cf2684"
+      },
+      "gamesv/src/data/tables/MotorDecorationsPart.zig": {
+        "bytes": 10,
+        "sha256": "324c9bef92e9d61548a15b296cf08a90655c3f3284601632a25d555a0a5a582c"
+      },
+      "gamesv/src/data/tables/MotorFrame.zig": {
+        "bytes": 30,
+        "sha256": "b1159017497f6d1694377da839ab6012f8b2e89490d78fbd2f7706c4c5824bae"
+      },
+      "gamesv/src/data/tables/MotorGeneralPreview.zig": {
+        "bytes": 73,
+        "sha256": "2e4ac3110b63050a0c4931e165aaf3d49e87ab9fe037d94310fae610e298eb86"
+      },
+      "gamesv/src/data/tables/MotorLinkageIp.zig": {
+        "bytes": 39,
+        "sha256": "ab3ac60292dad725fb8cbfce27246ecffd4a8a6cadc08336c86eac4605c1367d"
+      },
+      "gamesv/src/data/tables/MotorLoadProject.zig": {
+        "bytes": 73,
+        "sha256": "2e4ac3110b63050a0c4931e165aaf3d49e87ab9fe037d94310fae610e298eb86"
+      },
+      "gamesv/src/data/tables/MotorLvl.zig": {
+        "bytes": 24,
+        "sha256": "4d25b33bb228bef9a0098e8c32ac42218297804218ea7b45b4bc264efb95fa62"
+      },
+      "gamesv/src/data/tables/MotorScene.zig": {
+        "bytes": 118,
+        "sha256": "ecf93b73428325e1fb09ecb28f7909c8f8ba2286139f7cc5eb147865045ddede"
+      },
+      "gamesv/src/data/tables/MotorSkin.zig": {
+        "bytes": 105,
+        "sha256": "ccc863b3083ffe441e9f04bdd8bac0542e1e48f2971d88bc073ddf89734ae8d6"
+      },
+      "gamesv/src/data/tables/MotorSticker.zig": {
+        "bytes": 56,
+        "sha256": "48bd2fef589458f51b05eb71e22c44a58a729cbaad8f86adff60324778accf26"
+      },
+      "gamesv/src/data/tables/MotorStickerPart.zig": {
+        "bytes": 10,
+        "sha256": "324c9bef92e9d61548a15b296cf08a90655c3f3284601632a25d555a0a5a582c"
+      },
+      "gamesv/src/data/tables/MotorTask.zig": {
+        "bytes": 47,
+        "sha256": "e27aa0e5e8a16a25b2699a6ec191723f85f6ad53ba83ddbcf4d103f959246dce"
+      },
+      "gamesv/src/data/tables/MotorTech.zig": {
+        "bytes": 111,
+        "sha256": "6fe67ff726495910cc4afc49ea935808c515e4f49131ed66eaab5d9331c91d42"
+      },
+      "gamesv/src/data/tables/MotorTechLv.zig": {
+        "bytes": 39,
+        "sha256": "40cc2156dc64dc22c163d9797cff9ff5ba64e3e9d7d09bc03719740b2f80ca6e"
+      },
+      "gamesv/src/data/tables/MotorTechTree.zig": {
+        "bytes": 64,
+        "sha256": "ae6c165d10186054bdb874ab0dfb8e9d48ec03924da29fc30477fa75a3e04017"
+      },
+      "gamesv/src/data/tables/MultiMap.zig": {
+        "bytes": 10,
+        "sha256": "324c9bef92e9d61548a15b296cf08a90655c3f3284601632a25d555a0a5a582c"
+      },
+      "gamesv/src/data/tables/Ornament.zig": {
+        "bytes": 179,
+        "sha256": "c546a02d0e05aa1d8fc695b22c1168c98eec64f2b8bde9863cdfcae1a683e3f5"
+      },
+      "gamesv/src/data/tables/PhantomExpItem.zig": {
+        "bytes": 25,
+        "sha256": "864301cfaedd0c9f40baf3d1c0e69f46f53c4702c68ef82cf0030e390b8c947b"
+      },
+      "gamesv/src/data/tables/PhantomFetter.zig": {
+        "bytes": 109,
+        "sha256": "16b0f407662fa72bcfc414240dd4b0ba6db89795a72bd5c5e4a008dda610724e"
+      },
+      "gamesv/src/data/tables/PhantomFetterGroup.zig": {
+        "bytes": 89,
+        "sha256": "282b0644ba7426fb11d55f7f2631467ed58c9cbf6233e6f7a4a531933a81f3bf"
+      },
+      "gamesv/src/data/tables/PhantomGrowth.zig": {
+        "bytes": 52,
+        "sha256": "1b0efc21711181e056c223e4db4d7530d411e489a200851ecb2fe11a64b932ea"
+      },
+      "gamesv/src/data/tables/PhantomItem.zig": {
+        "bytes": 345,
+        "sha256": "19b744f43ee895abbd436c2ee84fb832be732d96bad032c7f1b201c0888db658"
+      },
+      "gamesv/src/data/tables/PhantomLevel.zig": {
+        "bytes": 49,
+        "sha256": "cf59310f27048f92c8725b9cd44adf4169eda636fa4684a9297d8dd17337fb91"
+      },
+      "gamesv/src/data/tables/PhantomMainPropItem.zig": {
+        "bytes": 79,
+        "sha256": "032c60232b3fd8d744a9863630735f34585eccdc4c665cfe0522c0f24a62d0d4"
+      },
+      "gamesv/src/data/tables/PhantomMainProperty.zig": {
+        "bytes": 54,
+        "sha256": "bef3ce10fbe4f959a6e844f0b604e7618b772b1c28236dea411638d63c2c69d4"
+      },
+      "gamesv/src/data/tables/PhantomQuality.zig": {
+        "bytes": 146,
+        "sha256": "a0162bb90d866d8c1645f14a46ab6ef24faa9a7a3de438e18f2ac6ecd898de9d"
+      },
+      "gamesv/src/data/tables/PhantomRarity.zig": {
+        "bytes": 104,
+        "sha256": "ebc46ec2eac62c8c4653a9bb90fdc45a9b713f113f75a540848820a268e0ef75"
+      },
+      "gamesv/src/data/tables/PhantomSkill.zig": {
+        "bytes": 59,
+        "sha256": "db8fab36b5f826f47578fce8cd490159c2d3c1106e1d3202139f3d4187c2e61d"
+      },
+      "gamesv/src/data/tables/PhantomSubProperty.zig": {
+        "bytes": 66,
+        "sha256": "df25315dae6e08cf874f55676017ed2c7404d18237b2a7bdaf07a091a6ce96a8"
+      },
+      "gamesv/src/data/tables/PhantomSummonGroup.zig": {
+        "bytes": 41,
+        "sha256": "eae2c490dafbcb65c2f9bf2b46dc673863b0ccee869871571480069afab819af"
+      },
+      "gamesv/src/data/tables/PhantomVicePolishConfig.zig": {
+        "bytes": 91,
+        "sha256": "a49b167fb5ec6f7f06171934dc7229d7b11bfe985291f739a68cc7c0a303dab2"
+      },
+      "gamesv/src/data/tables/PhonographAlbum.zig": {
+        "bytes": 30,
+        "sha256": "dfff9d6e575102353938901201bc1f46912f89cf35db75517920bc282cae8a04"
+      },
+      "gamesv/src/data/tables/PhonographMusic.zig": {
+        "bytes": 31,
+        "sha256": "d213587705e37fa74736a2c71847ee3499bbf707167ee75d428136049ed6f6d0"
+      },
+      "gamesv/src/data/tables/PlayerHeadRe.zig": {
+        "bytes": 63,
+        "sha256": "eeb36bca4efa3b0b379bc06a324136b38c8f981fbf925a4200a12fc669f30fb0"
+      },
+      "gamesv/src/data/tables/PlayerTitle.zig": {
+        "bytes": 83,
+        "sha256": "2664277118f737c59b385d6c2c298ee433185fa42674b8b043c4e5d03aa12769"
+      },
+      "gamesv/src/data/tables/PropValue.zig": {
+        "bytes": 39,
+        "sha256": "57dbf3b7225e79aec798fc779296457405019cc588595c0e147e821ffd699c5b"
+      },
+      "gamesv/src/data/tables/ResonantChain.zig": {
+        "bytes": 225,
+        "sha256": "70fc0849a8809e1ebebead2c90d50c3d76b1af3daf2b02fa20f73f2c9eef506e"
+      },
+      "gamesv/src/data/tables/RogueResCharacterBuff.zig": {
+        "bytes": 46,
+        "sha256": "cf623cfa247c7a604ef06816cf4a4eaa00eb9ad34a6603572d2f576282a02c9e"
+      },
+      "gamesv/src/data/tables/RoleBeHitMap.zig": {
+        "bytes": 238,
+        "sha256": "1c35a3797d0c32f71653fcabfad7c1f8bd943684f2cc349dc61e491e520c0f5d"
+      },
+      "gamesv/src/data/tables/RoleBreach.zig": {
+        "bytes": 188,
+        "sha256": "88730e36b626e9b473e621e9653bb817cb31f95319f924123a91a02dc5ad1be4"
+      },
+      "gamesv/src/data/tables/RoleInfo.zig": {
+        "bytes": 726,
+        "sha256": "c5d0c83b2c77875f2283f88f42669878488fd31b3afc796cb8edf6142ee73270"
+      },
+      "gamesv/src/data/tables/RolePropertyGrowth.zig": {
+        "bytes": 94,
+        "sha256": "1ef461b8a359e6c461c11b87a6abec64d1a1f4d07b4772ef89484bc3296b5dcf"
+      },
+      "gamesv/src/data/tables/RoleSkin.zig": {
+        "bytes": 110,
+        "sha256": "3c1d5fd678a23c96df65aab353515a7abc1ba6889624c6131a1f11529784ef4f"
+      },
+      "gamesv/src/data/tables/Skill.zig": {
+        "bytes": 31,
+        "sha256": "3c165c79104a7b444b28806d8b52ada51824b8925beed13585a7467ad498e1d5"
+      },
+      "gamesv/src/data/tables/SkillBranchBuff.zig": {
+        "bytes": 50,
+        "sha256": "13a4feab6c9f0d38656368a63b059be2d212e390223e0c6d576db4c32da43518"
+      },
+      "gamesv/src/data/tables/SkillLevel.zig": {
+        "bytes": 175,
+        "sha256": "da7d4717fc1ac1ddee140b516594863bfb2e30911013b02c9f1371f81ecf2e0d"
+      },
+      "gamesv/src/data/tables/SkillTree.zig": {
+        "bytes": 275,
+        "sha256": "de935a83ec6f3a147f49feb203e2bbc13bed3c1ca86d0e0619556af3ff5c2a1a"
+      },
+      "gamesv/src/data/tables/SummonCfg.zig": {
+        "bytes": 322,
+        "sha256": "e7baa0766555dc1594d9c9400e8c272ac1973ae1b0cf3f058b32f6cf18292567"
+      },
+      "gamesv/src/data/tables/Teleporter.zig": {
+        "bytes": 53,
+        "sha256": "d8a0973d6658e8c006dce247107c9e01f8ac2529c6c445c3cf200607ce314bf8"
+      },
+      "gamesv/src/data/tables/TemplateConfig.zig": {
+        "bytes": 134,
+        "sha256": "7a2d5ca8f721fc48682a749935a91b035d88c0fe7549fe3dc14e947a7d7cda25"
+      },
+      "gamesv/src/data/tables/WeaponBaseAttributes.zig": {
+        "bytes": 126,
+        "sha256": "b73ff34c5bef6a6f2cf5c4f9c018373a9a3f523f67dc6d5b548ca8926a6cc7be"
+      },
+      "gamesv/src/data/tables/WeaponBreach.zig": {
+        "bytes": 134,
+        "sha256": "cf48e900f946d676253cc427410c92dfebb7b142e44401ae48a8ecccc3c2acbf"
+      },
+      "gamesv/src/data/tables/WeaponConf.zig": {
+        "bytes": 235,
+        "sha256": "aae4844310ddbfbd8fd0d3f5dfbacc506c336fb5fe8395ee25a1965e5c2345ed"
+      },
+      "gamesv/src/data/tables/WeaponExpItem.zig": {
+        "bytes": 26,
+        "sha256": "b2cbe87f604884136a20cbb279c04b145a59226d9312ffd51b506ccff8054d49"
+      },
+      "gamesv/src/data/tables/WeaponLevel.zig": {
+        "bytes": 49,
+        "sha256": "485374cfc3904abcb02e7e9c4b9abfa08a4f313444cf4492f17173c9b06a216c"
+      },
+      "gamesv/src/data/tables/WeaponPropertyGrowth.zig": {
+        "bytes": 75,
+        "sha256": "507a8d46ea4e269dd8440b96432e4719cde798d547fdfbabc5ce531798a8cc26"
+      },
+      "gamesv/src/data/tables/WeaponReson.zig": {
+        "bytes": 54,
+        "sha256": "a6b61844228c1fe46a513c1422aa61ce85f9617d87ea371c9ae2b90017769c48"
+      },
+      "gamesv/src/data/tables/WeaponSkin.zig": {
+        "bytes": 96,
+        "sha256": "b04acc3420bfcd81570cbfa5dc3c5b1d3bf8cc791fd4a6e9862d797c7708ed67"
+      },
+      "gamesv/src/data/tables/entity_components/Ai.zig": {
+        "bytes": 86,
+        "sha256": "4f78b0ea181d23f106cf323c4872b5ea16e98a7f410c03479054ebbf0bf18b82"
+      },
+      "gamesv/src/data/tables/entity_components/Attribute.zig": {
+        "bytes": 423,
+        "sha256": "fde0bf1cb1c7b68d6238fb43f177b8e99085d28a759c0ce641dd171bbaf05a82"
+      },
+      "gamesv/src/data/tables/entity_components/BaseInfo.zig": {
+        "bytes": 1854,
+        "sha256": "cb7ff2c501a1246c346464b7c28d6909a1a3530578a7d2d88902bcfdacf1ed51"
+      },
+      "gamesv/src/data/tables/entity_components/Components.zig": {
+        "bytes": 1479,
+        "sha256": "1006fd42d100fda8bf7d16b52c422a6c0098d487ac1d536be20e7ab5df1b2736"
+      },
+      "gamesv/src/data/tables/entity_components/EntityState.zig": {
+        "bytes": 154,
+        "sha256": "1aedd203f763ce3f522837952fad98faf9ff97ee87acee07271f306b84028062"
+      },
+      "gamesv/src/data/tables/entity_components/Model.zig": {
+        "bytes": 126,
+        "sha256": "ece2bbf425ccf973bc131105cc80b3f0e43fc8aba974ba5aec431fe2931df6e3"
+      },
+      "gamesv/src/data/tables/entity_components/Monster.zig": {
+        "bytes": 41,
+        "sha256": "067be0dbd2959fac278377909df191f554c0b0f05a23a2adc3f7c6e4764a1440"
+      },
+      "gamesv/src/data/tables/int_map.zig": {
+        "bytes": 3381,
+        "sha256": "813fd14aa833e4a217e5491bbc72a3bdef79771a4c9869a57fa47b20e97dd29e"
+      },
+      "gamesv/src/data/zon/concerto_exceptions.zon": {
+        "bytes": 128,
+        "sha256": "8c8d70f46d6f500527f7027a63287dbf7acd9e7beac7192bd41d177bf59d5e9a"
+      },
+      "gamesv/src/data/zon/config.zon": {
+        "bytes": 1386,
+        "sha256": "3f1ba292f0a4f63a2490234dc43a3d8df5c9319a55c747ce6dcc5f018c9f3953"
+      },
+      "gamesv/src/filesystem_c1_integration_test.zig": {
+        "bytes": 9845,
+        "sha256": "6c014291e59d4eba82622b7ade7a807d3ec2fc83b40d00735a9174a81c42a6f4"
+      },
+      "gamesv/src/fs/Account.zig": {
+        "bytes": 2185,
+        "sha256": "8ac89ae1ed6e6924613c5e0d58ddf7ce8523267f298ad42c161de612198dd856"
+      },
+      "gamesv/src/fs/BasicInfo.zig": {
+        "bytes": 2386,
+        "sha256": "18478ff62af2871206128878ae5297eff5d38cc3c238085bd9e91e5e6e72c6a8"
+      },
+      "gamesv/src/fs/CameraSettings.zig": {
+        "bytes": 1769,
+        "sha256": "3992fb3b1a0b30cc377710da07c1dd579485f7ffcd980b199ad64da12a44129d"
+      },
+      "gamesv/src/fs/CosmeticInfo.zig": {
+        "bytes": 3950,
+        "sha256": "91246d6cbc4d6eb925dd7a88f744209bfd252296abdedaad7c9d4a2177520236"
+      },
+      "gamesv/src/fs/EchoInfo.zig": {
+        "bytes": 14748,
+        "sha256": "09109aacb5eaf7cde3ae7d642fb8109df18b3019140aa50051a34c970fe0c611"
+      },
+      "gamesv/src/fs/ExploreToolsInfo.zig": {
+        "bytes": 596,
+        "sha256": "43ae84f570fde73a862bf156859e5966e3e8898c7054c1bb706bb0b388ed8210"
+      },
+      "gamesv/src/fs/FormationInfo.zig": {
+        "bytes": 595,
+        "sha256": "2ed58df387b38bffc593899bc8842f1ea12e0e856e332a3d2c34d6d254dc8173"
+      },
+      "gamesv/src/fs/GachaInfo.zig": {
+        "bytes": 2154,
+        "sha256": "78bf1005b5bb99097710dac3cb5868eecdc36acd41d8ba6edf8cd432da26de29"
+      },
+      "gamesv/src/fs/GuideInfo.zig": {
+        "bytes": 962,
+        "sha256": "07861d2955d5de63ce75929a1556ccf82386f280031e79d394da75ca676496dc"
+      },
+      "gamesv/src/fs/InventoryInfo.zig": {
+        "bytes": 2682,
+        "sha256": "bcd316076acb26ef39fdb5accfa1d0222ea5695acae25ed5d5d2e9c4361d0c17"
+      },
+      "gamesv/src/fs/LastSceneInfo.zig": {
+        "bytes": 308,
+        "sha256": "e8bd7f8bc00cd2698f41c3fca44f6ce2be33c78b21e0b77d1c987705fcb2929b"
+      },
+      "gamesv/src/fs/MapInfo.zig": {
+        "bytes": 5284,
+        "sha256": "eb8c50fe1cf7e4a3b6f189d65103432ffc8b3bf24c763cd2541348275d4cb37d"
+      },
+      "gamesv/src/fs/MotorInfo.zig": {
+        "bytes": 5784,
+        "sha256": "219555aeb90c400a153a2bc3094637d790e0091b5bb8e6102ae15fc962a34f70"
+      },
+      "gamesv/src/fs/MusicInfo.zig": {
+        "bytes": 510,
+        "sha256": "b02a4b3a0e60438fed8c8efa6e07628fd1da06dde40bdfd2408fb472813d1924"
+      },
+      "gamesv/src/fs/RoleInfo.zig": {
+        "bytes": 9663,
+        "sha256": "7136f396f5b4d65cb9243772b250b5e82580c7701d28a7202ad9f4dadcb4c017"
+      },
+      "gamesv/src/fs/SceneInstance.zig": {
+        "bytes": 578,
+        "sha256": "dd6b1d409871bfe82e414c779208c0cafed735f437d993fed7deb1abea342a53"
+      },
+      "gamesv/src/fs/WeaponItem.zig": {
+        "bytes": 1613,
+        "sha256": "ceca1ac8c928cf3b23555e7b67b86732ec3600744103179ce1c45b80ca31a259"
+      },
+      "gamesv/src/fs/file_util.zig": {
+        "bytes": 1826,
+        "sha256": "5d4709b7020f06d62c52997884175d1020f18b385670c1cb7f1aaea34e7dd2f9"
+      },
+      "gamesv/src/fs/incr.zig": {
+        "bytes": 1046,
+        "sha256": "cd38eef539cd227f5ea6d408b30c199e4e8b8bddb60d898bfbab71d97623f7bf"
+      },
+      "gamesv/src/fs/special_item_incr.zig": {
+        "bytes": 2538,
+        "sha256": "342068210149488f02a36f78062b073ca27fb482abbf6d46cb2ee42c065d9761"
+      },
+      "gamesv/src/kcp_transport_test.zig": {
+        "bytes": 95,
+        "sha256": "ad992406632a17b7632de2e5a20d12e7efac0651ca9757d4216a4a8d02176578"
+      },
+      "gamesv/src/logic/EventQueue.zig": {
+        "bytes": 1848,
+        "sha256": "ce32b43c132385dbe37a76a4234c7166010fb445998c28ec66120452e3e37e62"
+      },
+      "gamesv/src/logic/FsmLifecycle.zig": {
+        "bytes": 3950,
+        "sha256": "ede908703ca27632751ad4591d2e51bc9e2357f04b8e168674e8f06c3f88f4c8"
+      },
+      "gamesv/src/logic/PlayerID.zig": {
+        "bytes": 8,
+        "sha256": "887502365b9c1916c7693516494ce30cc5cd04b6ff7ba0c3366e22c04d2d919c"
+      },
+      "gamesv/src/logic/Scene.zig": {
+        "bytes": 36528,
+        "sha256": "cd44f743e45a881affdba203287ddcf1118414aba76087d2bb29f01f0771a2da"
+      },
+      "gamesv/src/logic/SceneTime.zig": {
+        "bytes": 6218,
+        "sha256": "6ca485c21e138cc9aa700a21ace7523f6b46913dc87ed219dbbb2570f1c317c5"
+      },
+      "gamesv/src/logic/commands.zig": {
+        "bytes": 5689,
+        "sha256": "5703d59e641c45e84d84f27b1f61cafc71aeb2e7fafa5fe7e0160f5f018c328f"
+      },
+      "gamesv/src/logic/commands/attribute.zig": {
+        "bytes": 6982,
+        "sha256": "c8aa9aa8f8c44cf228eb5410f2b8403186de3f6303f4a8004eb878f8af071ff9"
+      },
+      "gamesv/src/logic/commands/battle.zig": {
+        "bytes": 1031,
+        "sha256": "42e9f84d15c36c0d6081ca2e92fbeea596f36a21c944785d415ab64333ab2908"
+      },
+      "gamesv/src/logic/commands/echo.zig": {
+        "bytes": 13151,
+        "sha256": "81194315e8a0ab9872bb020a09a3aa14f3b9aed9b06c95367218c0b0c862b5b8"
+      },
+      "gamesv/src/logic/commands/entity.zig": {
+        "bytes": 21698,
+        "sha256": "fd0a81218a14b8f784c3f718621d9c0f0ec3e48da8b3ccdcddfaeca8aa2982cc"
+      },
+      "gamesv/src/logic/commands/flow.zig": {
+        "bytes": 2073,
+        "sha256": "ff9d5d0bf169e668203f8e17dcda1883894e51a9e7ee76f3a0720cf4207b49b4"
+      },
+      "gamesv/src/logic/commands/help.zig": {
+        "bytes": 1788,
+        "sha256": "6b5a0893deaa7a9755d1ec604c7c4e0fe313980c396c36472d1c37b8608f8120"
+      },
+      "gamesv/src/logic/commands/js_patches.zig": {
+        "bytes": 4539,
+        "sha256": "51e6ea8a85d6368ff88f85ec901d6de0f8a17711983a6d1f6157ae90c915504a"
+      },
+      "gamesv/src/logic/commands/map.zig": {
+        "bytes": 1425,
+        "sha256": "72ee69b09552dbcb1446bd2f0510b9bb5fddf067a58ee315738fec0fbaf0b5e9"
+      },
+      "gamesv/src/logic/commands/photo.zig": {
+        "bytes": 5238,
+        "sha256": "54105ba65b1cb686362f2fac51a789966a7242f635ee1b630e0dc7ce2fc3bd70"
+      },
+      "gamesv/src/logic/commands/progression.zig": {
+        "bytes": 18344,
+        "sha256": "01a76ac55f122cccc8f052678bfd808a44251cdcd893760aa58fe318cedadd8a"
+      },
+      "gamesv/src/logic/component/comp_util.zig": {
+        "bytes": 2759,
+        "sha256": "fbec2955fbd2e2c42ed5a681e2fcffd9224bf2cb52e3c0479e12fbd543de8bd4"
+      },
+      "gamesv/src/logic/component/entity/ActorVisibleMarker.zig": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "gamesv/src/logic/component/entity/AttributeComponent.zig": {
+        "bytes": 2160,
+        "sha256": "f785125df5468d1e3a7255930cc8ffe2697cbd89a38d0e11efdfe04aaaf59d2d"
+      },
+      "gamesv/src/logic/component/entity/BaseSkinComponent.zig": {
+        "bytes": 183,
+        "sha256": "a6b237fbe1338bd9ee65316d5fc75076ab3835b8c76cb4c400e834de481cd611"
+      },
+      "gamesv/src/logic/component/entity/CalabashSkinComponent.zig": {
+        "bytes": 241,
+        "sha256": "6e1d226a9fe8c1d2916d2471ff0be3c3b59f645a3a573b7901ead51772e8dc3d"
+      },
+      "gamesv/src/logic/component/entity/CharacterAttachComponent.zig": {
+        "bytes": 588,
+        "sha256": "65d45776b27cc62f67a8cfe834589e0b737196ad4598113e2519f7dbcbc67dd0"
+      },
+      "gamesv/src/logic/component/entity/ConcomitantComponent.zig": {
+        "bytes": 809,
+        "sha256": "23aad3eb0efd08f391e2a2d3dab130bf7b145abbe1bb44d0d1063304b7209c04"
+      },
+      "gamesv/src/logic/component/entity/ConfigComponent.zig": {
+        "bytes": 615,
+        "sha256": "bb4d8ddc29d363e6da0fa8539d2e25a8a939c1fc972a791b6a72a48f66bbd6d3"
+      },
+      "gamesv/src/logic/component/entity/DirectControlMarker.zig": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "gamesv/src/logic/component/entity/EntityComponentStorage.zig": {
+        "bytes": 14849,
+        "sha256": "b56d280accb4019af8071ff8e76c565df12587e8f167e9dab9decf74550d0f70"
+      },
+      "gamesv/src/logic/component/entity/EquipComponent.zig": {
+        "bytes": 334,
+        "sha256": "7145bcdff0277457027dfe3cb64a3c898dd9af14aaf61b61c52ffa9ee72ab2b5"
+      },
+      "gamesv/src/logic/component/entity/FightBuffComponent.zig": {
+        "bytes": 6017,
+        "sha256": "501f0563b71bd38208c97fcb425a05a802f6f5e4e851eda6142f478e72a076f6"
+      },
+      "gamesv/src/logic/component/entity/FollowEntityComponent.zig": {
+        "bytes": 197,
+        "sha256": "ab4f1db31840f96457db8b9925c1043b895cd0a20e0c76eb5dcdf5a0f046896a"
+      },
+      "gamesv/src/logic/component/entity/FollowShooterComponent.zig": {
+        "bytes": 311,
+        "sha256": "adae5e344986fa3a316e746183ee1e3452d99780d0daafaa524528b1d1d3302e"
+      },
+      "gamesv/src/logic/component/entity/FollowerComponent.zig": {
+        "bytes": 707,
+        "sha256": "d94ed90d2c7e43ebf9b5ff5d7ccab1f1672f2a4a60bb928b003bf201a19852d0"
+      },
+      "gamesv/src/logic/component/entity/FsmComponent.zig": {
+        "bytes": 18001,
+        "sha256": "a2c85aa527790b06bebc12f3c8285a81492594637838b36b205d920e289b0585"
+      },
+      "gamesv/src/logic/component/entity/LogicStateComponent.zig": {
+        "bytes": 488,
+        "sha256": "401e2ed332d13127a6cd2c046be62402350168826a38d155fc342365213c8acc"
+      },
+      "gamesv/src/logic/component/entity/MonsterAiComponent.zig": {
+        "bytes": 481,
+        "sha256": "0774329b8c7e3551268af1ee66a1db33ab27bd00bc8c436bbeeb280e12692602"
+      },
+      "gamesv/src/logic/component/entity/MotorDaCtxComponent.zig": {
+        "bytes": 185,
+        "sha256": "e231ba0b080bf4053b08e4eeddf9e023f98f64fb844e324974f572c8b36d12fc"
+      },
+      "gamesv/src/logic/component/entity/MotorOutlookComponent.zig": {
+        "bytes": 499,
+        "sha256": "264c76821a3b98895ff5f2f727f002e9ee93bbde9283c093a15918e84fdabb72"
+      },
+      "gamesv/src/logic/component/entity/NpcDriveVehicleComponent.zig": {
+        "bytes": 284,
+        "sha256": "3c0febcdfa8b1a3f034de36ff9604cb4424c495661b115bedf3049a75674b037"
+      },
+      "gamesv/src/logic/component/entity/OrnamentComponent.zig": {
+        "bytes": 297,
+        "sha256": "5db80e4c6533354e51bb709d0cfe2535065960a962186fbdd04d842dd42e6207"
+      },
+      "gamesv/src/logic/component/entity/PartComponent.zig": {
+        "bytes": 4628,
+        "sha256": "5af78334597e8a3a88c40acf1e1dd0bbf64f4fd3108a057d76657154ef8b6c01"
+      },
+      "gamesv/src/logic/component/entity/PassiveGaSkillComponent.zig": {
+        "bytes": 554,
+        "sha256": "f9c35ed5003a9699dfea4f202ea63d5c34039da4823ef75583166214edf2a968"
+      },
+      "gamesv/src/logic/component/entity/PlayerBattleBinder.zig": {
+        "bytes": 937,
+        "sha256": "5bcc9455ac3a82505e80b8938954833097817a9d8bf934e3111472786c2fff73"
+      },
+      "gamesv/src/logic/component/entity/PlayerIDComponent.zig": {
+        "bytes": 10,
+        "sha256": "680ee00189120cab66e66d81a93ec38b7bd7167713594a4389d55369d0640551"
+      },
+      "gamesv/src/logic/component/entity/PositionComponent.zig": {
+        "bytes": 390,
+        "sha256": "64d0edd25a752e22590149854c8a44eea7bf1aceea6677b3614ba9923973134d"
+      },
+      "gamesv/src/logic/component/entity/StateTagComponent.zig": {
+        "bytes": 243,
+        "sha256": "ed467b11ce657fa91729323f4f678bb7d45e282adb77d36b9a7bf925f8914405"
+      },
+      "gamesv/src/logic/component/entity/SummonerComponent.zig": {
+        "bytes": 534,
+        "sha256": "a673e8af74a5785a436009cac5277bb202d35989417d4d0148f758ba75c05ee5"
+      },
+      "gamesv/src/logic/component/entity/TagComponent.zig": {
+        "bytes": 3219,
+        "sha256": "f027bf28594f33f7bdd21e3ba47455381e0f036026c4ff8ef8086ab4cbe90fe7"
+      },
+      "gamesv/src/logic/component/entity/VehicleComponent.zig": {
+        "bytes": 201,
+        "sha256": "eed6ab9eb8b2c220be42dddcd2384563a06e84038b43fc270e68abd1b25ed442"
+      },
+      "gamesv/src/logic/component/entity/VisibleMarker.zig": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "gamesv/src/logic/component/entity/VisionSkillComponent.zig": {
+        "bytes": 452,
+        "sha256": "69601c30cafa704813d9d2dfb3db625ddcd67a01f40b7f307eda09c1c38e9302"
+      },
+      "gamesv/src/logic/component/entity/WeaponSkinComponent.zig": {
+        "bytes": 237,
+        "sha256": "2a0178791079ec9ef6c174610800e0076f2429b91ab434352953599e97dfdba7"
+      },
+      "gamesv/src/logic/component/player/PlayerBasicComponent.zig": {
+        "bytes": 876,
+        "sha256": "ba92b984585248c7d071d08d773b0a61b271a9876adb123f62973f26ab715898"
+      },
+      "gamesv/src/logic/component/player/PlayerComponentStorage.zig": {
+        "bytes": 3912,
+        "sha256": "96941d687f877d68f94055f4150b142d57d5ffd03b2a71a3e701bb9213fe122e"
+      },
+      "gamesv/src/logic/component/player/PlayerCosmeticComponent.zig": {
+        "bytes": 1727,
+        "sha256": "01faeff2ff6c82144e861a43b5641f7993b8bd2cf2043b8964f3c6ea3e2d3699"
+      },
+      "gamesv/src/logic/component/player/PlayerEchoComponent.zig": {
+        "bytes": 16398,
+        "sha256": "27bf33da8ff38c584c8d661de6012a59deb0bc6ea7af8644bdab1bc45a526292"
+      },
+      "gamesv/src/logic/component/player/PlayerGachaComponent.zig": {
+        "bytes": 936,
+        "sha256": "78f5af03eb356c8c5280b00c4010c048ed3246e31af37a91eba3478824f2d507"
+      },
+      "gamesv/src/logic/component/player/PlayerGuideComponent.zig": {
+        "bytes": 936,
+        "sha256": "8da3bbdf7a8628dbd832c91d8d64549dbc95ccf5943ff29300fe181e0b5bf0a2"
+      },
+      "gamesv/src/logic/component/player/PlayerInventoryComponent.zig": {
+        "bytes": 1458,
+        "sha256": "a1cc4213086881cfc9c27c0abf84900a1cc614da3ca0353dc861dd8820d2ee89"
+      },
+      "gamesv/src/logic/component/player/PlayerMapComponent.zig": {
+        "bytes": 1225,
+        "sha256": "4755843dbfec56a89d98294f1484ee42462304fa7ff0c6b509bb1881f6e10457"
+      },
+      "gamesv/src/logic/component/player/PlayerMotorComponent.zig": {
+        "bytes": 1890,
+        "sha256": "8dc9dd110659c2d1a437de3dadaaf27cadcc069a877ca305fcb254e029442a9a"
+      },
+      "gamesv/src/logic/component/player/PlayerMusicComponent.zig": {
+        "bytes": 1245,
+        "sha256": "a4136987dac2c20738d70c4748462ea066d3facb963705739e771d7a7fa7868b"
+      },
+      "gamesv/src/logic/component/player/PlayerRoleComponent.zig": {
+        "bytes": 1979,
+        "sha256": "e84efc0ca3636185b6758aaffbcda2b3d8fc61c82af7d5e684ddff88230a5c4b"
+      },
+      "gamesv/src/logic/component/player/PlayerSceneComponent.zig": {
+        "bytes": 925,
+        "sha256": "f1ec2fc1bedbcd388400b84cd46d84e636faa394ffbfe5fa4e117d2b3cb87c71"
+      },
+      "gamesv/src/logic/component/player/PlayerSettingsComponent.zig": {
+        "bytes": 1263,
+        "sha256": "a9eaea31f484d7baf1d5a1931bcb307f332f005409565a447a466a48911d5871"
+      },
+      "gamesv/src/logic/component/player/PlayerWeaponComponent.zig": {
+        "bytes": 1741,
+        "sha256": "ea906f642d7ce5547a9ad4e95bd6540a04e3c6c461398b3af604a0145b0f6727"
+      },
+      "gamesv/src/logic/events.zig": {
+        "bytes": 2708,
+        "sha256": "1b70ea67de99e31f38eec1d39808ef3dfdd370577f8705c687927997e07c12b8"
+      },
+      "gamesv/src/logic/fsm/Blackboard.zig": {
+        "bytes": 7315,
+        "sha256": "51080bd4e0a7d79133f61369a71d75bc3affcb3b744281de3bf79f638107730a"
+      },
+      "gamesv/src/logic/fsm/ConditionEvaluator.zig": {
+        "bytes": 21738,
+        "sha256": "e559c755f9cda5d98b2ac0a4d774cc89fc25ff8b6411f1ba4467a64463a76cf3"
+      },
+      "gamesv/src/logic/fsm/ConfigLoader.zig": {
+        "bytes": 1411,
+        "sha256": "0c1eeef46d8ccde7e32671297376755d6e374baa52e1bbd15d049a17e874a8a0"
+      },
+      "gamesv/src/logic/fsm/StateHierarchy.zig": {
+        "bytes": 7588,
+        "sha256": "6502d7f525ed2aa5e3e07f3b64421b856a8ba58d0b72e3b6547ec02506cdc602"
+      },
+      "gamesv/src/logic/fsm/TransitionEngine.zig": {
+        "bytes": 38691,
+        "sha256": "5cf58295e7d0cc2a29310c8c7bc6e3d4092925228a96f3c8eeff0eadbe0edebf"
+      },
+      "gamesv/src/logic/fsm/Types.zig": {
+        "bytes": 5169,
+        "sha256": "c2c6235b69bf6b333a4949c49b2f8246c6ddbd540855cd92d231a456883f3c13"
+      },
+      "gamesv/src/logic/handlers.zig": {
+        "bytes": 2858,
+        "sha256": "367e0e367e31baa072a7549b021207eee7f0472dcdce2bfc692151ffca17ab30"
+      },
+      "gamesv/src/logic/handlers/buff.zig": {
+        "bytes": 20448,
+        "sha256": "2ffd9a3594252cd0fc691a267e220714c0243c7d6151040a29c6a4e99551ff23"
+      },
+      "gamesv/src/logic/handlers/chat.zig": {
+        "bytes": 725,
+        "sha256": "d697db555291239758b4ad9175f41cbea28e0ff0e032332bcf444a5851d35e7d"
+      },
+      "gamesv/src/logic/handlers/debugger.zig": {
+        "bytes": 613,
+        "sha256": "b2c8a77b2fb6af39c36efae9d66519399278afe4889f90a280e13e1f264693f0"
+      },
+      "gamesv/src/logic/handlers/fsm.zig": {
+        "bytes": 17692,
+        "sha256": "2db8ed980dabd5518defae2ae00792346c886eb53126eb8e98f9fdc3a12e98c4"
+      },
+      "gamesv/src/logic/handlers/misc.zig": {
+        "bytes": 5351,
+        "sha256": "92ae659d816296b09e7a2da91b6884bd8120d9c36030f3609134311d56226812"
+      },
+      "gamesv/src/logic/handlers/phase.zig": {
+        "bytes": 824,
+        "sha256": "9e2cd6f9521704ca82e5c7e2cc83e89d9c28afe00e70dab15f423da86f404f10"
+      },
+      "gamesv/src/logic/handlers/player.zig": {
+        "bytes": 2588,
+        "sha256": "ea24a21dbbeeadded7c57a8354459563f5b79b58f68cea8f926f1a522777293a"
+      },
+      "gamesv/src/logic/handlers/role.zig": {
+        "bytes": 10155,
+        "sha256": "b1c5e1e356e31e0978ad8b57aa2e23b9092d03a6fc056f7dc51acdfcccffe25d"
+      },
+      "gamesv/src/logic/handlers/save.zig": {
+        "bytes": 2225,
+        "sha256": "c01ba66ae40413f19e779e7a18de91bf6caaa0e05bd5310fafa7260460d53334"
+      },
+      "gamesv/src/logic/handlers/scene.zig": {
+        "bytes": 28543,
+        "sha256": "4da8b1d661f72a2924620cb4cbd64d278a978c0f6a133f196821ffed4b0d2345"
+      },
+      "gamesv/src/logic/handlers/tags.zig": {
+        "bytes": 2150,
+        "sha256": "c73c50e3eac6d10a3530594fd8327a59cde5704d6c0f70ce011db0e7a9ce9bd2"
+      },
+      "gamesv/src/logic/handlers/weapon.zig": {
+        "bytes": 2073,
+        "sha256": "b4ffccc9661b338046850ee5d327650efdc04b4e80e82a0b60022a29ba675969"
+      },
+      "gamesv/src/logic/helpers/attributes.zig": {
+        "bytes": 12113,
+        "sha256": "61ca431a2da0d3df618a7ebff87040e313ebef4f9fda811b7910e4ce84503ea0"
+      },
+      "gamesv/src/logic/helpers/autopilot.zig": {
+        "bytes": 1208,
+        "sha256": "4a68c4b5c72404002ba63ea0e0f2f701c8ce44629ee71407ce327f6b3a0a2103"
+      },
+      "gamesv/src/logic/helpers/buff.zig": {
+        "bytes": 9639,
+        "sha256": "015b64e1bd9927233cd0dd017256950ecd1afb77f4b982b50b9f01a93288aef2"
+      },
+      "gamesv/src/logic/helpers/cosmetics.zig": {
+        "bytes": 5538,
+        "sha256": "28750209a081083609291916fc453660f6f5d3e11d25a4ab2e1a3b2c29fdcc4e"
+      },
+      "gamesv/src/logic/helpers/damage.zig": {
+        "bytes": 3077,
+        "sha256": "57716cdb02fccb6c1d2069e3b5572f992d2f5188ca7ce90e28f392ad051d36f7"
+      },
+      "gamesv/src/logic/helpers/entity_attributes.zig": {
+        "bytes": 6316,
+        "sha256": "bba5916acda7d006ec38018c7325d7f904b4a29c17ea41cc78a97923b6a37166"
+      },
+      "gamesv/src/logic/helpers/entity_proto.zig": {
+        "bytes": 752,
+        "sha256": "31b4570c89636141fd2c41e3fd184594f4857423e785275cc69354e303efad36"
+      },
+      "gamesv/src/logic/helpers/gameplay_tags.zig": {
+        "bytes": 1623,
+        "sha256": "af1c68c2718cae9caa3060f13bb779bfe0df4864ed7f295c95099c2f3fac8e05"
+      },
+      "gamesv/src/logic/helpers/inventory.zig": {
+        "bytes": 4263,
+        "sha256": "70fced10bf62215c114c9c357c8d92df62e6241a53a1d7300b237661a3bde7d8"
+      },
+      "gamesv/src/logic/helpers/phantom_projector.zig": {
+        "bytes": 5892,
+        "sha256": "2aabb455d8462630f706192263dd1b6d86a48ed25cf79d5bd08845a2fb037799"
+      },
+      "gamesv/src/logic/helpers/role.zig": {
+        "bytes": 25175,
+        "sha256": "c7d7653c80f9ab94e82150cf9777b2e75d87cd7d556f028a76300a1aea7e455d"
+      },
+      "gamesv/src/logic/helpers/role_equipment.zig": {
+        "bytes": 17969,
+        "sha256": "d9656e3569ffe84ab1237613f46a1c8d399163491ecf34fa29e61886df08ee5b"
+      },
+      "gamesv/src/logic/helpers/role_stats.zig": {
+        "bytes": 4566,
+        "sha256": "dc9ea4028434a9c814709bbeb852fd8616cb677bb8ecb359b00ed6ce83f173b6"
+      },
+      "gamesv/src/logic/schedulers/BuffTimerScheduler.zig": {
+        "bytes": 52895,
+        "sha256": "04c816ff9ebcebba4b4b98e176b95c3c3c3b71bfbdc756db6689d36c31a311f9"
+      },
+      "gamesv/src/logic/schedulers/DirtySaveQueue.zig": {
+        "bytes": 11116,
+        "sha256": "4aed6efb2476dcbc393847465452bca2c831ffbc4e8dfde7f233edbe85d107e2"
+      },
+      "gamesv/src/logic/schedulers/FsmWakeScheduler.zig": {
+        "bytes": 9315,
+        "sha256": "5b3aedad79d980355a14412479b1c6bc6d226e9f2f98b837a924ccb8b9477a65"
+      },
+      "gamesv/src/logic/templates/PlayerEntityTemplates.zig": {
+        "bytes": 19677,
+        "sha256": "1f622f538a20d8f5ac5e44ec788820b0093d5dc2128bdbb9ed154dcb3874781f"
+      },
+      "gamesv/src/logic/templates/RoleEntityTemplates.zig": {
+        "bytes": 24904,
+        "sha256": "f3dfd6cd68fb7b11cdb83b8002dc9b5bb4b37d20576de020e08c980e57a8a178"
+      },
+      "gamesv/src/main.zig": {
+        "bytes": 2581,
+        "sha256": "87a421b5f5f0f6a0fc634bf01860e12679441d07b7e4138c347de00209fde3e2"
+      },
+      "gamesv/src/mem.zig": {
+        "bytes": 277,
+        "sha256": "2d9ea67a4e77774e808e081d82e588cd1e8e4efc2ff670a9366eff3cbb4177e5"
+      },
+      "gamesv/src/network.zig": {
+        "bytes": 19306,
+        "sha256": "4b155cc916e95dcddfde97563b68ab0f244dbb0879601f9910c29006bcc077a8"
+      },
+      "gamesv/src/network/Connection.zig": {
+        "bytes": 28719,
+        "sha256": "5d06eca49380048bc8b04d8ff2c29206c1d407888dfb2684722fa4b59156fea3"
+      },
+      "gamesv/src/network/KcpTransport.zig": {
+        "bytes": 35373,
+        "sha256": "2f4e91a5fb5f1090f1694d43fb71e1f5727365463aa8fda48d2e1df9efa93b42"
+      },
+      "gamesv/src/network/Message.zig": {
+        "bytes": 5564,
+        "sha256": "e28397a0c1016d83808fdb59597e19113b43c2469a67fe853002a48a3ed4e6ba"
+      },
+      "gamesv/src/network/SessionSupervisor.zig": {
+        "bytes": 5537,
+        "sha256": "f9ef60a807e4b77216d2160c9bb5aa02f57f4989109287b5fa3f9844049313e4"
+      },
+      "gamesv/src/network/State.zig": {
+        "bytes": 3730,
+        "sha256": "95c7a033834aa483ef1c017d7550d46f681aca621e95b29e7482285b2876c7db"
+      },
+      "gamesv/src/network/encryption.zig": {
+        "bytes": 11867,
+        "sha256": "336a229acc92199ebb9d570e06c66a523db37aa41977f25addafdbb28fc939dd"
+      },
+      "gamesv/src/network/handlers.zig": {
+        "bytes": 8432,
+        "sha256": "32d49f3b182dbe815eb0422449d2431ee396a84b36e9346808d442692dfdf7c3"
+      },
+      "gamesv/src/network/handlers/access_path.zig": {
+        "bytes": 260,
+        "sha256": "4125204a747109593974a19a951d313a82a714201d9e0fb4ec8a07416fc0d957"
+      },
+      "gamesv/src/network/handlers/activity.zig": {
+        "bytes": 5334,
+        "sha256": "cea01558603ac1d0e51664620bd4f39499e76713603756fcbfee477d584e6a63"
+      },
+      "gamesv/src/network/handlers/adventure.zig": {
+        "bytes": 1075,
+        "sha256": "1187acaa6b464df888c48f9505f0bbe72f38f731010c3115e3c9f71749dd8f4a"
+      },
+      "gamesv/src/network/handlers/attach.zig": {
+        "bytes": 5284,
+        "sha256": "58bb613f1b9955b1bb54364c916574b56cc9cfcb2272dd3c708fcbf9f336a8dc"
+      },
+      "gamesv/src/network/handlers/auth.zig": {
+        "bytes": 7749,
+        "sha256": "7eaadc24a513842d39bb525674fa0452a22cd3bc76c807576848178bbd5446be"
+      },
+      "gamesv/src/network/handlers/buff.zig": {
+        "bytes": 5982,
+        "sha256": "25948a9a777043fefa2d44ad1ada656dde65180c23cd0f348a17813fcb0d2a80"
+      },
+      "gamesv/src/network/handlers/camera.zig": {
+        "bytes": 2274,
+        "sha256": "7e347e1898d38e8cef1377e4bac9b491c5aa4a9849e82923687bcd23c29544a7"
+      },
+      "gamesv/src/network/handlers/chat.zig": {
+        "bytes": 2359,
+        "sha256": "e6ecf665c65bd9f8e02fd70bdbc829148d12951229915929eb38ddaa2a382ba3"
+      },
+      "gamesv/src/network/handlers/combat.zig": {
+        "bytes": 5860,
+        "sha256": "b5c8d88e7cfbc8b0c148742d3a005a13375d4aefb87e4e72d2c95a4c3fa466f4"
+      },
+      "gamesv/src/network/handlers/damage.zig": {
+        "bytes": 1796,
+        "sha256": "6be288581f7efa71f23ff08fc8e5ab43c5e6b6946f876904c11a919afaca5849"
+      },
+      "gamesv/src/network/handlers/direct_train.zig": {
+        "bytes": 252,
+        "sha256": "c70a82e64fac59981d9609f0578a989cc89c5a5977b0101a279718ad1aff6e0b"
+      },
+      "gamesv/src/network/handlers/echo.zig": {
+        "bytes": 10939,
+        "sha256": "b0562b3c4cd592daf373fd0421a58cc5e5bc103690ced00f5ed2dcd400c77fcb"
+      },
+      "gamesv/src/network/handlers/echo/calabash.zig": {
+        "bytes": 2310,
+        "sha256": "a67e25528124ce581c40db772f4d4c89913e6714a10bd6af7b7b91036c1533c2"
+      },
+      "gamesv/src/network/handlers/echo/presets.zig": {
+        "bytes": 9097,
+        "sha256": "9472b613d68f52c53c4dd2cf150470654ae47f59c43912ce0786d194df15a367"
+      },
+      "gamesv/src/network/handlers/echo/projector.zig": {
+        "bytes": 2598,
+        "sha256": "9cc5b03dce6de3d81910dfa8409b9277484143568a7bf63cd78688c0d9e8f9e1"
+      },
+      "gamesv/src/network/handlers/echo/shared.zig": {
+        "bytes": 28744,
+        "sha256": "6ae69f9a17c4d00ce0e44906f74c45cfde60f15adc400b137cd41726dc48e45d"
+      },
+      "gamesv/src/network/handlers/echo/upgrade.zig": {
+        "bytes": 25002,
+        "sha256": "a861d45e6036dda222f8948c877dbc392daef313fe8d644f1d6f737e3fc6f06c"
+      },
+      "gamesv/src/network/handlers/explore.zig": {
+        "bytes": 10204,
+        "sha256": "67c3d12edd8bbade3766da4eb5d4d5f2f4d9ba6d87b1a1de199744e3c838ba6c"
+      },
+      "gamesv/src/network/handlers/fishing.zig": {
+        "bytes": 255,
+        "sha256": "e79bef3dc9f13e4e2bfb7a1591efacb8f15e881f09170525fb632206cee6971b"
+      },
+      "gamesv/src/network/handlers/flow.zig": {
+        "bytes": 858,
+        "sha256": "2d377129b5cf6bb721dd19d3c7db4c7253e130a5131111cccb194aaae720e13d"
+      },
+      "gamesv/src/network/handlers/formation.zig": {
+        "bytes": 14983,
+        "sha256": "1b96dfc71edefa8da2aa97e72792dbaec51780e17e0954237ee2ff6496cf9d51"
+      },
+      "gamesv/src/network/handlers/friend.zig": {
+        "bytes": 1638,
+        "sha256": "8348adfdcabe97f0d105d2e5d784086bdd89cd998c685fd9f69bc826c732671b"
+      },
+      "gamesv/src/network/handlers/fsm.zig": {
+        "bytes": 27557,
+        "sha256": "d80aa8826c7e2ae01c7049d1eaf98c833c2a2af42d40d95193e7aebf06296a2f"
+      },
+      "gamesv/src/network/handlers/gacha.zig": {
+        "bytes": 35173,
+        "sha256": "7207daae6fd8ddc6d0ca1df70e1a85aa7961781c38ae5e09395c6645315df40b"
+      },
+      "gamesv/src/network/handlers/guide.zig": {
+        "bytes": 2943,
+        "sha256": "b370f721251f132730f2da934f95bba67d4019b1e5f66ea949ac5fcc966d1445"
+      },
+      "gamesv/src/network/handlers/inventory.zig": {
+        "bytes": 3192,
+        "sha256": "efddf4bcccff9c5e0c5a841811cc3591cda644fc902bacb8759b98a34a1ee374"
+      },
+      "gamesv/src/network/handlers/loading.zig": {
+        "bytes": 234,
+        "sha256": "dbc122c4d855fac8af9aa5654650fae09c07e277503101b755e50f1c2086a768"
+      },
+      "gamesv/src/network/handlers/lord_gym.zig": {
+        "bytes": 230,
+        "sha256": "9ddafe87caf9470bf88484f86e28aca181e991e8f79ec4e17a3765f53c348bd5"
+      },
+      "gamesv/src/network/handlers/mail.zig": {
+        "bytes": 372,
+        "sha256": "0d11c19688c250d97d26de7e886b579c82b5904ec6bfa088a946f18ad759a605"
+      },
+      "gamesv/src/network/handlers/map.zig": {
+        "bytes": 11374,
+        "sha256": "59a1aa7b24ba0af0589e7b2fef49726b13526e736873d12fb2c04a6a24472521"
+      },
+      "gamesv/src/network/handlers/minimal.zig": {
+        "bytes": 3433,
+        "sha256": "83b7e7154d98be360ce3bd294edde2b0879fbcfe042466e370fd488fc005496d"
+      },
+      "gamesv/src/network/handlers/motor.zig": {
+        "bytes": 37859,
+        "sha256": "b4a4878659bdfee615d5d1c4625834e889ca6e809ff14441319f96484b07528f"
+      },
+      "gamesv/src/network/handlers/music.zig": {
+        "bytes": 3722,
+        "sha256": "b728bcf4f6d4bb61e862bbee7d3dd467af6ad51d486928b63afa3b3a3e642d19"
+      },
+      "gamesv/src/network/handlers/player.zig": {
+        "bytes": 440,
+        "sha256": "d7e35d074fd1afc2382d530581514fc39220573c7d3d0c3481e1644c5f2b6211"
+      },
+      "gamesv/src/network/handlers/profile.zig": {
+        "bytes": 7308,
+        "sha256": "afba53a35ce9ba552565e05c3c254f6bc3de1498a63eeade47db0a7642f2032d"
+      },
+      "gamesv/src/network/handlers/quest.zig": {
+        "bytes": 588,
+        "sha256": "0f488f71316303f631cbbf734b1c9a7805ccf992af6d182f5d040c7a33519268"
+      },
+      "gamesv/src/network/handlers/role.zig": {
+        "bytes": 31219,
+        "sha256": "977b34d9210fd030f1983e384dba0352b0b0c2757fd07d1d47e651c5c3e0121e"
+      },
+      "gamesv/src/network/handlers/scene.zig": {
+        "bytes": 9573,
+        "sha256": "6de5d842c5ecf75aa1b9f01a391179aef4a12766ee206348e0afae87e8cfe027"
+      },
+      "gamesv/src/network/handlers/settings.zig": {
+        "bytes": 743,
+        "sha256": "6668467eb29cc3c6b981d9abf2cfa3aeaab1b7810c13fd9f8b9a567d34ad7243"
+      },
+      "gamesv/src/network/handlers/skill.zig": {
+        "bytes": 2324,
+        "sha256": "addaeb78b70ce38a03b94a01520394e2c81fa69a7d126a9f7f266e1cf66d06eb"
+      },
+      "gamesv/src/network/handlers/skin.zig": {
+        "bytes": 26620,
+        "sha256": "7939785d5d27d2c55db6222647367735a0bdf065412661dd32fb28e491d6b15c"
+      },
+      "gamesv/src/network/handlers/teleport.zig": {
+        "bytes": 2730,
+        "sha256": "72ede23cf4a89d0abc279ada771bdf0bb65cd1f462194628b40bf3c960ecdd4a"
+      },
+      "gamesv/src/network/handlers/time.zig": {
+        "bytes": 1284,
+        "sha256": "726384125aa73c0b6538e533fb1f9610fdff65a95122b8531aa162083bd10178"
+      },
+      "gamesv/src/network/handlers/tower.zig": {
+        "bytes": 438,
+        "sha256": "3537a522607d6b57de232f1d1fd601925fc0c47ebba41cc758779eaac3bac7c1"
+      },
+      "gamesv/src/network/handlers/voxel.zig": {
+        "bytes": 282,
+        "sha256": "383636b55e42b4ce7413ba67d9e97210a076ac1ae2d2510cfd9b39a4373e3aff"
+      },
+      "gamesv/src/network/handlers/weapon.zig": {
+        "bytes": 21623,
+        "sha256": "9fb24155c86e503e5b5b9261cc2b652b889c7e458fee5ae0eb5c8ec11866f636"
+      },
+      "gamesv/src/network/helpers/role_attribute_sync.zig": {
+        "bytes": 4030,
+        "sha256": "729da70ae51250bda963b8e96a261ccf2aed83a50e2876120f20326537d17a3a"
+      },
+      "gamesv/src/network/kcp.zig": {
+        "bytes": 42718,
+        "sha256": "904362b1cdb68a06ceaae673092392a9f4fe2836e4d437209ccdaf2590489167"
+      },
+      "gamesv/src/network_reliability_p0_test.zig": {
+        "bytes": 21588,
+        "sha256": "4154569586d7bc4f6b069dbbafbdaa29f6320e0cdd30be36a207fb7dcbb61ba5"
+      },
+      "gamesv/src/session_supervisor_test.zig": {
+        "bytes": 110,
+        "sha256": "21e7d1d6d440541f63dad997e23170b07eeb2164d361885172bdd27729933908"
+      },
+      "loginsv/src/fs/Account.zig": {
+        "bytes": 1435,
+        "sha256": "b4b55d018ac0afc2de046f59ecd94abdb215d78bdd85a39e0640a3bdab21fde9"
+      },
+      "loginsv/src/main.zig": {
+        "bytes": 5333,
+        "sha256": "9265e65e0fdf6aa7a923f7480d6718a7656134fd42ecb5d5a5479b3bdbd0f55f"
+      },
+      "loginsv/src/serve.zig": {
+        "bytes": 9452,
+        "sha256": "91f4f23d6e46c9371307280ecfb5eb63971a2075dbcc7956d1e1770cdf79765a"
+      },
+      "proto/gen/src/main.zig": {
+        "bytes": 18790,
+        "sha256": "3e7aee860e3f36065e36837b866e84eafaff69a00ca43f574ea44ff1cfab5fc2"
+      },
+      "proto/gen/src/pb_generator.zig": {
+        "bytes": 18738,
+        "sha256": "bffd718451b2634ad231a4537cfbd3af16ac054b1185c8f20103ca850c33f740"
+      },
+      "proto/src/aki_generated.zig": {
+        "bytes": 417831,
+        "sha256": "4b6d61fc0946b7d86951354f86d8c32382a7cde832df51dd9be64f57c34ca0e1"
+      },
+      "proto/src/pb.zig": {
+        "bytes": 637206,
+        "sha256": "e10b5f44003a7c1032b7f989829e5d373f148fbb8a46eb8631a7d414b980f023"
+      },
+      "proto/src/root.zig": {
+        "bytes": 12136,
+        "sha256": "f67867ecf30154a97f31b52f5e5caaf41aa109647f490597fec1d968564a2ddd"
+      },
+      "start-zigrika.cmd": {
+        "bytes": 1194,
+        "sha256": "db9f9c5631bee425a2432fbfafd12aef1697fa4c8540523ec9376426b3162c30"
+      },
+      "state/cfg/index/00Bx0aJj5tr3to58TPFAyRyXQKFEBAjE/index.json": {
+        "bytes": 2308,
+        "sha256": "0fc057483103305f8ac1eafe6aa574d849604ffb031ec9a57597f0830ebee2c4"
+      },
+      "state/cfg/index/5fb36OH6PWC7uu17GJTdBPDZGBcHqB5B/index.json": {
+        "bytes": 2310,
+        "sha256": "fce06f4afc503f59fb825abd08b5c814e30b0aa6010a01ce74953b354220f048"
+      },
+      "state/cfg/index/9KXAQ9nDer9wrJ1SuOAVfMXJ1Nzozpfg/Windows/config.json": {
+        "bytes": 3445,
+        "sha256": "57db07e9187e6b7ecbd66cb4d683d186fe7cfb19ac938f66b336722809aad698"
+      },
+      "state/cfg/index/9KXAQ9nDer9wrJ1SuOAVfMXJ1Nzozpfg/index.json": {
+        "bytes": 2024,
+        "sha256": "27a0699ef062e5d0f3d29f9e538f9e435a2403a1c1bee1df42c3a64f069a0222"
+      },
+      "state/cfg/index/T5Ap9MYmdSLuEu7KWBfIRrSAlEuUZ97J/index.json": {
+        "bytes": 1941,
+        "sha256": "886810ed20cf9ce74318bcc97e2028b4892930406a49aaf4b64f65f008cd5dab"
+      },
+      "state/cfg/index/TkSftmDssRx6BIKZBudzeoOHTnxjoL43/Windows/3.7.0/Video/VideoManifest.json": {
+        "bytes": 100,
+        "sha256": "276d194adc212556ee894539e47d242861b79913fd85ab7327f168389fbac63a"
+      },
+      "state/cfg/index/TkSftmDssRx6BIKZBudzeoOHTnxjoL43/Windows/3.7.0/Video/VideoManifest_hd.json": {
+        "bytes": 100,
+        "sha256": "276d194adc212556ee894539e47d242861b79913fd85ab7327f168389fbac63a"
+      },
+      "state/cfg/index/TkSftmDssRx6BIKZBudzeoOHTnxjoL43/Windows/3.7.0/Video/VideoManifest_sd.json": {
+        "bytes": 100,
+        "sha256": "276d194adc212556ee894539e47d242861b79913fd85ab7327f168389fbac63a"
+      },
+      "state/cfg/index/TkSftmDssRx6BIKZBudzeoOHTnxjoL43/Windows/3.7.0/Video/VideoManifest_uhd.json": {
+        "bytes": 100,
+        "sha256": "276d194adc212556ee894539e47d242861b79913fd85ab7327f168389fbac63a"
+      },
+      "state/cfg/index/TkSftmDssRx6BIKZBudzeoOHTnxjoL43/Windows/VideoConfig.json": {
+        "bytes": 94,
+        "sha256": "4ee1210db0cee5b12e81227089a0e66ba705121401c0cd98618fb497e8eebda1"
+      },
+      "state/cfg/index/TkSftmDssRx6BIKZBudzeoOHTnxjoL43/Windows/VideoConfig_hd.json": {
+        "bytes": 94,
+        "sha256": "4ee1210db0cee5b12e81227089a0e66ba705121401c0cd98618fb497e8eebda1"
+      },
+      "state/cfg/index/TkSftmDssRx6BIKZBudzeoOHTnxjoL43/Windows/VideoConfig_sd.json": {
+        "bytes": 94,
+        "sha256": "4ee1210db0cee5b12e81227089a0e66ba705121401c0cd98618fb497e8eebda1"
+      },
+      "state/cfg/index/TkSftmDssRx6BIKZBudzeoOHTnxjoL43/Windows/VideoConfig_uhd.json": {
+        "bytes": 94,
+        "sha256": "1f60424261f8fe29d5fa2d4dbe97bccf9eb125430ce6fe8a8c6d5f3097920b5e"
+      },
+      "state/cfg/index/TkSftmDssRx6BIKZBudzeoOHTnxjoL43/Windows/config.json": {
+        "bytes": 4316,
+        "sha256": "797146aa86d796a4f34aae6db64938fcd112c8758f69da58a6e7a8f01989aa7e"
+      },
+      "state/cfg/index/TkSftmDssRx6BIKZBudzeoOHTnxjoL43/Windows/config_hd.json": {
+        "bytes": 1356,
+        "sha256": "574e5bc3ace94e648cbbd34d74432da7623e28f11d7af0c70ea0d899e2c66844"
+      },
+      "state/cfg/index/TkSftmDssRx6BIKZBudzeoOHTnxjoL43/Windows/config_sd.json": {
+        "bytes": 1356,
+        "sha256": "235a614653c7accae39e9facb5890599ea159273d0acf7acf635022a3d856cde"
+      },
+      "state/cfg/index/TkSftmDssRx6BIKZBudzeoOHTnxjoL43/Windows/config_uhd.json": {
+        "bytes": 1356,
+        "sha256": "214c85ad521733abbf8e6b3e840e2d92ad27295a3f0f56a2fc1f7a0fb86166c6"
+      },
+      "state/cfg/index/TkSftmDssRx6BIKZBudzeoOHTnxjoL43/index.json": {
+        "bytes": 2942,
+        "sha256": "40dbf6245d6c8e0b6aa54551ea9e3d0f21d4b4516ab338e49d142ab506f443e3"
+      },
+      "state/cfg/index/YqmT3jyF9SkCN7Mhk97GzB7MMkSu0Pox/index.json": {
+        "bytes": 2462,
+        "sha256": "e1410dbb7504bfda5a4b742a43ab08914d94aa4fd64b5e6ada9fb8dfa413c02a"
+      },
+      "state/cfg/index/ZupAolvOU1C4umRBaTMvaL5HcFB1JNNs/Windows/3.8.0/Video/VideoManifest.json": {
+        "bytes": 100,
+        "sha256": "276d194adc212556ee894539e47d242861b79913fd85ab7327f168389fbac63a"
+      },
+      "state/cfg/index/ZupAolvOU1C4umRBaTMvaL5HcFB1JNNs/Windows/3.8.0/Video/VideoManifest_hd.json": {
+        "bytes": 100,
+        "sha256": "276d194adc212556ee894539e47d242861b79913fd85ab7327f168389fbac63a"
+      },
+      "state/cfg/index/ZupAolvOU1C4umRBaTMvaL5HcFB1JNNs/Windows/3.8.0/Video/VideoManifest_sd.json": {
+        "bytes": 100,
+        "sha256": "276d194adc212556ee894539e47d242861b79913fd85ab7327f168389fbac63a"
+      },
+      "state/cfg/index/ZupAolvOU1C4umRBaTMvaL5HcFB1JNNs/Windows/3.8.0/Video/VideoManifest_uhd.json": {
+        "bytes": 100,
+        "sha256": "276d194adc212556ee894539e47d242861b79913fd85ab7327f168389fbac63a"
+      },
+      "state/cfg/index/ZupAolvOU1C4umRBaTMvaL5HcFB1JNNs/Windows/VideoConfig.json": {
+        "bytes": 94,
+        "sha256": "4ee1210db0cee5b12e81227089a0e66ba705121401c0cd98618fb497e8eebda1"
+      },
+      "state/cfg/index/ZupAolvOU1C4umRBaTMvaL5HcFB1JNNs/Windows/VideoConfig_hd.json": {
+        "bytes": 94,
+        "sha256": "4ee1210db0cee5b12e81227089a0e66ba705121401c0cd98618fb497e8eebda1"
+      },
+      "state/cfg/index/ZupAolvOU1C4umRBaTMvaL5HcFB1JNNs/Windows/VideoConfig_sd.json": {
+        "bytes": 94,
+        "sha256": "4ee1210db0cee5b12e81227089a0e66ba705121401c0cd98618fb497e8eebda1"
+      },
+      "state/cfg/index/ZupAolvOU1C4umRBaTMvaL5HcFB1JNNs/Windows/VideoConfig_uhd.json": {
+        "bytes": 94,
+        "sha256": "1f60424261f8fe29d5fa2d4dbe97bccf9eb125430ce6fe8a8c6d5f3097920b5e"
+      },
+      "state/cfg/index/ZupAolvOU1C4umRBaTMvaL5HcFB1JNNs/Windows/config.json": {
+        "bytes": 1332,
+        "sha256": "4b96756947131bfd342cf5f0f4c66bcf00e591ae8d554a660851ec1c79a825e8"
+      },
+      "state/cfg/index/ZupAolvOU1C4umRBaTMvaL5HcFB1JNNs/Windows/config_hd.json": {
+        "bytes": 1356,
+        "sha256": "574e5bc3ace94e648cbbd34d74432da7623e28f11d7af0c70ea0d899e2c66844"
+      },
+      "state/cfg/index/ZupAolvOU1C4umRBaTMvaL5HcFB1JNNs/Windows/config_sd.json": {
+        "bytes": 1356,
+        "sha256": "235a614653c7accae39e9facb5890599ea159273d0acf7acf635022a3d856cde"
+      },
+      "state/cfg/index/ZupAolvOU1C4umRBaTMvaL5HcFB1JNNs/Windows/config_uhd.json": {
+        "bytes": 1356,
+        "sha256": "214c85ad521733abbf8e6b3e840e2d92ad27295a3f0f56a2fc1f7a0fb86166c6"
+      },
+      "state/cfg/index/ZupAolvOU1C4umRBaTMvaL5HcFB1JNNs/index.json": {
+        "bytes": 2942,
+        "sha256": "cfeaf5db4734dc4e94b1e67012a7b8053f5ed0a9c1ec901283320bc91acee3e2"
+      },
+      "state/cfg/index/aiHbMg6p7W25f2s5lN3w02kAehuaavii/Windows/3.7.0/Video/VideoManifest.json": {
+        "bytes": 100,
+        "sha256": "276d194adc212556ee894539e47d242861b79913fd85ab7327f168389fbac63a"
+      },
+      "state/cfg/index/aiHbMg6p7W25f2s5lN3w02kAehuaavii/Windows/VideoConfig.json": {
+        "bytes": 94,
+        "sha256": "4ee1210db0cee5b12e81227089a0e66ba705121401c0cd98618fb497e8eebda1"
+      },
+      "state/cfg/index/aiHbMg6p7W25f2s5lN3w02kAehuaavii/Windows/config.json": {
+        "bytes": 1456,
+        "sha256": "bbfbbe7ede27d3da1db7647734e5d150c7369c67ae3f63ff246038a123a9b7b7"
+      },
+      "state/cfg/index/aiHbMg6p7W25f2s5lN3w02kAehuaavii/index.json": {
+        "bytes": 2942,
+        "sha256": "1485fc8f41f87f52b366cb90b5e37f94aa2276be55a2835b047d62d9212a779d"
+      },
+      "state/cfg/index/bvoRCKl5u8TBBUtPioib2zes7K7i4FQl/index.json": {
+        "bytes": 2419,
+        "sha256": "b205716ce0335422dff5553f6fd3047e97a56c971b6013ae0d67d1189ae7cfbe"
+      },
+      "state/cfg/index/kzv72OE3QSZL6gVSDNKRI07fWkZ9LFuk/index.json": {
+        "bytes": 1944,
+        "sha256": "9a7e267b4562a86273351e8ede4ec039a7a89e43f36c86e59d45fb86b006614c"
+      },
+      "state/cfg/index/m0lIb70OeSrSotONqvH8oLl0GU9gKIDc/index.json": {
+        "bytes": 2462,
+        "sha256": "906638a1c65f400c2767d196f96bd52ce6f757af7eb819559e1d10480e6dfb89"
+      },
+      "state/cfg/index/mEj9HBXpb4OWkw6NrJohzmmLmvslFR1V/index.json": {
+        "bytes": 2311,
+        "sha256": "5d981e5820edd1ecddf972dbcf940dc67a1f833086aff0a791c24e45c5827b85"
+      },
+      "state/cfg/index/nTTv3a515xlbLqpqKb6roeXQq0zQIMV6/index.json": {
+        "bytes": 2227,
+        "sha256": "582b6add2d3dc9d3ce25116f0d9130831494cdf21381a5243ad311264f1cc8d9"
+      },
+      "state/cfg/index/sHzXSgskxxDJD9brfpaJmvNRbqAWDnOi/Windows/config.json": {
+        "bytes": 1442,
+        "sha256": "2c70c09a39817e3707f28dfaa919b3ef2607bb516c6dbd891e38faadf90a7903"
+      },
+      "state/cfg/index/sHzXSgskxxDJD9brfpaJmvNRbqAWDnOi/index.json": {
+        "bytes": 1945,
+        "sha256": "9f7feb062d9b46ff56f1ede1e303f19dccac823370f07554103ea306f5a1f97e"
+      },
+      "state/cfg/index/vDTL8zOe874u1AAqbjgMCZaNk7F0pNsi/Windows/3.6.0/Video/VideoManifest.json": {
+        "bytes": 100,
+        "sha256": "276d194adc212556ee894539e47d242861b79913fd85ab7327f168389fbac63a"
+      },
+      "state/cfg/index/vDTL8zOe874u1AAqbjgMCZaNk7F0pNsi/Windows/VideoConfig.json": {
+        "bytes": 94,
+        "sha256": "d8a45f8ca45ad10b4174c4575854db0b3ad82cabede0d02cac67cb85b829fb50"
+      },
+      "state/cfg/index/vDTL8zOe874u1AAqbjgMCZaNk7F0pNsi/Windows/config.json": {
+        "bytes": 1766,
+        "sha256": "675d00f9a553e1c91bfb60167c33ac8276611660937e7560a8ea895e41c3fad4"
+      },
+      "state/cfg/index/vDTL8zOe874u1AAqbjgMCZaNk7F0pNsi/index.json": {
+        "bytes": 2227,
+        "sha256": "2c1761db1b780a4e533c9fcf2fb7f80b20452ec40c73d03703547d9f12ae3de2"
+      },
+      "state/cfg/index/wqSWM3Wzk0yyXdGZUz8gFonOAt8sktkW/Windows/config.json": {
+        "bytes": 1764,
+        "sha256": "417801c743439ac9188c5c29f3079eeb92d9b30f95f423a286e0af087e6f4170"
+      },
+      "state/cfg/index/wqSWM3Wzk0yyXdGZUz8gFonOAt8sktkW/index.json": {
+        "bytes": 2066,
+        "sha256": "3255a656cd077310a26e802b8ffe3dbbde0c5d592b788d7ddd7e7e7dabd7ae0a"
+      },
+      "state/cfg/index/xgqTBx5qGHW5areyXF98TWfcmWDqyDkp/index.json": {
+        "bytes": 3309,
+        "sha256": "dfc2d2d8accbcce831344b710080b2eac725b8881a3f93c1705f66d0db2441b7"
+      },
+      "state/cfg/iv": {
+        "bytes": 24,
+        "sha256": "e02aa809eb1151a2b4bc9245a98ebbcfca930bdc23d17658f916509efd7031fc"
+      },
+      "state/cfg/key": {
+        "bytes": 44,
+        "sha256": "cff60f4973915b6411d34d31f98174be130b838791c0c90342cb24fb6380ebb5"
+      },
+      "state/gateway/client_public_key.der": {
+        "bytes": 270,
+        "sha256": "9d32c1be5103b910b4d3f2629753f270bcc17c76900f9f3e6b1477bc0570fa77"
+      }
+    }
+  },
+  "state_manifest": {
+    "file_count": 53,
+    "total_bytes": 66716,
+    "files": {
+      "cfg/index/00Bx0aJj5tr3to58TPFAyRyXQKFEBAjE/index.json": {
+        "bytes": 2308,
+        "sha256": "0fc057483103305f8ac1eafe6aa574d849604ffb031ec9a57597f0830ebee2c4"
+      },
+      "cfg/index/5fb36OH6PWC7uu17GJTdBPDZGBcHqB5B/index.json": {
+        "bytes": 2310,
+        "sha256": "fce06f4afc503f59fb825abd08b5c814e30b0aa6010a01ce74953b354220f048"
+      },
+      "cfg/index/9KXAQ9nDer9wrJ1SuOAVfMXJ1Nzozpfg/Windows/config.json": {
+        "bytes": 3445,
+        "sha256": "57db07e9187e6b7ecbd66cb4d683d186fe7cfb19ac938f66b336722809aad698"
+      },
+      "cfg/index/9KXAQ9nDer9wrJ1SuOAVfMXJ1Nzozpfg/index.json": {
+        "bytes": 2024,
+        "sha256": "27a0699ef062e5d0f3d29f9e538f9e435a2403a1c1bee1df42c3a64f069a0222"
+      },
+      "cfg/index/T5Ap9MYmdSLuEu7KWBfIRrSAlEuUZ97J/index.json": {
+        "bytes": 1941,
+        "sha256": "886810ed20cf9ce74318bcc97e2028b4892930406a49aaf4b64f65f008cd5dab"
+      },
+      "cfg/index/TkSftmDssRx6BIKZBudzeoOHTnxjoL43/Windows/3.7.0/Video/VideoManifest.json": {
+        "bytes": 100,
+        "sha256": "276d194adc212556ee894539e47d242861b79913fd85ab7327f168389fbac63a"
+      },
+      "cfg/index/TkSftmDssRx6BIKZBudzeoOHTnxjoL43/Windows/3.7.0/Video/VideoManifest_hd.json": {
+        "bytes": 100,
+        "sha256": "276d194adc212556ee894539e47d242861b79913fd85ab7327f168389fbac63a"
+      },
+      "cfg/index/TkSftmDssRx6BIKZBudzeoOHTnxjoL43/Windows/3.7.0/Video/VideoManifest_sd.json": {
+        "bytes": 100,
+        "sha256": "276d194adc212556ee894539e47d242861b79913fd85ab7327f168389fbac63a"
+      },
+      "cfg/index/TkSftmDssRx6BIKZBudzeoOHTnxjoL43/Windows/3.7.0/Video/VideoManifest_uhd.json": {
+        "bytes": 100,
+        "sha256": "276d194adc212556ee894539e47d242861b79913fd85ab7327f168389fbac63a"
+      },
+      "cfg/index/TkSftmDssRx6BIKZBudzeoOHTnxjoL43/Windows/VideoConfig.json": {
+        "bytes": 94,
+        "sha256": "4ee1210db0cee5b12e81227089a0e66ba705121401c0cd98618fb497e8eebda1"
+      },
+      "cfg/index/TkSftmDssRx6BIKZBudzeoOHTnxjoL43/Windows/VideoConfig_hd.json": {
+        "bytes": 94,
+        "sha256": "4ee1210db0cee5b12e81227089a0e66ba705121401c0cd98618fb497e8eebda1"
+      },
+      "cfg/index/TkSftmDssRx6BIKZBudzeoOHTnxjoL43/Windows/VideoConfig_sd.json": {
+        "bytes": 94,
+        "sha256": "4ee1210db0cee5b12e81227089a0e66ba705121401c0cd98618fb497e8eebda1"
+      },
+      "cfg/index/TkSftmDssRx6BIKZBudzeoOHTnxjoL43/Windows/VideoConfig_uhd.json": {
+        "bytes": 94,
+        "sha256": "1f60424261f8fe29d5fa2d4dbe97bccf9eb125430ce6fe8a8c6d5f3097920b5e"
+      },
+      "cfg/index/TkSftmDssRx6BIKZBudzeoOHTnxjoL43/Windows/config.json": {
+        "bytes": 4316,
+        "sha256": "797146aa86d796a4f34aae6db64938fcd112c8758f69da58a6e7a8f01989aa7e"
+      },
+      "cfg/index/TkSftmDssRx6BIKZBudzeoOHTnxjoL43/Windows/config_hd.json": {
+        "bytes": 1356,
+        "sha256": "574e5bc3ace94e648cbbd34d74432da7623e28f11d7af0c70ea0d899e2c66844"
+      },
+      "cfg/index/TkSftmDssRx6BIKZBudzeoOHTnxjoL43/Windows/config_sd.json": {
+        "bytes": 1356,
+        "sha256": "235a614653c7accae39e9facb5890599ea159273d0acf7acf635022a3d856cde"
+      },
+      "cfg/index/TkSftmDssRx6BIKZBudzeoOHTnxjoL43/Windows/config_uhd.json": {
+        "bytes": 1356,
+        "sha256": "214c85ad521733abbf8e6b3e840e2d92ad27295a3f0f56a2fc1f7a0fb86166c6"
+      },
+      "cfg/index/TkSftmDssRx6BIKZBudzeoOHTnxjoL43/index.json": {
+        "bytes": 2942,
+        "sha256": "40dbf6245d6c8e0b6aa54551ea9e3d0f21d4b4516ab338e49d142ab506f443e3"
+      },
+      "cfg/index/YqmT3jyF9SkCN7Mhk97GzB7MMkSu0Pox/index.json": {
+        "bytes": 2462,
+        "sha256": "e1410dbb7504bfda5a4b742a43ab08914d94aa4fd64b5e6ada9fb8dfa413c02a"
+      },
+      "cfg/index/ZupAolvOU1C4umRBaTMvaL5HcFB1JNNs/Windows/3.8.0/Video/VideoManifest.json": {
+        "bytes": 100,
+        "sha256": "276d194adc212556ee894539e47d242861b79913fd85ab7327f168389fbac63a"
+      },
+      "cfg/index/ZupAolvOU1C4umRBaTMvaL5HcFB1JNNs/Windows/3.8.0/Video/VideoManifest_hd.json": {
+        "bytes": 100,
+        "sha256": "276d194adc212556ee894539e47d242861b79913fd85ab7327f168389fbac63a"
+      },
+      "cfg/index/ZupAolvOU1C4umRBaTMvaL5HcFB1JNNs/Windows/3.8.0/Video/VideoManifest_sd.json": {
+        "bytes": 100,
+        "sha256": "276d194adc212556ee894539e47d242861b79913fd85ab7327f168389fbac63a"
+      },
+      "cfg/index/ZupAolvOU1C4umRBaTMvaL5HcFB1JNNs/Windows/3.8.0/Video/VideoManifest_uhd.json": {
+        "bytes": 100,
+        "sha256": "276d194adc212556ee894539e47d242861b79913fd85ab7327f168389fbac63a"
+      },
+      "cfg/index/ZupAolvOU1C4umRBaTMvaL5HcFB1JNNs/Windows/VideoConfig.json": {
+        "bytes": 94,
+        "sha256": "4ee1210db0cee5b12e81227089a0e66ba705121401c0cd98618fb497e8eebda1"
+      },
+      "cfg/index/ZupAolvOU1C4umRBaTMvaL5HcFB1JNNs/Windows/VideoConfig_hd.json": {
+        "bytes": 94,
+        "sha256": "4ee1210db0cee5b12e81227089a0e66ba705121401c0cd98618fb497e8eebda1"
+      },
+      "cfg/index/ZupAolvOU1C4umRBaTMvaL5HcFB1JNNs/Windows/VideoConfig_sd.json": {
+        "bytes": 94,
+        "sha256": "4ee1210db0cee5b12e81227089a0e66ba705121401c0cd98618fb497e8eebda1"
+      },
+      "cfg/index/ZupAolvOU1C4umRBaTMvaL5HcFB1JNNs/Windows/VideoConfig_uhd.json": {
+        "bytes": 94,
+        "sha256": "1f60424261f8fe29d5fa2d4dbe97bccf9eb125430ce6fe8a8c6d5f3097920b5e"
+      },
+      "cfg/index/ZupAolvOU1C4umRBaTMvaL5HcFB1JNNs/Windows/config.json": {
+        "bytes": 1332,
+        "sha256": "4b96756947131bfd342cf5f0f4c66bcf00e591ae8d554a660851ec1c79a825e8"
+      },
+      "cfg/index/ZupAolvOU1C4umRBaTMvaL5HcFB1JNNs/Windows/config_hd.json": {
+        "bytes": 1356,
+        "sha256": "574e5bc3ace94e648cbbd34d74432da7623e28f11d7af0c70ea0d899e2c66844"
+      },
+      "cfg/index/ZupAolvOU1C4umRBaTMvaL5HcFB1JNNs/Windows/config_sd.json": {
+        "bytes": 1356,
+        "sha256": "235a614653c7accae39e9facb5890599ea159273d0acf7acf635022a3d856cde"
+      },
+      "cfg/index/ZupAolvOU1C4umRBaTMvaL5HcFB1JNNs/Windows/config_uhd.json": {
+        "bytes": 1356,
+        "sha256": "214c85ad521733abbf8e6b3e840e2d92ad27295a3f0f56a2fc1f7a0fb86166c6"
+      },
+      "cfg/index/ZupAolvOU1C4umRBaTMvaL5HcFB1JNNs/index.json": {
+        "bytes": 2942,
+        "sha256": "cfeaf5db4734dc4e94b1e67012a7b8053f5ed0a9c1ec901283320bc91acee3e2"
+      },
+      "cfg/index/aiHbMg6p7W25f2s5lN3w02kAehuaavii/Windows/3.7.0/Video/VideoManifest.json": {
+        "bytes": 100,
+        "sha256": "276d194adc212556ee894539e47d242861b79913fd85ab7327f168389fbac63a"
+      },
+      "cfg/index/aiHbMg6p7W25f2s5lN3w02kAehuaavii/Windows/VideoConfig.json": {
+        "bytes": 94,
+        "sha256": "4ee1210db0cee5b12e81227089a0e66ba705121401c0cd98618fb497e8eebda1"
+      },
+      "cfg/index/aiHbMg6p7W25f2s5lN3w02kAehuaavii/Windows/config.json": {
+        "bytes": 1456,
+        "sha256": "bbfbbe7ede27d3da1db7647734e5d150c7369c67ae3f63ff246038a123a9b7b7"
+      },
+      "cfg/index/aiHbMg6p7W25f2s5lN3w02kAehuaavii/index.json": {
+        "bytes": 2942,
+        "sha256": "1485fc8f41f87f52b366cb90b5e37f94aa2276be55a2835b047d62d9212a779d"
+      },
+      "cfg/index/bvoRCKl5u8TBBUtPioib2zes7K7i4FQl/index.json": {
+        "bytes": 2419,
+        "sha256": "b205716ce0335422dff5553f6fd3047e97a56c971b6013ae0d67d1189ae7cfbe"
+      },
+      "cfg/index/kzv72OE3QSZL6gVSDNKRI07fWkZ9LFuk/index.json": {
+        "bytes": 1944,
+        "sha256": "9a7e267b4562a86273351e8ede4ec039a7a89e43f36c86e59d45fb86b006614c"
+      },
+      "cfg/index/m0lIb70OeSrSotONqvH8oLl0GU9gKIDc/index.json": {
+        "bytes": 2462,
+        "sha256": "906638a1c65f400c2767d196f96bd52ce6f757af7eb819559e1d10480e6dfb89"
+      },
+      "cfg/index/mEj9HBXpb4OWkw6NrJohzmmLmvslFR1V/index.json": {
+        "bytes": 2311,
+        "sha256": "5d981e5820edd1ecddf972dbcf940dc67a1f833086aff0a791c24e45c5827b85"
+      },
+      "cfg/index/nTTv3a515xlbLqpqKb6roeXQq0zQIMV6/index.json": {
+        "bytes": 2227,
+        "sha256": "582b6add2d3dc9d3ce25116f0d9130831494cdf21381a5243ad311264f1cc8d9"
+      },
+      "cfg/index/sHzXSgskxxDJD9brfpaJmvNRbqAWDnOi/Windows/config.json": {
+        "bytes": 1442,
+        "sha256": "2c70c09a39817e3707f28dfaa919b3ef2607bb516c6dbd891e38faadf90a7903"
+      },
+      "cfg/index/sHzXSgskxxDJD9brfpaJmvNRbqAWDnOi/index.json": {
+        "bytes": 1945,
+        "sha256": "9f7feb062d9b46ff56f1ede1e303f19dccac823370f07554103ea306f5a1f97e"
+      },
+      "cfg/index/vDTL8zOe874u1AAqbjgMCZaNk7F0pNsi/Windows/3.6.0/Video/VideoManifest.json": {
+        "bytes": 100,
+        "sha256": "276d194adc212556ee894539e47d242861b79913fd85ab7327f168389fbac63a"
+      },
+      "cfg/index/vDTL8zOe874u1AAqbjgMCZaNk7F0pNsi/Windows/VideoConfig.json": {
+        "bytes": 94,
+        "sha256": "d8a45f8ca45ad10b4174c4575854db0b3ad82cabede0d02cac67cb85b829fb50"
+      },
+      "cfg/index/vDTL8zOe874u1AAqbjgMCZaNk7F0pNsi/Windows/config.json": {
+        "bytes": 1766,
+        "sha256": "675d00f9a553e1c91bfb60167c33ac8276611660937e7560a8ea895e41c3fad4"
+      },
+      "cfg/index/vDTL8zOe874u1AAqbjgMCZaNk7F0pNsi/index.json": {
+        "bytes": 2227,
+        "sha256": "2c1761db1b780a4e533c9fcf2fb7f80b20452ec40c73d03703547d9f12ae3de2"
+      },
+      "cfg/index/wqSWM3Wzk0yyXdGZUz8gFonOAt8sktkW/Windows/config.json": {
+        "bytes": 1764,
+        "sha256": "417801c743439ac9188c5c29f3079eeb92d9b30f95f423a286e0af087e6f4170"
+      },
+      "cfg/index/wqSWM3Wzk0yyXdGZUz8gFonOAt8sktkW/index.json": {
+        "bytes": 2066,
+        "sha256": "3255a656cd077310a26e802b8ffe3dbbde0c5d592b788d7ddd7e7e7dabd7ae0a"
+      },
+      "cfg/index/xgqTBx5qGHW5areyXF98TWfcmWDqyDkp/index.json": {
+        "bytes": 3309,
+        "sha256": "dfc2d2d8accbcce831344b710080b2eac725b8881a3f93c1705f66d0db2441b7"
+      },
+      "cfg/iv": {
+        "bytes": 24,
+        "sha256": "e02aa809eb1151a2b4bc9245a98ebbcfca930bdc23d17658f916509efd7031fc"
+      },
+      "cfg/key": {
+        "bytes": 44,
+        "sha256": "cff60f4973915b6411d34d31f98174be130b838791c0c90342cb24fb6380ebb5"
+      },
+      "gateway/client_public_key.der": {
+        "bytes": 270,
+        "sha256": "9d32c1be5103b910b4d3f2629753f270bcc17c76900f9f3e6b1477bc0570fa77"
+      }
+    }
+  },
+  "assets_stats": {
+    "exists": true,
+    "file_count": 1914,
+    "total_bytes": 782631018,
+    "max_mtime_ns": 1794926611946534100
+  },
+  "processes": {
+    "tasklist_exit": 0,
+    "matching_lines": []
+  }
+}

@@ -1,0 +1,604 @@
+{
+  "stage": "4B-3-C0",
+  "title": "stage 4B-3-C0 evidence review package manifest",
+  "generated_at": "2026-12-25T21:57:20.297600+08:00",
+  "hash_algorithm": "SHA-256",
+  "source_root": "E:/Zigrika-Work/reports",
+  "package_dir": "E:/Zigrika-Work/reports/stage4b3-c0-evidence-review",
+  "workcopy": "E:/Zigrika-Work/zigrika",
+  "fixed_head": "2f94ef5af65d4e8b3b09ab372d0bf576829cda81",
+  "file_count": 62,
+  "total_bytes": 400950,
+  "missing_requested_files": [],
+  "requested_files_status": {
+    "core": [
+      "stage4b3-c0-baseline-report.md",
+      "stage4b3-c0-baseline-report.json",
+      "stage4b3-c0-p0-baseline.patch",
+      "stage4b3-c0-p0-baseline-hashes.json"
+    ],
+    "auxiliary": [
+      "stage4b3-c0-build-log.txt",
+      "stage4b3-c0-p0-tests-log.txt",
+      "stage4b3-c0-regression-results.json",
+      "stage4b3-c0-regression-tests-log.txt",
+      "stage4b3-c0-git-state-before-after.md"
+    ],
+    "raw_c0_logs_top_level_count": 53
+  },
+  "not_copied_directories": [
+    {
+      "path": "c0-logs/c0-fresh-cache",
+      "reason": "isolated Zig local build cache produced by fresh build; not a log/evidence file; left untouched at source, not copied to keep package text-only"
+    },
+    {
+      "path": "c0-logs/c0-fresh-global",
+      "reason": "isolated Zig global cache produced by fresh build; not a log/evidence file; left untouched at source, not copied"
+    },
+    {
+      "path": "c0-logs/c0-fresh-out",
+      "reason": "compiled exe/pdb artifacts from isolated fresh build (hashes recorded in baseline report); binary build outputs, left untouched at source, not copied"
+    }
+  ],
+  "manifest_self_note": "This manifest is not listed in files[] (self-referential hash impossible). Identical copies exist at stage4b3-c0-evidence-review/stage4b3-c0-evidence-manifest.json and E:/Zigrika-Work/reports/stage4b3-c0-evidence-manifest.json; SHA-256 of the manifest is reported in the final reply.",
+  "files": [
+    {
+      "relative_path": "stage4b3-c0-baseline-report.md",
+      "bytes": 27183,
+      "sha256": "944fa9b1ea7e68c4923d4807de75ed6cc30d3ffa3ae8552b1124d0c882fe7a40",
+      "source_path": "E:/Zigrika-Work/reports/stage4b3-c0-baseline-report.md",
+      "group": "core",
+      "topic": "core_report_md",
+      "source_sha256_match": true
+    },
+    {
+      "relative_path": "stage4b3-c0-baseline-report.json",
+      "bytes": 35142,
+      "sha256": "9ac45e35c7c0df198c12ecce1099bccd5c3bd4d04938d24e9452e563af1f16f8",
+      "source_path": "E:/Zigrika-Work/reports/stage4b3-c0-baseline-report.json",
+      "group": "core",
+      "topic": "core_report_json",
+      "source_sha256_match": true
+    },
+    {
+      "relative_path": "stage4b3-c0-p0-baseline.patch",
+      "bytes": 30336,
+      "sha256": "4e5d615a3f72fd633689b9287e43fa19f8dea7c8d7b5bc5b22946aa631c99223",
+      "source_path": "E:/Zigrika-Work/reports/stage4b3-c0-p0-baseline.patch",
+      "group": "core",
+      "topic": "core_baseline_patch",
+      "source_sha256_match": true
+    },
+    {
+      "relative_path": "stage4b3-c0-p0-baseline-hashes.json",
+      "bytes": 5499,
+      "sha256": "ce31c85b678a9a630f65d3beee55c9c30557e8da3f721e30149c58d51e939a03",
+      "source_path": "E:/Zigrika-Work/reports/stage4b3-c0-p0-baseline-hashes.json",
+      "group": "core",
+      "topic": "core_baseline_hashes",
+      "source_sha256_match": true
+    },
+    {
+      "relative_path": "stage4b3-c0-build-log.txt",
+      "bytes": 2304,
+      "sha256": "f4fc5ce3e5d78941eb7cfc6ba1572a0340a77df55fe3320f61994377b3850584",
+      "source_path": "E:/Zigrika-Work/reports/stage4b3-c0-build-log.txt",
+      "group": "auxiliary",
+      "topic": "build_log_combined",
+      "source_sha256_match": true
+    },
+    {
+      "relative_path": "stage4b3-c0-p0-tests-log.txt",
+      "bytes": 7687,
+      "sha256": "e5994dfc3150a088ab7dc0b43bb11b6107944c87061d4b0da258a1e1b92f9031",
+      "source_path": "E:/Zigrika-Work/reports/stage4b3-c0-p0-tests-log.txt",
+      "group": "auxiliary",
+      "topic": "p0_tests_log",
+      "source_sha256_match": true
+    },
+    {
+      "relative_path": "stage4b3-c0-regression-results.json",
+      "bytes": 13755,
+      "sha256": "0b189eaa73d95979ba77dde4605e3884a1e46ed0490e7282e5477352093e1b95",
+      "source_path": "E:/Zigrika-Work/reports/stage4b3-c0-regression-results.json",
+      "group": "auxiliary",
+      "topic": "regression_results",
+      "source_sha256_match": true
+    },
+    {
+      "relative_path": "stage4b3-c0-regression-tests-log.txt",
+      "bytes": 17154,
+      "sha256": "53bd8b79a5b93c1e306311e554f46194c02c5eacea5156ce403081e0e4d8dce0",
+      "source_path": "E:/Zigrika-Work/reports/stage4b3-c0-regression-tests-log.txt",
+      "group": "auxiliary",
+      "topic": "regression_log_combined",
+      "source_sha256_match": true
+    },
+    {
+      "relative_path": "stage4b3-c0-git-state-before-after.md",
+      "bytes": 3229,
+      "sha256": "317dd9174a52bc23c8dc771eb94c34958922c47bbb0971a5ddc81278a81660e5",
+      "source_path": "E:/Zigrika-Work/reports/stage4b3-c0-git-state-before-after.md",
+      "group": "auxiliary",
+      "topic": "git_before_after_report",
+      "source_sha256_match": true
+    },
+    {
+      "relative_path": "c0-logs/c0_run_step.py",
+      "bytes": 2290,
+      "sha256": "827d8875545a78a804aa9bec2458a69d75c4f41a69893503812a57e8863ba828",
+      "source_path": "E:/Zigrika-Work/reports/c0-logs/c0_run_step.py",
+      "group": "raw_c0_logs",
+      "topic": "evidence_collection_script",
+      "source_sha256_match": true
+    },
+    {
+      "relative_path": "c0-logs/c0_snapshot.py",
+      "bytes": 6544,
+      "sha256": "9a8eafd2b646ece5a5451016c63e067492940fb18611d43febf25b07c12b67c6",
+      "source_path": "E:/Zigrika-Work/reports/c0-logs/c0_snapshot.py",
+      "group": "raw_c0_logs",
+      "topic": "evidence_collection_script",
+      "source_sha256_match": true
+    },
+    {
+      "relative_path": "c0-logs/evidence-check.json",
+      "bytes": 3563,
+      "sha256": "64c820318efed42c8ce9aa6501a12df2004236957b63be1a03d426a408cc4981",
+      "source_path": "E:/Zigrika-Work/reports/c0-logs/evidence-check.json",
+      "group": "raw_c0_logs",
+      "topic": "p0_file_hashes_and_history_crosscheck",
+      "source_sha256_match": true
+    },
+    {
+      "relative_path": "c0-logs/fmt_check_baseline_connection.result.json",
+      "bytes": 851,
+      "sha256": "a4626312528f0a05fa0649cd018fdeb96fc51662de1f851063792f6a38677d6f",
+      "source_path": "E:/Zigrika-Work/reports/c0-logs/fmt_check_baseline_connection.result.json",
+      "group": "raw_c0_logs",
+      "topic": "fmt_check_raw",
+      "source_sha256_match": true
+    },
+    {
+      "relative_path": "c0-logs/fmt_check_baseline_connection.stderr.log",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "source_path": "E:/Zigrika-Work/reports/c0-logs/fmt_check_baseline_connection.stderr.log",
+      "group": "raw_c0_logs",
+      "topic": "fmt_check_raw",
+      "source_sha256_match": true
+    },
+    {
+      "relative_path": "c0-logs/fmt_check_baseline_connection.stdout.log",
+      "bytes": 96,
+      "sha256": "980360f78a17b0a5a5e60a206fad48bb1617ed68cd44eb3f6430561ded578f0f",
+      "source_path": "E:/Zigrika-Work/reports/c0-logs/fmt_check_baseline_connection.stdout.log",
+      "group": "raw_c0_logs",
+      "topic": "fmt_check_raw",
+      "source_sha256_match": true
+    },
+    {
+      "relative_path": "c0-logs/fmt_check_baseline_message.result.json",
+      "bytes": 836,
+      "sha256": "eb3d071c99294d3d11298cb7abeb1fb8f9d4d064539ef37c6b72ba7465bc0763",
+      "source_path": "E:/Zigrika-Work/reports/c0-logs/fmt_check_baseline_message.result.json",
+      "group": "raw_c0_logs",
+      "topic": "fmt_check_raw",
+      "source_sha256_match": true
+    },
+    {
+      "relative_path": "c0-logs/fmt_check_baseline_message.stderr.log",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "source_path": "E:/Zigrika-Work/reports/c0-logs/fmt_check_baseline_message.stderr.log",
+      "group": "raw_c0_logs",
+      "topic": "fmt_check_raw",
+      "source_sha256_match": true
+    },
+    {
+      "relative_path": "c0-logs/fmt_check_baseline_message.stdout.log",
+      "bytes": 93,
+      "sha256": "41649f4a145d82343edc9b445c47afb94da1956f8d2d0254b62d5e3a281da78b",
+      "source_path": "E:/Zigrika-Work/reports/c0-logs/fmt_check_baseline_message.stdout.log",
+      "group": "raw_c0_logs",
+      "topic": "fmt_check_raw",
+      "source_sha256_match": true
+    },
+    {
+      "relative_path": "c0-logs/fmt_check_connection.result.json",
+      "bytes": 692,
+      "sha256": "0d54cf32aa599c4267abccdec92f484b1acef05a9c8d056290579fdd5771afa4",
+      "source_path": "E:/Zigrika-Work/reports/c0-logs/fmt_check_connection.result.json",
+      "group": "raw_c0_logs",
+      "topic": "fmt_check_raw",
+      "source_sha256_match": true
+    },
+    {
+      "relative_path": "c0-logs/fmt_check_connection.stderr.log",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "source_path": "E:/Zigrika-Work/reports/c0-logs/fmt_check_connection.stderr.log",
+      "group": "raw_c0_logs",
+      "topic": "fmt_check_raw",
+      "source_sha256_match": true
+    },
+    {
+      "relative_path": "c0-logs/fmt_check_connection.stdout.log",
+      "bytes": 34,
+      "sha256": "6968122e8371f84aeae6bd9276c2e30f4422f0f702e61dd12b59326152805ce6",
+      "source_path": "E:/Zigrika-Work/reports/c0-logs/fmt_check_connection.stdout.log",
+      "group": "raw_c0_logs",
+      "topic": "fmt_check_raw",
+      "source_sha256_match": true
+    },
+    {
+      "relative_path": "c0-logs/fmt_check_message.result.json",
+      "bytes": 676,
+      "sha256": "2c5b7c8df5d2668c0c5428899edc26779e5c4cea26eebfab8eaa87471ac16333",
+      "source_path": "E:/Zigrika-Work/reports/c0-logs/fmt_check_message.result.json",
+      "group": "raw_c0_logs",
+      "topic": "fmt_check_raw",
+      "source_sha256_match": true
+    },
+    {
+      "relative_path": "c0-logs/fmt_check_message.stderr.log",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "source_path": "E:/Zigrika-Work/reports/c0-logs/fmt_check_message.stderr.log",
+      "group": "raw_c0_logs",
+      "topic": "fmt_check_raw",
+      "source_sha256_match": true
+    },
+    {
+      "relative_path": "c0-logs/fmt_check_message.stdout.log",
+      "bytes": 31,
+      "sha256": "e61144a29564da65f9f9a2d4cdc605ec33e64a38d31c0f95b04f6c8aa896e729",
+      "source_path": "E:/Zigrika-Work/reports/c0-logs/fmt_check_message.stdout.log",
+      "group": "raw_c0_logs",
+      "topic": "fmt_check_raw",
+      "source_sha256_match": true
+    },
+    {
+      "relative_path": "c0-logs/fmt_check_p0_test.result.json",
+      "bytes": 656,
+      "sha256": "0dba16e4c2df66c8bda1d4e616732fbbfd4a90b8adeec4e40f670c707d229383",
+      "source_path": "E:/Zigrika-Work/reports/c0-logs/fmt_check_p0_test.result.json",
+      "group": "raw_c0_logs",
+      "topic": "fmt_check_raw",
+      "source_sha256_match": true
+    },
+    {
+      "relative_path": "c0-logs/fmt_check_p0_test.stderr.log",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "source_path": "E:/Zigrika-Work/reports/c0-logs/fmt_check_p0_test.stderr.log",
+      "group": "raw_c0_logs",
+      "topic": "fmt_check_raw",
+      "source_sha256_match": true
+    },
+    {
+      "relative_path": "c0-logs/fmt_check_p0_test.stdout.log",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "source_path": "E:/Zigrika-Work/reports/c0-logs/fmt_check_p0_test.stdout.log",
+      "group": "raw_c0_logs",
+      "topic": "fmt_check_raw",
+      "source_sha256_match": true
+    },
+    {
+      "relative_path": "c0-logs/fresh_build.result.json",
+      "bytes": 1205,
+      "sha256": "d7705e0a8479f343c4be7b019b7bd7a1eb8e900495e3d0cddf2d6b662996e26e",
+      "source_path": "E:/Zigrika-Work/reports/c0-logs/fresh_build.result.json",
+      "group": "raw_c0_logs",
+      "topic": "build_and_isolated_cache_build_raw",
+      "source_sha256_match": true
+    },
+    {
+      "relative_path": "c0-logs/fresh_build.stderr.log",
+      "bytes": 362,
+      "sha256": "f020dbc2410a2d8c2d63c9c0629cbc6b57d4f7476ed95128c1342e5c7b46e4aa",
+      "source_path": "E:/Zigrika-Work/reports/c0-logs/fresh_build.stderr.log",
+      "group": "raw_c0_logs",
+      "topic": "build_and_isolated_cache_build_raw",
+      "source_sha256_match": true
+    },
+    {
+      "relative_path": "c0-logs/fresh_build.stdout.log",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "source_path": "E:/Zigrika-Work/reports/c0-logs/fresh_build.stdout.log",
+      "group": "raw_c0_logs",
+      "topic": "build_and_isolated_cache_build_raw",
+      "source_sha256_match": true
+    },
+    {
+      "relative_path": "c0-logs/p0_cases.json",
+      "bytes": 6065,
+      "sha256": "dcbca02ea9ff762613dfb371ce847bcc4dfa8e20dffcbd18d27d7d5d95c6c878",
+      "source_path": "E:/Zigrika-Work/reports/c0-logs/p0_cases.json",
+      "group": "raw_c0_logs",
+      "topic": "p0_A_B_C_per_case_test_detail",
+      "source_sha256_match": true
+    },
+    {
+      "relative_path": "c0-logs/p0_test_breakdown.json",
+      "bytes": 4416,
+      "sha256": "5e819ced26d3030b13d345e070a0b240c6387de64a9448f8c0fb6c2c0001f24b",
+      "source_path": "E:/Zigrika-Work/reports/c0-logs/p0_test_breakdown.json",
+      "group": "raw_c0_logs",
+      "topic": "p0_A_B_C_per_case_test_detail",
+      "source_sha256_match": true
+    },
+    {
+      "relative_path": "c0-logs/p0_tests.result.json",
+      "bytes": 3785,
+      "sha256": "cbcad1ae85bea002853e14bb8688ca9c5f0378c99c20c7641cf8f4e8951f2b38",
+      "source_path": "E:/Zigrika-Work/reports/c0-logs/p0_tests.result.json",
+      "group": "raw_c0_logs",
+      "topic": "p0_A_B_C_per_case_test_detail",
+      "source_sha256_match": true
+    },
+    {
+      "relative_path": "c0-logs/p0_tests.stderr.log",
+      "bytes": 7687,
+      "sha256": "e5994dfc3150a088ab7dc0b43bb11b6107944c87061d4b0da258a1e1b92f9031",
+      "source_path": "E:/Zigrika-Work/reports/c0-logs/p0_tests.stderr.log",
+      "group": "raw_c0_logs",
+      "topic": "p0_A_B_C_per_case_test_detail",
+      "source_sha256_match": true
+    },
+    {
+      "relative_path": "c0-logs/p0_tests.stdout.log",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "source_path": "E:/Zigrika-Work/reports/c0-logs/p0_tests.stdout.log",
+      "group": "raw_c0_logs",
+      "topic": "p0_A_B_C_per_case_test_detail",
+      "source_sha256_match": true
+    },
+    {
+      "relative_path": "c0-logs/post-git-diff.patch",
+      "bytes": 8058,
+      "sha256": "42a8cbabbafd962ec769099ae723b62bc2efd696a9d938e0319094d84c6d06cc",
+      "source_path": "E:/Zigrika-Work/reports/c0-logs/post-git-diff.patch",
+      "group": "raw_c0_logs",
+      "topic": "git_status_and_full_diff",
+      "source_sha256_match": true
+    },
+    {
+      "relative_path": "c0-logs/post-git-status.txt",
+      "bytes": 117,
+      "sha256": "1f13e40b21cd9d78bdf072a8a2c9bc9a867710b50dba4634909b95d5c1678ffd",
+      "source_path": "E:/Zigrika-Work/reports/c0-logs/post-git-status.txt",
+      "group": "raw_c0_logs",
+      "topic": "git_status_and_full_diff",
+      "source_sha256_match": true
+    },
+    {
+      "relative_path": "c0-logs/post-snapshot.json",
+      "bytes": 81184,
+      "sha256": "621eac74dc43e583fee4ea9a01330b3b50b9cc4781a262a0b438b78845969ccb",
+      "source_path": "E:/Zigrika-Work/reports/c0-logs/post-snapshot.json",
+      "group": "raw_c0_logs",
+      "topic": "source_config_state_before_after_snapshot",
+      "source_sha256_match": true
+    },
+    {
+      "relative_path": "c0-logs/pre-git-diff.patch",
+      "bytes": 8058,
+      "sha256": "42a8cbabbafd962ec769099ae723b62bc2efd696a9d938e0319094d84c6d06cc",
+      "source_path": "E:/Zigrika-Work/reports/c0-logs/pre-git-diff.patch",
+      "group": "raw_c0_logs",
+      "topic": "git_status_and_full_diff",
+      "source_sha256_match": true
+    },
+    {
+      "relative_path": "c0-logs/pre-git-status.txt",
+      "bytes": 117,
+      "sha256": "1f13e40b21cd9d78bdf072a8a2c9bc9a867710b50dba4634909b95d5c1678ffd",
+      "source_path": "E:/Zigrika-Work/reports/c0-logs/pre-git-status.txt",
+      "group": "raw_c0_logs",
+      "topic": "git_status_and_full_diff",
+      "source_sha256_match": true
+    },
+    {
+      "relative_path": "c0-logs/pre-snapshot.json",
+      "bytes": 81183,
+      "sha256": "efca641bb9cc58a41ae5da4021a7d66f6dc973920eef0713d8ed100701d9506d",
+      "source_path": "E:/Zigrika-Work/reports/c0-logs/pre-snapshot.json",
+      "group": "raw_c0_logs",
+      "topic": "source_config_state_before_after_snapshot",
+      "source_sha256_match": true
+    },
+    {
+      "relative_path": "c0-logs/pre_post_compare.json",
+      "bytes": 2482,
+      "sha256": "bb6774a7b87dbc36b063aa3194ba562480f3c9247f315c7b5190e1490dbb8323",
+      "source_path": "E:/Zigrika-Work/reports/c0-logs/pre_post_compare.json",
+      "group": "raw_c0_logs",
+      "topic": "source_config_state_before_after_snapshot",
+      "source_sha256_match": true
+    },
+    {
+      "relative_path": "c0-logs/regression_buff_timer_scheduler.result.json",
+      "bytes": 3854,
+      "sha256": "4966b88594947637ce55fe66f560a9ccd0475841ab87df2f0f20b2167589b7f6",
+      "source_path": "E:/Zigrika-Work/reports/c0-logs/regression_buff_timer_scheduler.result.json",
+      "group": "raw_c0_logs",
+      "topic": "regression_test_command_and_raw_output",
+      "source_sha256_match": true
+    },
+    {
+      "relative_path": "c0-logs/regression_buff_timer_scheduler.stderr.log",
+      "bytes": 6786,
+      "sha256": "6424b27eb25d0019f908bfe2361c196c8bd45f8cb37d093f47a0f290a850b420",
+      "source_path": "E:/Zigrika-Work/reports/c0-logs/regression_buff_timer_scheduler.stderr.log",
+      "group": "raw_c0_logs",
+      "topic": "regression_test_command_and_raw_output",
+      "source_sha256_match": true
+    },
+    {
+      "relative_path": "c0-logs/regression_buff_timer_scheduler.stdout.log",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "source_path": "E:/Zigrika-Work/reports/c0-logs/regression_buff_timer_scheduler.stdout.log",
+      "group": "raw_c0_logs",
+      "topic": "regression_test_command_and_raw_output",
+      "source_sha256_match": true
+    },
+    {
+      "relative_path": "c0-logs/regression_central_transport.result.json",
+      "bytes": 1379,
+      "sha256": "315b8772d7b9a3e04e8b10970ff8369e6510b353137725aaef10c4bb93ccf600",
+      "source_path": "E:/Zigrika-Work/reports/c0-logs/regression_central_transport.result.json",
+      "group": "raw_c0_logs",
+      "topic": "regression_test_command_and_raw_output",
+      "source_sha256_match": true
+    },
+    {
+      "relative_path": "c0-logs/regression_central_transport.stderr.log",
+      "bytes": 563,
+      "sha256": "3c2fef4bf19bd00510a66cc01bfcb93ba489cffd98c219637f00712e6a878730",
+      "source_path": "E:/Zigrika-Work/reports/c0-logs/regression_central_transport.stderr.log",
+      "group": "raw_c0_logs",
+      "topic": "regression_test_command_and_raw_output",
+      "source_sha256_match": true
+    },
+    {
+      "relative_path": "c0-logs/regression_central_transport.stdout.log",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "source_path": "E:/Zigrika-Work/reports/c0-logs/regression_central_transport.stdout.log",
+      "group": "raw_c0_logs",
+      "topic": "regression_test_command_and_raw_output",
+      "source_sha256_match": true
+    },
+    {
+      "relative_path": "c0-logs/regression_kcp_transport.result.json",
+      "bytes": 2567,
+      "sha256": "b70546cffd479a3ae0d88f6f1436be9dc8b3b34ea566a8a57cbfe146108b1c26",
+      "source_path": "E:/Zigrika-Work/reports/c0-logs/regression_kcp_transport.result.json",
+      "group": "raw_c0_logs",
+      "topic": "regression_test_command_and_raw_output",
+      "source_sha256_match": true
+    },
+    {
+      "relative_path": "c0-logs/regression_kcp_transport.stderr.log",
+      "bytes": 1752,
+      "sha256": "095044387bebb04da39d0dea3680fdf754b49f493015edf4390445394c08b484",
+      "source_path": "E:/Zigrika-Work/reports/c0-logs/regression_kcp_transport.stderr.log",
+      "group": "raw_c0_logs",
+      "topic": "regression_test_command_and_raw_output",
+      "source_sha256_match": true
+    },
+    {
+      "relative_path": "c0-logs/regression_kcp_transport.stdout.log",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "source_path": "E:/Zigrika-Work/reports/c0-logs/regression_kcp_transport.stdout.log",
+      "group": "raw_c0_logs",
+      "topic": "regression_test_command_and_raw_output",
+      "source_sha256_match": true
+    },
+    {
+      "relative_path": "c0-logs/regression_session_supervisor.result.json",
+      "bytes": 3844,
+      "sha256": "232a0e77dfc09102ff05167615e9dc7f53984f3a6706190bb44ebc160e72c992",
+      "source_path": "E:/Zigrika-Work/reports/c0-logs/regression_session_supervisor.result.json",
+      "group": "raw_c0_logs",
+      "topic": "regression_test_command_and_raw_output",
+      "source_sha256_match": true
+    },
+    {
+      "relative_path": "c0-logs/regression_session_supervisor.stderr.log",
+      "bytes": 5841,
+      "sha256": "8ab2ef30ae6042e730c72f97f8d9aa903bdb10435602d0a0c0482163acf1a127",
+      "source_path": "E:/Zigrika-Work/reports/c0-logs/regression_session_supervisor.stderr.log",
+      "group": "raw_c0_logs",
+      "topic": "regression_test_command_and_raw_output",
+      "source_sha256_match": true
+    },
+    {
+      "relative_path": "c0-logs/regression_session_supervisor.stdout.log",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "source_path": "E:/Zigrika-Work/reports/c0-logs/regression_session_supervisor.stdout.log",
+      "group": "raw_c0_logs",
+      "topic": "regression_test_command_and_raw_output",
+      "source_sha256_match": true
+    },
+    {
+      "relative_path": "c0-logs/steps_summary.json",
+      "bytes": 5980,
+      "sha256": "4dc7f833e7afaa4bf0715bd7882ee294bb6a6cfbcb5c79f2b6552e204eaa6409",
+      "source_path": "E:/Zigrika-Work/reports/c0-logs/steps_summary.json",
+      "group": "raw_c0_logs",
+      "topic": "execution_steps_summary_and_timeline",
+      "source_sha256_match": true
+    },
+    {
+      "relative_path": "c0-logs/timeline.jsonl",
+      "bytes": 3095,
+      "sha256": "d78ea22cf1492681fc30b35dd02e0b26efcef37417cb3b2840ad44b3c57b579e",
+      "source_path": "E:/Zigrika-Work/reports/c0-logs/timeline.jsonl",
+      "group": "raw_c0_logs",
+      "topic": "execution_steps_summary_and_timeline",
+      "source_sha256_match": true
+    },
+    {
+      "relative_path": "c0-logs/zig_build.result.json",
+      "bytes": 567,
+      "sha256": "20e99c1c17072b5a24c7bfbbccf5fad350a267b173a9a641e3ef920ef10eb770",
+      "source_path": "E:/Zigrika-Work/reports/c0-logs/zig_build.result.json",
+      "group": "raw_c0_logs",
+      "topic": "build_and_isolated_cache_build_raw",
+      "source_sha256_match": true
+    },
+    {
+      "relative_path": "c0-logs/zig_build.stderr.log",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "source_path": "E:/Zigrika-Work/reports/c0-logs/zig_build.stderr.log",
+      "group": "raw_c0_logs",
+      "topic": "build_and_isolated_cache_build_raw",
+      "source_sha256_match": true
+    },
+    {
+      "relative_path": "c0-logs/zig_build.stdout.log",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "source_path": "E:/Zigrika-Work/reports/c0-logs/zig_build.stdout.log",
+      "group": "raw_c0_logs",
+      "topic": "build_and_isolated_cache_build_raw",
+      "source_sha256_match": true
+    },
+    {
+      "relative_path": "c0-logs/zig_build_summary.result.json",
+      "bytes": 992,
+      "sha256": "57da8e4ddb0de43aa29e7b8ee3f01f5a735a5fbfc9a51478342f6206ef324279",
+      "source_path": "E:/Zigrika-Work/reports/c0-logs/zig_build_summary.result.json",
+      "group": "raw_c0_logs",
+      "topic": "build_and_isolated_cache_build_raw",
+      "source_sha256_match": true
+    },
+    {
+      "relative_path": "c0-logs/zig_build_summary.stderr.log",
+      "bytes": 360,
+      "sha256": "1c4f45a0049538809c3b605abfd234b2ad82870e5467c582266e9c3877f27c37",
+      "source_path": "E:/Zigrika-Work/reports/c0-logs/zig_build_summary.stderr.log",
+      "group": "raw_c0_logs",
+      "topic": "build_and_isolated_cache_build_raw",
+      "source_sha256_match": true
+    },
+    {
+      "relative_path": "c0-logs/zig_build_summary.stdout.log",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "source_path": "E:/Zigrika-Work/reports/c0-logs/zig_build_summary.stdout.log",
+      "group": "raw_c0_logs",
+      "topic": "build_and_isolated_cache_build_raw",
+      "source_sha256_match": true
+    }
+  ]
+}

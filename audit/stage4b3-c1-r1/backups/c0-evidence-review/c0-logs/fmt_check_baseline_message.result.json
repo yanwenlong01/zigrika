@@ -1,0 +1,21 @@
+{
+  "name": "fmt_check_baseline_message",
+  "command": [
+    "E:/Zigrika-Work/toolchain/zig-0.16.0/zig.exe",
+    "fmt",
+    "--check",
+    "E:/Zigrika-Work/backups/stage4b3-p0-pre-20261224-231010/files/gamesv/src/network/Message.zig"
+  ],
+  "cwd": "E:/Zigrika-Work/reports/c0-logs",
+  "started_at": "2026-12-25T21:46:42.591509+08:00",
+  "finished_at": "2026-12-25T21:46:42.618391+08:00",
+  "duration_seconds": 0.027,
+  "exit_code": 1,
+  "timed_out": false,
+  "stdout_log": "E:/Zigrika-Work/reports/c0-logs\\fmt_check_baseline_message.stdout.log",
+  "stderr_log": "E:/Zigrika-Work/reports/c0-logs\\fmt_check_baseline_message.stderr.log",
+  "stdout_bytes": 93,
+  "stderr_bytes": 0,
+  "stdout_tail": "E:/Zigrika-Work/backups/stage4b3-p0-pre-20261224-231010/files/gamesv/src/network/Message.zig\n",
+  "stderr_tail": ""
+}

@@ -1,0 +1,177 @@
+{
+  "stage": "4B-3-C1-R1",
+  "generated_at": "2026-12-25T22:52:05.727279+08:00",
+  "workcopy": "E:/Zigrika-Work/zigrika",
+  "fixed_head": "2f94ef5af65d4e8b3b09ab372d0bf576829cda81",
+  "p0_protected_files": {
+    "gamesv/src/network/Message.zig": {
+      "expected_c0_c1_sha256": "e28397a0c1016d83808fdb59597e19113b43c2469a67fe853002a48a3ed4e6ba",
+      "pre_sha256": "e28397a0c1016d83808fdb59597e19113b43c2469a67fe853002a48a3ed4e6ba",
+      "post_sha256": "e28397a0c1016d83808fdb59597e19113b43c2469a67fe853002a48a3ed4e6ba",
+      "unchanged_byte_identical": true,
+      "bytes": 5564
+    },
+    "gamesv/src/network/Connection.zig": {
+      "expected_c0_c1_sha256": "5d06eca49380048bc8b04d8ff2c29206c1d407888dfb2684722fa4b59156fea3",
+      "pre_sha256": "5d06eca49380048bc8b04d8ff2c29206c1d407888dfb2684722fa4b59156fea3",
+      "post_sha256": "5d06eca49380048bc8b04d8ff2c29206c1d407888dfb2684722fa4b59156fea3",
+      "unchanged_byte_identical": true,
+      "bytes": 28719
+    },
+    "gamesv/src/network_reliability_p0_test.zig": {
+      "expected_c0_c1_sha256": "4154569586d7bc4f6b069dbbafbdaa29f6320e0cdd30be36a207fb7dcbb61ba5",
+      "pre_sha256": "4154569586d7bc4f6b069dbbafbdaa29f6320e0cdd30be36a207fb7dcbb61ba5",
+      "post_sha256": "4154569586d7bc4f6b069dbbafbdaa29f6320e0cdd30be36a207fb7dcbb61ba5",
+      "unchanged_byte_identical": true,
+      "bytes": 21588
+    }
+  },
+  "modified_files": {
+    "common/src/FileSystem.zig": {
+      "c1_baseline_backup": {
+        "path": "E:/Zigrika-Work/backups/stage4b3-c1R1-prechange/files/common/src/FileSystem.zig",
+        "size_bytes": 28212,
+        "sha256": "2aa0d723e857d7d5264c5e8ad805fae41913fa83a04227e912c6bea63d685c21"
+      },
+      "r1_after": {
+        "path": "E:/Zigrika-Work/zigrika/common/src/FileSystem.zig",
+        "size_bytes": 41097,
+        "sha256": "baa4b8f9e81e999f400de65cf1c3e4b414d78f90a10e714e6e1c72edf1b618f1"
+      }
+    },
+    "common/src/filesystem_c1_test.zig": {
+      "c1_baseline_backup": {
+        "path": "E:/Zigrika-Work/backups/stage4b3-c1R1-prechange/files/common/src/filesystem_c1_test.zig",
+        "size_bytes": 45884,
+        "sha256": "78373531280d2a02f65df076ce87306af1dc33e19ff1006a97ee11d5fa10124c"
+      },
+      "r1_after": {
+        "path": "E:/Zigrika-Work/zigrika/common/src/filesystem_c1_test.zig",
+        "size_bytes": 73529,
+        "sha256": "062b4a1dd031814528c5cceebba85137dcee3922ecff0f0bb1af3584d620c2e1"
+      }
+    }
+  },
+  "not_modified_by_r1_verified_vs_pre_snapshot": {
+    "gamesv/src/logic/Scene.zig": {
+      "pre_sha256": "cd44f743e45a881affdba203287ddcf1118414aba76087d2bb29f01f0771a2da",
+      "post_sha256": "cd44f743e45a881affdba203287ddcf1118414aba76087d2bb29f01f0771a2da",
+      "unchanged": true
+    },
+    "gamesv/src/logic/handlers/scene.zig": {
+      "pre_sha256": "4da8b1d661f72a2924620cb4cbd64d278a978c0f6a133f196821ffed4b0d2345",
+      "post_sha256": "4da8b1d661f72a2924620cb4cbd64d278a978c0f6a133f196821ffed4b0d2345",
+      "unchanged": true
+    },
+    "gamesv/src/filesystem_c1_integration_test.zig": {
+      "pre_sha256": "6c014291e59d4eba82622b7ade7a807d3ec2fc83b40d00735a9174a81c42a6f4",
+      "post_sha256": "6c014291e59d4eba82622b7ade7a807d3ec2fc83b40d00735a9174a81c42a6f4",
+      "unchanged": true
+    }
+  },
+  "backup_manifest": {
+    "stage": "4B-3-C1-R1",
+    "title": "Pre-change backup manifest for C1-R1 planned modifications",
+    "created_at": "2026-12-25T22:35:47.957541+08:00",
+    "workcopy": "E:/Zigrika-Work/zigrika",
+    "backup_dir": "E:/Zigrika-Work/backups/stage4b3-c1R1-prechange",
+    "fixed_head": "2f94ef5af65d4e8b3b09ab372d0bf576829cda81",
+    "c1_baseline_hashes": {
+      "common/src/FileSystem.zig": "2aa0d723e857d7d5264c5e8ad805fae41913fa83a04227e912c6bea63d685c21",
+      "common/src/filesystem_c1_test.zig": "78373531280d2a02f65df076ce87306af1dc33e19ff1006a97ee11d5fa10124c"
+    },
+    "files": [
+      {
+        "original_path": "E:/Zigrika-Work/zigrika/common/src/FileSystem.zig",
+        "relative_path": "common/src/FileSystem.zig",
+        "size_bytes": 28212,
+        "sha256": "2aa0d723e857d7d5264c5e8ad805fae41913fa83a04227e912c6bea63d685c21",
+        "backup_path": "E:/Zigrika-Work/backups/stage4b3-c1R1-prechange/files/common/src/FileSystem.zig",
+        "backup_size_bytes": 28212,
+        "backup_sha256": "2aa0d723e857d7d5264c5e8ad805fae41913fa83a04227e912c6bea63d685c21"
+      },
+      {
+        "original_path": "E:/Zigrika-Work/zigrika/common/src/filesystem_c1_test.zig",
+        "relative_path": "common/src/filesystem_c1_test.zig",
+        "size_bytes": 45884,
+        "sha256": "78373531280d2a02f65df076ce87306af1dc33e19ff1006a97ee11d5fa10124c",
+        "backup_path": "E:/Zigrika-Work/backups/stage4b3-c1R1-prechange/files/common/src/filesystem_c1_test.zig",
+        "backup_size_bytes": 45884,
+        "backup_sha256": "78373531280d2a02f65df076ce87306af1dc33e19ff1006a97ee11d5fa10124c"
+      }
+    ],
+    "planned_new_files": [],
+    "possibly_modified_only_if_directly_related": [
+      "gamesv/src/logic/Scene.zig",
+      "gamesv/src/logic/handlers/scene.zig"
+    ]
+  },
+  "backup_manifest_file": "E:/Zigrika-Work/reports/stage4b3-c1R1-prechange-backup-hashes.json",
+  "r1_patch": {
+    "path": "E:/Zigrika-Work/reports/stage4b3-c1R1-git-diff.patch",
+    "baseline": "C1 baseline (backups/stage4b3-c1R1-prechange/files/<rel>)",
+    "size_bytes": 69406,
+    "sha256": "a88ffc8c5fb951af54dbf4fd8976b09def6c44c33045b52e952f11c4ddc01329",
+    "note": "Pure R1 delta relative to the C1 baseline, in git unified diff format (--no-index --no-prefix), not a git diff against HEAD (HEAD still shows the full C0+C1+R1 accumulated worktree diff). Verified with patch -p1 --dry-run on a copy of the C1 baseline: exit 0 (c1R1-logs/r1-patch-apply-check.log)."
+  },
+  "source_manifest_pre_post": {
+    "pre_count": 381,
+    "post_count": 381,
+    "added": [],
+    "removed": [],
+    "changed": [
+      "common/src/FileSystem.zig",
+      "common/src/filesystem_c1_test.zig"
+    ]
+  },
+  "state_manifest": {
+    "file_count": 53,
+    "total_bytes": 66716,
+    "changed_vs_pre": false
+  },
+  "assets_stats_unchanged": true,
+  "processes_after": {
+    "pre_count": 0,
+    "post_count": 0,
+    "post_lines": []
+  },
+  "deliverables_sha256": {
+    "stage4b3-c1R1-implementation-report.md": {
+      "size_bytes": 25767,
+      "sha256": "b04846252eea24a2e35d5d7e907921a200efba4cbf006cf53e4965f91fa0301f"
+    },
+    "stage4b3-c1R1-implementation-report.json": {
+      "size_bytes": 56592,
+      "sha256": "35a5fbddcadb05fc4336b2d20b2b129e7496899c6825b724e8768c4e6cd6a724"
+    },
+    "stage4b3-c1R1-git-diff.patch": {
+      "size_bytes": 69406,
+      "sha256": "a88ffc8c5fb951af54dbf4fd8976b09def6c44c33045b52e952f11c4ddc01329"
+    },
+    "stage4b3-c1R1-git-state-before-after.md": {
+      "size_bytes": 3001,
+      "sha256": "7e03592dfb8756e6d45e428025b1f37928044717aef32a60036e40f42354530a"
+    },
+    "stage4b3-c1R1-new-tests-log.txt": {
+      "size_bytes": 7177,
+      "sha256": "496e309de63d5fb7ceb9cd71e19fb2349060f096a7462b371e05e3ab884b86d8"
+    },
+    "stage4b3-c1R1-regression-tests-log.txt": {
+      "size_bytes": 27632,
+      "sha256": "47a9ffbd8bea0d87289e3935067f243125711d00a5c9e8c13e9f6f81da13ada5"
+    },
+    "stage4b3-c1R1-build-log.txt": {
+      "size_bytes": 3040,
+      "sha256": "2f08fad3018481140cec2520386d29f186fa57ccce77b7f226ba22f3b40181b3"
+    },
+    "stage4b3-c1R1-prechange-backup-hashes.json": {
+      "size_bytes": 1755,
+      "sha256": "4d0206921675590f67914560a28eecac42c9f09d9d0b8a37255677568b0e5e70"
+    },
+    "stage4b3-c1R1-test-results.json": {
+      "size_bytes": 51128,
+      "sha256": "425665334911b17be56deaeae9d1dfeead852858510db897d3b5d1b7309c7d01"
+    }
+  },
+  "note": "deliverables_sha256 excludes stage4b3-c1R1-file-hashes.json itself (self-referential hash); all other deliverables listed."
+}

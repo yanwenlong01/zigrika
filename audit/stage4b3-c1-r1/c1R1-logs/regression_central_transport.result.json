@@ -1,0 +1,26 @@
+{
+  "name": "regression_central_transport",
+  "command": [
+    "E:/Zigrika-Work/toolchain/zig-0.16.0/zig.exe",
+    "test",
+    "--dep",
+    "common",
+    "--dep",
+    "proto",
+    "-Mroot=gamesv/src/central_transport_test.zig",
+    "-Mcommon=common/src/root.zig",
+    "-Mproto=proto/src/root.zig"
+  ],
+  "cwd": "E:/Zigrika-Work/zigrika",
+  "started_at": "2026-12-25T22:45:14.933847+08:00",
+  "finished_at": "2026-12-25T22:45:20.638908+08:00",
+  "duration_seconds": 5.705,
+  "exit_code": 0,
+  "timed_out": false,
+  "stdout_log": "E:/Zigrika-Work/reports/c1R1-logs\\regression_central_transport.stdout.log",
+  "stderr_log": "E:/Zigrika-Work/reports/c1R1-logs\\regression_central_transport.stderr.log",
+  "stdout_bytes": 0,
+  "stderr_bytes": 563,
+  "stdout_tail": "",
+  "stderr_tail": "1/8 central_transport_test.test_0...OK\n2/8 network.test.central wake preserves simultaneous completions...OK\n3/8 network.test.canceled central waits do not become wake reasons...OK\n4/8 network.test.closed packet queue becomes a terminal wake reason...OK\n5/8 network.test.packet queue owns an inline copy...OK\n6/8 network.test.full packet queue applies backpressure until space is available...OK\n7/8 network.test.closing a full packet queue wakes its producer...OK\n8/8 network.test.transport work waits for either an event or its deadline...OK\nAll 8 tests passed.\n"
+}

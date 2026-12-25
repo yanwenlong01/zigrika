@@ -1,0 +1,253 @@
+{
+  "stage": "4B-3-C0",
+  "generated_at": "2026-12-25T21:49:46.291001+08:00",
+  "test_entry": {
+    "build_zig_has_test_step": false,
+    "evidence": "build.zig has no test step; `zig build --help` lists only install, uninstall, run-cfgsv, run-loginsv, run-gamesv, serve-all, clear-all. Tests are invoked via direct `zig test` with module flags, matching the prior P0 report.",
+    "command_pattern": "\"E:/Zigrika-Work/toolchain/zig-0.16.0/zig.exe\" test --dep common --dep proto -Mroot=<root> -Mcommon=common/src/root.zig -Mproto=proto/src/root.zig"
+  },
+  "p0_dedicated_test": {
+    "name": "p0_tests",
+    "root": "gamesv/src/network_reliability_p0_test.zig",
+    "result": {
+      "name": "p0_tests",
+      "command": [
+        "E:/Zigrika-Work/toolchain/zig-0.16.0/zig.exe",
+        "test",
+        "--dep",
+        "common",
+        "--dep",
+        "proto",
+        "-Mroot=gamesv/src/network_reliability_p0_test.zig",
+        "-Mcommon=common/src/root.zig",
+        "-Mproto=proto/src/root.zig"
+      ],
+      "cwd": "E:/Zigrika-Work/zigrika",
+      "started_at": "2026-12-25T21:46:24.277010+08:00",
+      "finished_at": "2026-12-25T21:46:24.748666+08:00",
+      "duration_seconds": 0.472,
+      "exit_code": 0,
+      "timed_out": false,
+      "stdout_log": "E:/Zigrika-Work/reports/c0-logs\\p0_tests.stdout.log",
+      "stderr_log": "E:/Zigrika-Work/reports/c0-logs\\p0_tests.stderr.log",
+      "stdout_bytes": 0,
+      "stderr_bytes": 7687,
+      "stdout_tail": "",
+      "stderr_tail": "ines...OK\n47/76 logic.schedulers.BuffTimerScheduler.test.preserved missing deadlines are reconstructed without application execution...OK\n48/76 logic.schedulers.BuffTimerScheduler.test.new buff scheduling installs future deadlines only...OK\n49/76 logic.schedulers.BuffTimerScheduler.test.peeking a due entry retains it until completion...OK\n50/76 logic.schedulers.BuffTimerScheduler.test.expiration disposition removes or retains configured stacks...OK\n51/76 logic.schedulers.BuffTimerScheduler.test.partial expiration rearms duration and refreshes periodic cadence...OK\n52/76 logic.schedulers.BuffTimerScheduler.test.partial expiration preserves periodic phase when configured...OK\n53/76 logic.schedulers.BuffTimerScheduler.test.partial expiration cancels non-positive configured duration...OK\n54/76 logic.schedulers.BuffTimerScheduler.test.failed expiry preparation defers its handle without blocking others...OK\n55/76 logic.schedulers.BuffTimerScheduler.test.periodic failure retains the next aligned deadline...OK\n56/76 logic.schedulers.BuffTimerScheduler.test.failure retry deadlines clamp without wrapping...OK\n57/76 logic.schedulers.BuffTimerScheduler.test.buff seconds convert to milliseconds with flooring and saturation...OK\n58/76 logic.schedulers.BuffTimerScheduler.test.buff deadlines saturate without wrapping...OK\n59/76 logic.schedulers.BuffTimerScheduler.test.remaining buff duration handles integer timestamp limits...OK\n60/76 logic.schedulers.DirtySaveQueue.test.dirty save deadline starts on the first mutation and is not postponed...OK\n61/76 logic.schedulers.DirtySaveQueue.test.all dirty paths arm one deadline and successful completion clears it...OK\n62/76 logic.schedulers.DirtySaveQueue.test.failed completion retains dirty state and schedules a stable retry...OK\n63/76 logic.schedulers.DirtySaveQueue.test.due dirty save enqueues one timestamped event...OK\n64/76 logic.schedulers.DirtySaveQueue.test.dirty save deadlines clamp without wrapping...OK\n65/76 logic.SceneTime.test.current flow timestamp follows dilation...OK\n66/76 logic.SceneTime.test.dilation changes materialize elapsed flow at the previous rate...OK\n67/76 logic.SceneTime.test.lazy reads do not mutate or accumulate rounding drift...OK\n68/76 logic.SceneTime.test.fractional flow survives repeated reanchoring...OK\n69/76 logic.SceneTime.test.non-finite dilation is ignored...OK\n70/76 logic.SceneTime.test.huge finite dilation is ignored...OK\n71/76 logic.SceneTime.test.flow timestamps saturate in both directions...OK\n72/76 logic.SceneTime.test.extreme monotonic timestamps do not overflow elapsed time...OK\n73/76 logic.SceneTime.test.reanchoring after saturation remains safe...OK\n74/76 logic.schedulers.FsmWakeScheduler.test.wake delay follows dirty work and the earliest deadline...OK\n75/76 logic.schedulers.FsmWakeScheduler.test.wake delay follows rescheduling cancellation and entity removal...OK\n76/76 logic.schedulers.FsmWakeScheduler.test.wake delay clamps widened subtraction...OK\nAll 76 tests passed.\n"
+    },
+    "total": 76,
+    "passed": 76,
+    "failed": 0,
+    "skipped_by_runner": 0,
+    "exit_code": 0,
+    "new_p0_cases": {
+      "A": 6,
+      "B": 6,
+      "C": 8,
+      "total": 20,
+      "all_ok": true
+    },
+    "breakdown": {
+      "total_runner_lines": 76,
+      "ok_lines": 76,
+      "failed_lines": [],
+      "skipped_lines": [
+        "40/76 logic.schedulers.BuffTimerScheduler.test.periodic deadlines preserve phase while skipping missed pulses...OK",
+        "43/76 logic.schedulers.BuffTimerScheduler.test.inactive periodic buffs skip effects while retaining cadence...OK"
+      ],
+      "final_line": "All 76 tests passed.",
+      "p0_case_count_expected": 20,
+      "p0_cases_found": 20,
+      "p0_cases_ok": 20,
+      "all_20_p0_ok": true,
+      "missing_p0": [],
+      "p0_cases": {
+        "A-T1": {
+          "line": "1/76 network_reliability_p0_test.test.stage4b3 P0-1 A-T1 protobuf encode allocation failure is not swallowed...OK",
+          "ok": true,
+          "index": "1"
+        },
+        "A-T2": {
+          "line": "2/76 network_reliability_p0_test.test.stage4b3 P0-1 A-T2 encryption scratch buffer OOM returns OutOfMemory...OK",
+          "ok": true,
+          "index": "2"
+        },
+        "A-T3": {
+          "line": "3/76 network_reliability_p0_test.test.stage4b3 P0-1 A-T3 encryption write allocation failure returns error...OK",
+          "ok": true,
+          "index": "3"
+        },
+        "A-T4": {
+          "line": "4/76 network_reliability_p0_test.test.stage4b3 P0-1 A-T4 finalize-stage output growth failure returns error...OK",
+          "ok": true,
+          "index": "4"
+        },
+        "A-T5": {
+          "line": "5/76 network_reliability_p0_test.test.stage4b3 P0-1 A-T5 every allocation failure returns an error without leaks...OK",
+          "ok": true,
+          "index": "5"
+        },
+        "A-T6": {
+          "line": "6/76 network_reliability_p0_test.test.stage4b3 P0-1 A-T6 encoded encrypted frame remains protocol compatible...OK",
+          "ok": true,
+          "index": "6"
+        },
+        "B-T1": {
+          "line": "7/76 network_reliability_p0_test.test.stage4b3 P0-2 B-T1 production Connection requires a non-optional handle...OK",
+          "ok": true,
+          "index": "7"
+        },
+        "B-T2": {
+          "line": "8/76 network_reliability_p0_test.test.stage4b3 P0-2 B-T2 gameplay state binds and sends through the provided handle...OK",
+          "ok": true,
+          "index": "8"
+        },
+        "B-T3": {
+          "line": "9/76 network_reliability_p0_test.test.stage4b3 P0-2 B-T3 send after handle close is rejected...OK",
+          "ok": true,
+          "index": "9"
+        },
+        "B-T4": {
+          "line": "10/76 network_reliability_p0_test.test.stage4b3 P0-2 B-T4 gameplay connection does not own or outlive the handle...OK",
+          "ok": true,
+          "index": "10"
+        },
+        "B-T5": {
+          "line": "11/76 network_reliability_p0_test.test.stage4b3 P0-2 B-T5 independent handles do not share close state...OK",
+          "ok": true,
+          "index": "11"
+        },
+        "B-T6": {
+          "line": "12/76 network_reliability_p0_test.test.stage4b3 P0-2 B-T6 test fixture initializes explicit close state...OK",
+          "ok": true,
+          "index": "12"
+        },
+        "C-T1": {
+          "line": "13/76 network_reliability_p0_test.test.stage4b3 P0-3 C-T1 putOne Closed fails closed and records send_failed...OK",
+          "ok": true,
+          "index": "13"
+        },
+        "C-T2": {
+          "line": "14/76 network_reliability_p0_test.test.stage4b3 P0-3 C-T2 putOne Canceled closes an active handle...OK",
+          "ok": true,
+          "index": "14"
+        },
+        "C-T3": {
+          "line": "15/76 network_reliability_p0_test.test.stage4b3 P0-3 C-T3 closing handle wakes blocked producer and keeps first reason...OK",
+          "ok": true,
+          "index": "15"
+        },
+        "C-T4": {
+          "line": "16/76 network_reliability_p0_test.test.stage4b3 P0-3 C-T4 queued frame persists after immediate close without new sends...OK",
+          "ok": true,
+          "index": "16"
+        },
+        "C-T5": {
+          "line": "17/76 network_reliability_p0_test.test.stage4b3 P0-3 C-T5 frame taken by transport is unaffected by later close...OK",
+          "ok": true,
+          "index": "17"
+        },
+        "C-T6": {
+          "line": "18/76 network_reliability_p0_test.test.stage4b3 P0-3 C-T6 death response encode failure rejects later EntityRemoveNotify...OK",
+          "ok": true,
+          "index": "18"
+        },
+        "C-T7": {
+          "line": "19/76 network_reliability_p0_test.test.stage4b3 P0-3 C-T7 first close reason is never overwritten...OK",
+          "ok": true,
+          "index": "19"
+        },
+        "C-T8": {
+          "line": "20/76 network_reliability_p0_test.test.stage4b3 P0-3 C-T8 failure on player A does not close player B...OK",
+          "ok": true,
+          "index": "20"
+        }
+      }
+    },
+    "raw_log": "E:/Zigrika-Work/reports/stage4b3-c0-p0-tests-log.txt"
+  },
+  "regression_roots": [
+    {
+      "name": "session_supervisor",
+      "root": "gamesv/src/session_supervisor_test.zig",
+      "command": "E:/Zigrika-Work/toolchain/zig-0.16.0/zig.exe test --dep common --dep proto -Mroot=gamesv/src/session_supervisor_test.zig -Mcommon=common/src/root.zig -Mproto=proto/src/root.zig",
+      "started_at": "2026-12-25T21:46:29.166998+08:00",
+      "finished_at": "2026-12-25T21:46:29.659163+08:00",
+      "duration_seconds": 0.492,
+      "exit_code": 0,
+      "total": 61,
+      "passed": 61,
+      "failed": 0,
+      "skipped": 0,
+      "raw_stdout_log": "E:/Zigrika-Work/reports/c0-logs\\regression_session_supervisor.stdout.log",
+      "raw_stderr_log": "E:/Zigrika-Work/reports/c0-logs\\regression_session_supervisor.stderr.log",
+      "matches_prior_report": true,
+      "note": null
+    },
+    {
+      "name": "central_transport",
+      "root": "gamesv/src/central_transport_test.zig",
+      "command": "E:/Zigrika-Work/toolchain/zig-0.16.0/zig.exe test --dep common --dep proto -Mroot=gamesv/src/central_transport_test.zig -Mcommon=common/src/root.zig -Mproto=proto/src/root.zig",
+      "started_at": "2026-12-25T21:46:29.886564+08:00",
+      "finished_at": "2026-12-25T21:46:30.365863+08:00",
+      "duration_seconds": 0.479,
+      "exit_code": 0,
+      "total": 8,
+      "passed": 8,
+      "failed": 0,
+      "skipped": 0,
+      "raw_stdout_log": "E:/Zigrika-Work/reports/c0-logs\\regression_central_transport.stdout.log",
+      "raw_stderr_log": "E:/Zigrika-Work/reports/c0-logs\\regression_central_transport.stderr.log",
+      "matches_prior_report": true,
+      "note": null
+    },
+    {
+      "name": "kcp_transport",
+      "root": "gamesv/src/kcp_transport_test.zig",
+      "command": "E:/Zigrika-Work/toolchain/zig-0.16.0/zig.exe test --dep common --dep proto -Mroot=gamesv/src/kcp_transport_test.zig -Mcommon=common/src/root.zig -Mproto=proto/src/root.zig",
+      "started_at": "2026-12-25T21:46:30.595033+08:00",
+      "finished_at": "2026-12-25T21:46:31.059727+08:00",
+      "duration_seconds": 0.465,
+      "exit_code": 0,
+      "total": 21,
+      "passed": 21,
+      "failed": 0,
+      "skipped": 0,
+      "raw_stdout_log": "E:/Zigrika-Work/reports/c0-logs\\regression_kcp_transport.stdout.log",
+      "raw_stderr_log": "E:/Zigrika-Work/reports/c0-logs\\regression_kcp_transport.stderr.log",
+      "matches_prior_report": true,
+      "note": "ikcp inner test prints OK on the following line; official final line is 'All 21 tests passed.'"
+    },
+    {
+      "name": "buff_timer_scheduler",
+      "root": "gamesv/src/buff_timer_scheduler_test.zig",
+      "command": "E:/Zigrika-Work/toolchain/zig-0.16.0/zig.exe test --dep common --dep proto -Mroot=gamesv/src/buff_timer_scheduler_test.zig -Mcommon=common/src/root.zig -Mproto=proto/src/root.zig",
+      "started_at": "2026-12-25T21:46:31.332135+08:00",
+      "finished_at": "2026-12-25T21:46:32.021964+08:00",
+      "duration_seconds": 0.69,
+      "exit_code": 0,
+      "total": 72,
+      "passed": 72,
+      "failed": 0,
+      "skipped": 0,
+      "raw_stdout_log": "E:/Zigrika-Work/reports/c0-logs\\regression_buff_timer_scheduler.stdout.log",
+      "raw_stderr_log": "E:/Zigrika-Work/reports/c0-logs\\regression_buff_timer_scheduler.stderr.log",
+      "matches_prior_report": true,
+      "note": null
+    }
+  ],
+  "totals": {
+    "root_invocations": 5,
+    "tests_executed_sum": 238,
+    "tests_passed_sum": 238,
+    "tests_failed_sum": 0,
+    "all_exit_codes_zero": true,
+    "overlap_note": "Test roots import shared modules; the same underlying tests can appear in multiple roots (as in the prior report). Sums are per-root runner counts and include overlaps."
+  },
+  "failures": [],
+  "not_run": [
+    "zig build test (no such build step exists)",
+    "integration tests starting cfgsv/loginsv/gamesv listeners (prohibited)",
+    "client/Helios/KRSDK/launcher tests (prohibited)"
+  ]
+}

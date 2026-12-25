@@ -1,0 +1,54 @@
+C0 build log (stage 4B-3-C0) - all commands executed in E:/Zigrika-Work/zigrika with zig 0.16.0
+Note: default zig build uses the workcopy cache (.zig-cache/zig-out); fresh_build uses isolated cache/prefix under reports/c0-logs and does not modify workcopy cache or sources.
+
+===== zig build (default step) =====
+command: E:/Zigrika-Work/toolchain/zig-0.16.0/zig.exe build
+cwd: E:/Zigrika-Work/zigrika
+started_at: 2026-12-25T21:46:18.515711+08:00
+finished_at: 2026-12-25T21:46:19.283329+08:00
+duration_seconds: 0.768
+exit_code: 0
+--- stdout (0 bytes) ---
+--- stderr (0 bytes) ---
+===== end zig build (default step) =====
+
+===== zig build --summary all =====
+command: E:/Zigrika-Work/toolchain/zig-0.16.0/zig.exe build --summary all
+cwd: E:/Zigrika-Work/zigrika
+started_at: 2026-12-25T21:46:23.355151+08:00
+finished_at: 2026-12-25T21:46:24.052888+08:00
+duration_seconds: 0.698
+exit_code: 0
+--- stdout (0 bytes) ---
+--- stderr (360 bytes) ---
+Build Summary: 7/7 steps succeeded
+install cached
++- install zigrika-cfgsv cached
+|  +- compile exe zigrika-cfgsv Debug native cached 359ms MaxRSS:18M
++- install zigrika-loginsv cached
+|  +- compile exe zigrika-loginsv Debug native cached 358ms MaxRSS:18M
++- install zigrika-gamesv cached
+   +- compile exe zigrika-gamesv Debug native cached 358ms MaxRSS:18M
+
+===== end zig build --summary all =====
+
+===== zig build (isolated fresh cache/prefix) --summary all =====
+command: E:/Zigrika-Work/toolchain/zig-0.16.0/zig.exe build --cache-dir E:/Zigrika-Work/reports/c0-logs/c0-fresh-cache --global-cache-dir E:/Zigrika-Work/reports/c0-logs/c0-fresh-global --prefix E:/Zigrika-Work/reports/c0-logs/c0-fresh-out --summary all
+cwd: E:/Zigrika-Work/zigrika
+started_at: 2026-12-25T21:47:09.010059+08:00
+finished_at: 2026-12-25T21:48:40.286428+08:00
+duration_seconds: 91.276
+exit_code: 0
+--- stdout (0 bytes) ---
+--- stderr (362 bytes) ---
+Build Summary: 7/7 steps succeeded
+install success
++- install zigrika-cfgsv success
+|  +- compile exe zigrika-cfgsv Debug native success 58s MaxRSS:262M
++- install zigrika-loginsv success
+|  +- compile exe zigrika-loginsv Debug native success 58s MaxRSS:329M
++- install zigrika-gamesv success
+   +- compile exe zigrika-gamesv Debug native success 58s MaxRSS:2G
+
+===== end zig build (isolated fresh cache/prefix) --summary all =====
+

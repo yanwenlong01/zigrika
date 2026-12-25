@@ -1,0 +1,17 @@
+1/16 filesystem_c1_test.test.R1-T01 FileLock holder readFile completes while waiter blocks on same path lock...OK
+2/16 filesystem_c1_test.test.R1-T02 FileLock holder writeFile completes while waiter blocks on same path lock...OK
+3/16 filesystem_c1_test.test.R1-T03 FileLock holder deleteFile completes while waiter blocks on same path lock...OK
+4/16 filesystem_c1_test.test.R1-T04 multiple threads lock, read and write the same path concurrently...OK
+5/16 filesystem_c1_test.test.R1-T05 deleteTree during active FileLock detaches entry and destroys on last lease...OK
+6/16 filesystem_c1_test.test.R1-T06 concurrent lock acquisition, cancellation and deletion interleave...OK
+7/16 filesystem_c1_test.test.R1-T07 write failure truncation invalidates old cache before next read...OK
+8/16 filesystem_c1_test.test.R1-T08 write failure with unchanged mtime still invalidates cache...OK
+9/16 filesystem_c1_test.test.R1-T09 successful write keeps disk and cache consistent...OK
+10/16 filesystem_c1_test.test.R1-T10 cache update failure with active lease never leaves stale map entry...OK
+11/16 filesystem_c1_test.test.R1-T11 delete failure contracts keep disk and cache explicitly consistent...OK
+12/16 filesystem_c1_test.test.R1-T12 lock failure after new cache entry creation leaves no cache or lock...OK
+13/16 filesystem_c1_test.test.R1-T13 file disappearing during lock acquisition releases path lock and cache entry...OK
+14/16 filesystem_c1_test.test.R1-T14 repeated unlock calls do not double-release entries or locks...OK
+15/16 filesystem_c1_test.test.R1-T15 detach then last lease release destroys Entry exactly once...OK
+16/16 filesystem_c1_test.test.R1-T16 map_lock stays available while disk write is blocked...OK
+All 16 tests passed.

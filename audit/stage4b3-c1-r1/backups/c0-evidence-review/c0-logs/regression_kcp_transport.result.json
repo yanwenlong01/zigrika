@@ -1,0 +1,26 @@
+{
+  "name": "regression_kcp_transport",
+  "command": [
+    "E:/Zigrika-Work/toolchain/zig-0.16.0/zig.exe",
+    "test",
+    "--dep",
+    "common",
+    "--dep",
+    "proto",
+    "-Mroot=gamesv/src/kcp_transport_test.zig",
+    "-Mcommon=common/src/root.zig",
+    "-Mproto=proto/src/root.zig"
+  ],
+  "cwd": "E:/Zigrika-Work/zigrika",
+  "started_at": "2026-12-25T21:46:30.595033+08:00",
+  "finished_at": "2026-12-25T21:46:31.059727+08:00",
+  "duration_seconds": 0.465,
+  "exit_code": 0,
+  "timed_out": false,
+  "stdout_log": "E:/Zigrika-Work/reports/c0-logs\\regression_kcp_transport.stdout.log",
+  "stderr_log": "E:/Zigrika-Work/reports/c0-logs\\regression_kcp_transport.stderr.log",
+  "stdout_bytes": 0,
+  "stderr_bytes": 1752,
+  "stdout_tail": "",
+  "stderr_tail": "1/21 kcp_transport_test.test_0...OK\n2/21 network.KcpTransport.test.stream assembler accepts split prefixes bodies and multiple messages...OK\n3/21 network.KcpTransport.test.stream assembler frees truncated storage on reset and deinit...OK\n4/21 network.KcpTransport.test.stream assembler accepts the maximum prefix and recovers from allocation failure...OK\n5/21 network.KcpTransport.test.KCP rejects malformed and truncated packet input...OK\n6/21 network.KcpTransport.test.indexed transport deadlines update and order deterministically...OK\n7/21 network.KcpTransport.test.conversation IDs are monotonic and skip active values after wrap...OK\n8/21 network.KcpTransport.test.two phase idle deadlines use selected policy...OK\n9/21 network.KcpTransport.test.deadline arithmetic clamps without wrapping...OK\n10/21 network.KcpTransport.test.packet routing matches the complete registered endpoint...OK\n11/21 network.KcpTransport.test.closed conversation IDs leave active packet routing immediately...OK\n12/21 network.KcpTransport.test.transport work budget enforces action and time limits after one action...OK\n13/21 network.test.central wake preserves simultaneous completions...OK\n14/21 network.test.canceled central waits do not become wake reasons...OK\n15/21 network.test.closed packet queue becomes a terminal wake reason...OK\n16/21 network.test.packet queue owns an inline copy...OK\n17/21 network.test.full packet queue applies backpressure until space is available...OK\n18/21 network.test.closing a full packet queue wakes its producer...OK\n19/21 network.test.transport work waits for either an event or its deadline...OK\n20/21 network.kcp.test.ikcp test...[default] (debug): [RO] 64 bytes\nOK\n21/21 network.kcp.test.1itimediff...OK\nAll 21 tests passed.\n"
+}

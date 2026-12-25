@@ -1,0 +1,95 @@
+{
+  "git": {
+    "pre_head": "2f94ef5af65d4e8b3b09ab372d0bf576829cda81",
+    "post_head": "2f94ef5af65d4e8b3b09ab372d0bf576829cda81",
+    "head_unchanged": true,
+    "pre_branch": "master",
+    "post_branch": "master",
+    "pre_status_short": [
+      " M common/src/FileSystem.zig",
+      " M gamesv/src/logic/Scene.zig",
+      " M gamesv/src/logic/handlers/scene.zig",
+      " M gamesv/src/network/Connection.zig",
+      " M gamesv/src/network/Message.zig",
+      "?? common/src/filesystem_c1_test.zig",
+      "?? gamesv/src/filesystem_c1_integration_test.zig",
+      "?? gamesv/src/network_reliability_p0_test.zig"
+    ],
+    "post_status_short": [
+      " M common/src/FileSystem.zig",
+      " M gamesv/src/logic/Scene.zig",
+      " M gamesv/src/logic/handlers/scene.zig",
+      " M gamesv/src/network/Connection.zig",
+      " M gamesv/src/network/Message.zig",
+      "?? common/src/filesystem_c1_test.zig",
+      "?? gamesv/src/filesystem_c1_integration_test.zig",
+      "?? gamesv/src/network_reliability_p0_test.zig"
+    ],
+    "pre_diff_sha256": "7b2017d465df95d87c2e49cc12e17cfc8f468d357286c077a5034ebbfff3281f",
+    "post_diff_sha256": "6d35c0fd10f5c612c95f635c8e9db04b0604b8d3cbf2ac7a5715bf8f17dd83c0",
+    "diff_sha_changed": true
+  },
+  "p0_files": {
+    "gamesv/src/network/Message.zig": {
+      "pre_sha256": "e28397a0c1016d83808fdb59597e19113b43c2469a67fe853002a48a3ed4e6ba",
+      "post_sha256": "e28397a0c1016d83808fdb59597e19113b43c2469a67fe853002a48a3ed4e6ba",
+      "unchanged": true
+    },
+    "gamesv/src/network/Connection.zig": {
+      "pre_sha256": "5d06eca49380048bc8b04d8ff2c29206c1d407888dfb2684722fa4b59156fea3",
+      "post_sha256": "5d06eca49380048bc8b04d8ff2c29206c1d407888dfb2684722fa4b59156fea3",
+      "unchanged": true
+    },
+    "gamesv/src/network_reliability_p0_test.zig": {
+      "pre_sha256": "4154569586d7bc4f6b069dbbafbdaa29f6320e0cdd30be36a207fb7dcbb61ba5",
+      "post_sha256": "4154569586d7bc4f6b069dbbafbdaa29f6320e0cdd30be36a207fb7dcbb61ba5",
+      "unchanged": true
+    }
+  },
+  "source_manifest": {
+    "pre_count": 381,
+    "post_count": 381,
+    "added": [],
+    "removed": [],
+    "changed": [
+      "common/src/FileSystem.zig",
+      "common/src/filesystem_c1_test.zig"
+    ]
+  },
+  "key_files_changed": [],
+  "state_manifest": {
+    "pre_count": 53,
+    "post_count": 53,
+    "added": [],
+    "removed": [],
+    "changed": []
+  },
+  "assets_stats": {
+    "pre": {
+      "exists": true,
+      "file_count": 1914,
+      "total_bytes": 782631018,
+      "max_mtime_ns": 1794926611946534100
+    },
+    "post": {
+      "exists": true,
+      "file_count": 1914,
+      "total_bytes": 782631018,
+      "max_mtime_ns": 1794926611946534100
+    },
+    "unchanged": true
+  },
+  "processes": {
+    "pre_count": 0,
+    "post_count": 0,
+    "post_lines": []
+  },
+  "zig_version": {
+    "pre": "0.16.0",
+    "post": "0.16.0"
+  },
+  "timestamps": {
+    "pre": "2026-12-25T22:35:48.192937+08:00",
+    "post": "2026-12-25T22:49:25.379203+08:00"
+  }
+}

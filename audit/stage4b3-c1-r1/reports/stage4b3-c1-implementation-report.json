@@ -1,0 +1,623 @@
+{
+  "stage": "4B-3-C1",
+  "title": "FileSystem 一致性问题修复实施报告",
+  "verdict": "PASS_SELF_CHECK_PENDING_INDEPENDENT_REVIEW",
+  "generated_at": "2026-12-25T22:25:02.298008+08:00",
+  "workcopy": "E:/Zigrika-Work/zigrika",
+  "original_source": "D:/Zigrika",
+  "original_source_touched": false,
+  "fixed_head": "2f94ef5af65d4e8b3b09ab372d0bf576829cda81",
+  "head_before": "2f94ef5af65d4e8b3b09ab372d0bf576829cda81",
+  "head_after": "2f94ef5af65d4e8b3b09ab372d0bf576829cda81",
+  "head_unchanged": true,
+  "branch": "master",
+  "zig": {
+    "version": "0.16.0",
+    "binary": "E:/Zigrika-Work/toolchain/zig-0.16.0/zig.exe"
+  },
+  "execution_window": {
+    "pre_snapshot_at": "2026-12-25T22:08:09.295160+08:00",
+    "post_snapshot_at": "2026-12-25T22:21:06.584658+08:00",
+    "test_and_build_window": "2026-12-25T22:15:37+08:00 .. 2026-12-25T22:20:59+08:00"
+  },
+  "scope": {
+    "authorized": "C1 only: read-only FileSystem call-chain audit, fix confirmed FileSystem consistency issues, add unit and fault-injection tests, format check, builds and tests, backups/evidence",
+    "not_authorized": [
+      "C2",
+      "git commit/add/stash/reset/checkout/clean/rebase/merge",
+      "starting servers/clients/Launcher",
+      "serve-all/run-*/clear-all",
+      "modifying P0 three files",
+      "modifying state/client/config",
+      "network/dependency/zig upgrades",
+      "deleting backups/reports/caches"
+    ],
+    "files_modified": [
+      "common/src/FileSystem.zig",
+      "gamesv/src/logic/Scene.zig",
+      "gamesv/src/logic/handlers/scene.zig"
+    ],
+    "files_added": [
+      "common/src/filesystem_c1_test.zig",
+      "gamesv/src/filesystem_c1_integration_test.zig"
+    ],
+    "git_commit_executed": false,
+    "c2_entered": false,
+    "services_or_clients_started": false
+  },
+  "prechange_backup": {
+    "dir": "E:/Zigrika-Work/backups/stage4b3-c1-prechange",
+    "manifest_copy": "E:/Zigrika-Work/reports/stage4b3-c1-prechange-backup-hashes.json",
+    "verified_matching_original": true,
+    "files": [
+      {
+        "original_path": "E:/Zigrika-Work/zigrika/common/src/FileSystem.zig",
+        "relative_path": "common/src/FileSystem.zig",
+        "size_bytes": 12953,
+        "sha256": "9b5d57f645794f822626febf67067b3eae4d0b987d0d9dccbe5b1680666c5904",
+        "backup_path": "E:/Zigrika-Work/backups/stage4b3-c1-prechange/files/common/src/FileSystem.zig",
+        "backup_size_bytes": 12953,
+        "backup_sha256": "9b5d57f645794f822626febf67067b3eae4d0b987d0d9dccbe5b1680666c5904"
+      },
+      {
+        "original_path": "E:/Zigrika-Work/zigrika/gamesv/src/logic/Scene.zig",
+        "relative_path": "gamesv/src/logic/Scene.zig",
+        "size_bytes": 36587,
+        "sha256": "ef627158efb9df49222fd5732ccd8c1f2c5da4ca1e174493a095914ca1e22115",
+        "backup_path": "E:/Zigrika-Work/backups/stage4b3-c1-prechange/files/gamesv/src/logic/Scene.zig",
+        "backup_size_bytes": 36587,
+        "backup_sha256": "ef627158efb9df49222fd5732ccd8c1f2c5da4ca1e174493a095914ca1e22115"
+      },
+      {
+        "original_path": "E:/Zigrika-Work/zigrika/gamesv/src/logic/handlers/scene.zig",
+        "relative_path": "gamesv/src/logic/handlers/scene.zig",
+        "size_bytes": 27987,
+        "sha256": "190890a039c88a219f1597d5c3169855b33a52a9f218ae96660c383ce0225ab5",
+        "backup_path": "E:/Zigrika-Work/backups/stage4b3-c1-prechange/files/gamesv/src/logic/handlers/scene.zig",
+        "backup_size_bytes": 27987,
+        "backup_sha256": "190890a039c88a219f1597d5c3169855b33a52a9f218ae96660c383ce0225ab5"
+      }
+    ],
+    "planned_new_files": [
+      "common/src/filesystem_c1_test.zig",
+      "gamesv/src/filesystem_c1_integration_test.zig"
+    ]
+  },
+  "changes_summary": [
+    {
+      "file": "common/src/FileSystem.zig",
+      "type": "modified",
+      "numstat": {
+        "added": 533,
+        "deleted": 143
+      },
+      "patch_lines": "1-803",
+      "size_before": 12953,
+      "size_after": 28212,
+      "sha256_before": "9b5d57f645794f822626febf67067b3eae4d0b987d0d9dccbe5b1680666c5904",
+      "sha256_after": "2aa0d723e857d7d5264c5e8ad805fae41913fa83a04227e912c6bea63d685c21",
+      "reasons": [
+        "state paths were built ad hoc with 'state/...' prefix and cwd dependence",
+        "cache/lock protocol allowed stale cache, wrong write/delete ordering, dangling FileLock entries and missing prefix invalidation"
+      ],
+      "key_changes": [
+        "single state root fs.root_dir; canonical root-relative '/' keys validated by validateStatePath; shared sceneDataDirPath/sceneDirPath/sceneEntityDirPath/entityDirPath builders",
+        "hasPathPrefix component-boundary check; dropCachePrefixLocked for deleteTree invalidation",
+        "heap FileEntry with refcount/detached/active_lease_id/owner_thread; map_lock protocol and file_lock only in lockFile; nanosecond mtime",
+        "writeFile prepares cache allocations before disk write and updates cache only after disk success",
+        "deleteFile deletes disk first then detaches cache; deleteTree always drops prefix cache and returns original IO error",
+        "lockFile missing-file returns null with no cache/lock; failure branches unlock; same-thread reentrancy returns FileLockReentrant; unlock uses cmpxchgStrong and entry-owned path; replace write occurs after lock release",
+        "test-only fault injection TestFault and debug diagnostics default to null/0"
+      ],
+      "rollback": "copy backup file over target; see rollback section"
+    },
+    {
+      "file": "gamesv/src/logic/Scene.zig",
+      "type": "modified",
+      "numstat": {
+        "added": 18,
+        "deleted": 29
+      },
+      "patch_lines": "804-906",
+      "size_before": 36587,
+      "size_after": 36528,
+      "sha256_before": "ef627158efb9df49222fd5732ccd8c1f2c5da4ca1e174493a095914ca1e22115",
+      "sha256_after": "cd44f743e45a881affdba203287ddcf1118414aba76087d2bb29f01f0771a2da",
+      "reasons": [
+        "clear_entities and delete hardcoded cwd state/... paths and bypassed FileSystem cache invalidation",
+        "delete only removed a directory key from a file-path keyed cache",
+        "init errdefer ordering leaked loaded values on later failure; deinit swallowed clear_entities errors"
+      ],
+      "key_changes": [
+        "clear_entities uses FileSystem.sceneEntityDirPath + fs.deleteTree",
+        "init adds errdefer deinit for instance/formation_info/explore_tools_info and removes misplaced whole-scene errdefer",
+        "deinit logs clear_entities failure and continues releasing",
+        "delete uses FileSystem.entityDirPath + fs.deleteTree"
+      ],
+      "rollback": "copy backup file over target"
+    },
+    {
+      "file": "gamesv/src/logic/handlers/scene.zig",
+      "type": "modified",
+      "numstat": {
+        "added": 20,
+        "deleted": 10
+      },
+      "patch_lines": "907-956",
+      "size_before": 27987,
+      "size_after": 28543,
+      "sha256_before": "190890a039c88a219f1597d5c3169855b33a52a9f218ae96660c383ce0225ab5",
+      "sha256_after": "4da8b1d661f72a2924620cb4cbd64d278a978c0f6a133f196821ffed4b0d2345",
+      "reasons": [
+        "has_scene_data opened cwd 'state/player/{d}/scene', inconsistent with custom --state-dir",
+        "all IO errors were treated as 'no data', risking default-overwrite of existing state"
+      ],
+      "key_changes": [
+        "has_scene_data remains private, uses FileSystem.sceneDataDirPath + fs.hasSubdirectory, propagates non-FileNotFound errors (fail closed)",
+        "nested pub const TestHooks.hasSceneData exposes same implementation to tests without being reflected as a top-level event handler",
+        "onInitialSceneJoin propagates has_scene_data errors with try"
+      ],
+      "rollback": "copy backup file over target"
+    },
+    {
+      "file": "common/src/filesystem_c1_test.zig",
+      "type": "added",
+      "patch_lines": "957-2116",
+      "size_after": 45884,
+      "sha256_after": "78373531280d2a02f65df076ce87306af1dc33e19ff1006a97ee11d5fa10124c",
+      "test_count": 33,
+      "rollback": "delete file (untracked)"
+    },
+    {
+      "file": "gamesv/src/filesystem_c1_integration_test.zig",
+      "type": "added",
+      "patch_lines": "2117-2359",
+      "size_after": 9845,
+      "sha256_after": "6c014291e59d4eba82622b7ade7a807d3ec2fc83b40d00735a9174a81c42a6f4",
+      "test_count": 4,
+      "note": "module graph also pulls in 13 existing Scene/SceneTime/FsmWakeScheduler tests",
+      "rollback": "delete file (untracked)"
+    }
+  ],
+  "requirements": {
+    "C1-1": {
+      "status": "passed_executed",
+      "implementation": "FileSystem.zig unified root_dir, validateStatePath, shared path builders; Scene.zig and handlers/scene.zig use builders and fs APIs",
+      "tests": [
+        "C1-P01",
+        "C1-P02",
+        "C1-P03",
+        "C1-P04",
+        "C1-P05",
+        "C1-P06",
+        "C1-P07",
+        "C1-P08",
+        "C1-I01",
+        "C1-I02",
+        "C1-I03",
+        "C1-I04"
+      ]
+    },
+    "C1-2": {
+      "status": "passed_executed_with_design_note",
+      "implementation": "FileEntry refcount/detached/lease, map_lock protocol, mtime validation, allocation-before-write, delete-after-disk",
+      "tests": [
+        "C1-C01",
+        "C1-C02",
+        "C1-C03",
+        "C1-C04",
+        "C1-C05",
+        "C1-C06",
+        "C1-C07",
+        "C1-C09",
+        "C1-C10",
+        "C1-C11",
+        "C1-C12",
+        "C1-L07",
+        "C1-F06",
+        "C1-F07",
+        "C1-F08"
+      ],
+      "design_note": "global map_lock contention under high real concurrency not benchmarked; short critical sections and tests show no issue"
+    },
+    "C1-3": {
+      "status": "passed_executed",
+      "implementation": "lockFile missing/stat/refresh/lock/reentrant branches release lock; cmpxchgStrong single release; refcount keeps entry alive; unlock uses owned path",
+      "tests": [
+        "C1-L01",
+        "C1-L02",
+        "C1-L03",
+        "C1-L04",
+        "C1-L05",
+        "C1-L06",
+        "C1-L07",
+        "C1-F01",
+        "C1-F07"
+      ]
+    },
+    "C1-4": {
+      "status": "passed_executed",
+      "implementation": "writeFile disk first then cache with preallocation; deleteFile disk first then cache; failures keep prior cache consistent",
+      "tests": [
+        "C1-C02",
+        "C1-C03",
+        "C1-C05",
+        "C1-C09",
+        "C1-C10",
+        "C1-L05",
+        "C1-F04",
+        "C1-F06"
+      ]
+    },
+    "C1-5": {
+      "status": "passed_executed",
+      "implementation": "hasPathPrefix component boundary; dropCachePrefixLocked on deleteTree success/failure; adjacent paths unaffected",
+      "tests": [
+        "C1-P07",
+        "C1-C04",
+        "C1-C05",
+        "C1-C06",
+        "C1-C12",
+        "C1-I01",
+        "C1-I02"
+      ]
+    }
+  },
+  "implementation_corrections": [
+    {
+      "id": "C1-FIX-1",
+      "what": "writeFile: storeContentLocked ownership fix",
+      "reason": "When storeContentLocked failed after taking ownership of new_content, the caller's errdefer could double-free the buffer. Now content_owned is cleared before the call and the error branch detaches the old cache entry without freeing the consumed buffer.",
+      "status": "fixed before formal C1 test logging; C1 unit 33/33 passed afterwards"
+    },
+    {
+      "id": "C1-FIX-2",
+      "what": "lockFile: moved lock_fail fault injection to entry of function",
+      "reason": "Injecting lock failure after inserting a new cache entry left an empty entry in the map. Moving it immediately after taking map_lock makes the failure path leave no cache and no lock.",
+      "status": "fixed before formal C1 test logging; C1 unit 33/33 passed afterwards"
+    },
+    {
+      "id": "C1-FIX-3",
+      "what": "handlers/scene.zig: reverted has_scene_data to private fn and added nested TestHooks.hasSceneData",
+      "reason": "The event dispatcher in gamesv/src/logic/handlers.zig reflects over every top-level pub fn in handler modules and calls @hasDecl on its first parameter type; exposing has_scene_data as top-level pub fn with *FileSystem first parameter caused a compile error ('expected struct, enum, union, or opaque; found *FileSystem'). The nested namespace is not a function declaration so the dispatcher skips it. Default build then succeeded (7/7 steps).",
+      "status": "fixed after first default build failure (22:16:39 run); integration test 17/17 and default build/summary/fresh builds passed afterwards; P0 and four regression roots re-run and passed",
+      "evidence": "First failed default build wrote 1606 bytes stderr; the raw file was overwritten by the successful retry under the same run name (build_default). The exact error message is preserved in this report and in the transcript of the session."
+    }
+  ],
+  "test_results": {
+    "all_passed": true,
+    "groups": {
+      "c1_new_unit": {
+        "total": 33,
+        "passed": true,
+        "raw_log": "E:/Zigrika-Work/reports/c1-logs/c1_unit_filesystem.stderr.log"
+      },
+      "c1_new_integration": {
+        "total": 17,
+        "new_c1_tests": 4,
+        "existing_module_tests": 13,
+        "passed": true,
+        "raw_log": "E:/Zigrika-Work/reports/c1-logs/c1_integration_gamesv.stderr.log"
+      },
+      "c0_p0_reliability": {
+        "total": 76,
+        "passed": true,
+        "raw_log": "E:/Zigrika-Work/reports/c1-logs/c0_p0_reliability.stderr.log"
+      },
+      "regression_session_supervisor": {
+        "total": 61,
+        "passed": true,
+        "raw_log": "E:/Zigrika-Work/reports/c1-logs/regression_session_supervisor.stderr.log"
+      },
+      "regression_central_transport": {
+        "total": 8,
+        "passed": true,
+        "raw_log": "E:/Zigrika-Work/reports/c1-logs/regression_central_transport.stderr.log"
+      },
+      "regression_kcp_transport": {
+        "total": 21,
+        "passed": true,
+        "raw_log": "E:/Zigrika-Work/reports/c1-logs/regression_kcp_transport.stderr.log"
+      },
+      "regression_buff_timer_scheduler": {
+        "total": 72,
+        "passed": true,
+        "raw_log": "E:/Zigrika-Work/reports/c1-logs/regression_buff_timer_scheduler.stderr.log"
+      }
+    },
+    "total_tests_executed": 288,
+    "fault_injection": {
+      "open_file_fail": [
+        "C1-F01",
+        "C1-L04"
+      ],
+      "write_file_fail": [
+        "C1-C09",
+        "C1-L03",
+        "C1-L05"
+      ],
+      "delete_file_fail": [
+        "C1-C05",
+        "C1-F04"
+      ],
+      "delete_tree_fail": [
+        "C1-C05",
+        "C1-F04"
+      ],
+      "cache_update_fail": [
+        "C1-C10"
+      ],
+      "lock_fail": [
+        "C1-L04"
+      ],
+      "real_fs_edge_cases": [
+        "directory blocked by file -> NotDir (C1-L03/C1-F02)",
+        "directory opened as file (C1-F01)",
+        "missing file/dir idempotency (C1-L02/C1-C03/C1-C05)",
+        "external deletion self-heal (C1-C03)"
+      ],
+      "allocation_failure": "FailingAllocator sweep C1-F06: writeFile fail_index 0..11, lockFile 0..7, readFile 0..2; allocated_bytes == freed_bytes",
+      "cancellation": "C1-F07 cancels waiter on file_lock and task waiting on map_lock"
+    },
+    "test_results_file": "E:/Zigrika-Work/reports/stage4b3-c1-test-results.json",
+    "raw_logs_dir": "E:/Zigrika-Work/reports/c1-logs"
+  },
+  "builds": {
+    "default_first_attempt": {
+      "started_at": "2026-12-25T22:16:39+08:00",
+      "exit_code": 1,
+      "error": "gamesv/src/logic/handlers.zig:48:43: error: expected struct, enum, union, or opaque; found '*FileSystem' (top-level pub fn has_scene_data reflected by event dispatcher)",
+      "raw_log_status": "overwritten by successful retry using same run name; error text recorded in report and transcript"
+    },
+    "default_retry": {
+      "exit_code": 0,
+      "steps": "7/7",
+      "duration_seconds": 60.029
+    },
+    "default_summary": {
+      "exit_code": 0,
+      "steps": "7/7",
+      "duration_seconds": 0.813
+    },
+    "isolated_fresh_build": {
+      "exit_code": 0,
+      "steps": "7/7 success",
+      "duration_seconds": 76.536,
+      "cache_dir": "E:/Zigrika-Work/reports/c1-logs/c1-fresh-cache",
+      "global_cache_dir": "E:/Zigrika-Work/reports/c1-logs/c1-fresh-global",
+      "prefix": "E:/Zigrika-Work/reports/c1-logs/c1-fresh-out"
+    }
+  },
+  "fmt_check": {
+    "formatted_automatically": false,
+    "new_test_files": {
+      "exit_code": 0,
+      "files": [
+        "common/src/filesystem_c1_test.zig",
+        "gamesv/src/filesystem_c1_integration_test.zig"
+      ]
+    },
+    "modified_files_worktree_crlf": {
+      "exit_code": 1,
+      "explanation": "zig 0.16 fmt --check flags CRLF worktree copies; pre-change backups also exit 1"
+    },
+    "baseline_backups_crlf": {
+      "exit_code": 1
+    },
+    "lf_normalized_copies_current_and_baseline": {
+      "exit_code": 0,
+      "dir": "E:/Zigrika-Work/reports/c1-logs/fmt-check"
+    }
+  },
+  "acceptance_criteria_14": [
+    {
+      "id": 1,
+      "criterion": "custom state_dir path semantics unified",
+      "met": true,
+      "class": "executed_passed"
+    },
+    {
+      "id": 2,
+      "criterion": "clear_entities/Scene.delete/has_scene_data consistent",
+      "met": true,
+      "class": "executed_passed"
+    },
+    {
+      "id": 3,
+      "criterion": "cache invalidation respects path component boundary",
+      "met": true,
+      "class": "executed_passed"
+    },
+    {
+      "id": 4,
+      "criterion": "no known cache/disk race",
+      "met": true,
+      "class": "executed_passed_with_design_inference_limit",
+      "note": "concurrency/cancellation tests pass; no long stress benchmark"
+    },
+    {
+      "id": 5,
+      "criterion": "FileEntry lifecycle guaranteed",
+      "met": true,
+      "class": "executed_passed"
+    },
+    {
+      "id": 6,
+      "criterion": "lockFile failure paths release correctly",
+      "met": true,
+      "class": "executed_passed"
+    },
+    {
+      "id": 7,
+      "criterion": "write/delete failures do not leave wrong cache state",
+      "met": true,
+      "class": "executed_passed"
+    },
+    {
+      "id": 8,
+      "criterion": "concurrency and fault injection tests pass",
+      "met": true,
+      "class": "executed_passed"
+    },
+    {
+      "id": 9,
+      "criterion": "C0 P0 specialist tests all pass",
+      "met": true,
+      "class": "executed_passed",
+      "evidence": "76/76"
+    },
+    {
+      "id": 10,
+      "criterion": "four C0 regression roots all pass",
+      "met": true,
+      "class": "executed_passed",
+      "evidence": "61/61, 8/8, 21/21, 72/72"
+    },
+    {
+      "id": 11,
+      "criterion": "default build and isolated-cache full build pass",
+      "met": true,
+      "class": "executed_passed_after_fix",
+      "note": "first default build failed due to has_scene_data pub reflection; fixed and re-verified"
+    },
+    {
+      "id": 12,
+      "criterion": "three P0 hashes match C0",
+      "met": true,
+      "class": "executed_passed"
+    },
+    {
+      "id": 13,
+      "criterion": "Git HEAD unchanged",
+      "met": true,
+      "class": "executed_passed"
+    },
+    {
+      "id": 14,
+      "criterion": "state/client/config forbidden objects unchanged",
+      "met": true,
+      "class": "executed_passed"
+    }
+  ],
+  "evidence_classification": {
+    "executed_passed": [
+      "C1 unit 33/33",
+      "C1 integration 17/17",
+      "C0 P0 76/76",
+      "regression 61/8/21/72",
+      "default build 7/7",
+      "default summary build",
+      "isolated fresh build 7/7",
+      "12 fmt check runs",
+      "pre/post snapshot comparison",
+      "P0 hash verification"
+    ],
+    "static_only": [
+      "FileSystem call-chain audit in EntityComponentStorage.zig, incr.zig, special_item_incr.zig, Account.zig, comp_util.zig, PlayerEchoComponent.zig (read only, no changes)",
+      "handlers.zig event dispatcher reflection constraint analysis",
+      "CRLF/LF normalized formatting comparison"
+    ],
+    "design_inference": [
+      "map_lock contention under real high-concurrency workloads",
+      "no caller holds map_lock across FileSystem calls outside the module (based on inspected call sites)"
+    ],
+    "not_verified_or_not_executed": [
+      "no server/client startup or real login/scene/combat integration (prohibited in C1)",
+      "no OS power-loss/crash durability, cross-process locking, ACL-denied dir, timestamp rollback or network-drive tests",
+      "no multi-process concurrent state writes",
+      "readDir/waitForChanges/watch/isChangeAcknowledged not given dedicated new C1 tests (only compile coverage and readDir path validation)",
+      "clear-state/serve-all/run-* steps not executed"
+    ],
+    "failed_then_fixed": [
+      "first default build failed with @hasDecl on *FileSystem due to top-level pub fn has_scene_data; fixed by private fn + TestHooks nested namespace (C1-FIX-3)",
+      "dev-phase test typos fixed before formal logging (C1-FIX-1, C1-FIX-2 and test assertions)"
+    ]
+  },
+  "before_after": {
+    "head_unchanged": true,
+    "p0_unchanged": true,
+    "p0_files": {
+      "gamesv/src/network/Message.zig": {
+        "pre_sha256": "e28397a0c1016d83808fdb59597e19113b43c2469a67fe853002a48a3ed4e6ba",
+        "post_sha256": "e28397a0c1016d83808fdb59597e19113b43c2469a67fe853002a48a3ed4e6ba",
+        "unchanged": true
+      },
+      "gamesv/src/network/Connection.zig": {
+        "pre_sha256": "5d06eca49380048bc8b04d8ff2c29206c1d407888dfb2684722fa4b59156fea3",
+        "post_sha256": "5d06eca49380048bc8b04d8ff2c29206c1d407888dfb2684722fa4b59156fea3",
+        "unchanged": true
+      },
+      "gamesv/src/network_reliability_p0_test.zig": {
+        "pre_sha256": "4154569586d7bc4f6b069dbbafbdaa29f6320e0cdd30be36a207fb7dcbb61ba5",
+        "post_sha256": "4154569586d7bc4f6b069dbbafbdaa29f6320e0cdd30be36a207fb7dcbb61ba5",
+        "unchanged": true
+      }
+    },
+    "source_files_pre": 379,
+    "source_files_post": 381,
+    "source_added": [
+      "common/src/filesystem_c1_test.zig",
+      "gamesv/src/filesystem_c1_integration_test.zig"
+    ],
+    "source_removed": [],
+    "source_changed": [
+      "common/src/FileSystem.zig",
+      "gamesv/src/logic/Scene.zig",
+      "gamesv/src/logic/handlers/scene.zig"
+    ],
+    "state_files_pre": 53,
+    "state_files_post": 53,
+    "state_changed": [],
+    "state_added": [],
+    "state_removed": [],
+    "assets_unchanged": true,
+    "processes_pre": 0,
+    "processes_post": 0,
+    "tracked_diff_sha256_pre": "42a8cbabbafd962ec769099ae723b62bc2efd696a9d938e0319094d84c6d06cc",
+    "tracked_diff_sha256_post": "7b2017d465df95d87c2e49cc12e17cfc8f468d357286c077a5034ebbfff3281f",
+    "note_source_diff_hash_changed_expected": "post tracked diff includes the three C1 modified files in addition to the C0 baseline diff; the P0 file sections are unchanged and hashes of P0 files match C0",
+    "compare_file": "E:/Zigrika-Work/reports/c1-logs/pre-post-compare.json"
+  },
+  "rollback": {
+    "steps": [
+      "restore common/src/FileSystem.zig, gamesv/src/logic/Scene.zig, gamesv/src/logic/handlers/scene.zig from E:/Zigrika-Work/backups/stage4b3-c1-prechange/files/<relative path> (verify sha256 against manifest)",
+      "delete untracked common/src/filesystem_c1_test.zig and gamesv/src/filesystem_c1_integration_test.zig",
+      "run zig build to confirm C0 baseline compilation",
+      "no state/data migration needed; C1 changed no persistence format or directory layout"
+    ],
+    "must_not_touch_on_rollback": [
+      "three P0 files",
+      "state/",
+      "assets/",
+      "client configs",
+      "git history"
+    ]
+  },
+  "known_limitations": [
+    "first failed build log overwritten by successful retry under same run name",
+    "TestFault injection and debug helpers remain in FileSystem.zig (inert by default); review whether to keep behind test-only build option",
+    "global map_lock held during disk IO may serialize concurrent FileSystem operations; no performance benchmark performed in C1",
+    "has_scene_data error semantics changed from 'any error -> false' to propagating non-FileNotFound errors; call site now uses try (fail-closed)"
+  ],
+  "deliverables": {
+    "report_md": "E:/Zigrika-Work/reports/stage4b3-c1-implementation-report.md",
+    "report_json": "E:/Zigrika-Work/reports/stage4b3-c1-implementation-report.json",
+    "git_diff_patch": "E:/Zigrika-Work/reports/stage4b3-c1-git-diff.patch",
+    "file_hashes": "E:/Zigrika-Work/reports/stage4b3-c1-file-hashes.json",
+    "test_results": "E:/Zigrika-Work/reports/stage4b3-c1-test-results.json",
+    "build_log": "E:/Zigrika-Work/reports/stage4b3-c1-build-log.txt",
+    "regression_tests_log": "E:/Zigrika-Work/reports/stage4b3-c1-regression-tests-log.txt",
+    "new_tests_raw_log": "E:/Zigrika-Work/reports/stage4b3-c1-new-tests-log.txt",
+    "git_state_before_after": "E:/Zigrika-Work/reports/stage4b3-c1-git-state-before-after.md",
+    "prechange_backup_hashes": "E:/Zigrika-Work/reports/stage4b3-c1-prechange-backup-hashes.json",
+    "raw_logs_dir": "E:/Zigrika-Work/reports/c1-logs"
+  },
+  "stop_state": {
+    "git_commit_executed": false,
+    "c2_entered": false,
+    "services_or_clients_started": false,
+    "cache_backup_reports_cleaned": false,
+    "extra_refactor": false,
+    "waiting_for": "ChatGPT independent review and user's next authorization"
+  }
+}

@@ -1,0 +1,266 @@
+{
+  "stage": "4B-3-C1",
+  "generated_at": "2026-12-25T22:22:11.631104+08:00",
+  "workcopy": "E:/Zigrika-Work/zigrika",
+  "zig_binary": "E:/Zigrika-Work/toolchain/zig-0.16.0/zig.exe",
+  "execution_order_note": "C1 new specialist tests were executed first, then C0 P0 specialist test, then the four C0 regression roots, then default build and isolated-cache full build. After one compilation error in the default build was fixed (see report section 4), the P0 test and the four regression roots were re-run against the final code state; the final results are listed here.",
+  "tests": {
+    "c1_new_unit": {
+      "run": "c1_unit_filesystem",
+      "expected": 33,
+      "reported_total": 33,
+      "ok_lines": 33,
+      "fail_or_error_lines": 0,
+      "exit_code": 0,
+      "timed_out": false,
+      "passed": true,
+      "log": "E:/Zigrika-Work/reports/c1-logs\\c1_unit_filesystem.stderr.log",
+      "started_at": "2026-12-25T22:15:37.434765+08:00",
+      "finished_at": "2026-12-25T22:15:39.484047+08:00",
+      "duration_seconds": 2.049
+    },
+    "c1_new_integration": {
+      "run": "c1_integration_gamesv",
+      "expected": 17,
+      "note": "4 new C1-I tests + 13 existing Scene/SceneTime/FsmWakeScheduler tests pulled in by the gamesv module graph",
+      "reported_total": 17,
+      "ok_lines": 17,
+      "fail_or_error_lines": 0,
+      "exit_code": 0,
+      "timed_out": false,
+      "passed": true,
+      "log": "E:/Zigrika-Work/reports/c1-logs\\c1_integration_gamesv.stderr.log",
+      "started_at": "2026-12-25T22:17:24.174905+08:00",
+      "finished_at": "2026-12-25T22:17:30.843851+08:00",
+      "duration_seconds": 6.669
+    },
+    "c0_p0_reliability": {
+      "run": "c0_p0_reliability",
+      "expected": 76,
+      "reported_total": 76,
+      "ok_lines": 76,
+      "fail_or_error_lines": 0,
+      "exit_code": 0,
+      "timed_out": false,
+      "passed": true,
+      "log": "E:/Zigrika-Work/reports/c1-logs\\c0_p0_reliability.stderr.log",
+      "started_at": "2026-12-25T22:20:01.344451+08:00",
+      "finished_at": "2026-12-25T22:20:09.402515+08:00",
+      "duration_seconds": 8.058
+    },
+    "regression_session_supervisor": {
+      "run": "regression_session_supervisor",
+      "expected": 61,
+      "reported_total": 61,
+      "ok_lines": 61,
+      "fail_or_error_lines": 0,
+      "exit_code": 0,
+      "timed_out": false,
+      "passed": true,
+      "log": "E:/Zigrika-Work/reports/c1-logs\\regression_session_supervisor.stderr.log",
+      "started_at": "2026-12-25T22:20:09.834629+08:00",
+      "finished_at": "2026-12-25T22:20:17.460549+08:00",
+      "duration_seconds": 7.626
+    },
+    "regression_central_transport": {
+      "run": "regression_central_transport",
+      "expected": 8,
+      "reported_total": 8,
+      "ok_lines": 8,
+      "fail_or_error_lines": 0,
+      "exit_code": 0,
+      "timed_out": false,
+      "passed": true,
+      "log": "E:/Zigrika-Work/reports/c1-logs\\regression_central_transport.stderr.log",
+      "started_at": "2026-12-25T22:20:17.723173+08:00",
+      "finished_at": "2026-12-25T22:20:23.822332+08:00",
+      "duration_seconds": 6.099
+    },
+    "regression_kcp_transport": {
+      "run": "regression_kcp_transport",
+      "expected": 21,
+      "reported_total": 21,
+      "ok_lines": 20,
+      "fail_or_error_lines": 0,
+      "exit_code": 0,
+      "timed_out": false,
+      "passed": true,
+      "log": "E:/Zigrika-Work/reports/c1-logs\\regression_kcp_transport.stderr.log",
+      "started_at": "2026-12-25T22:20:24.071439+08:00",
+      "finished_at": "2026-12-25T22:20:30.172037+08:00",
+      "duration_seconds": 6.101
+    },
+    "regression_buff_timer_scheduler": {
+      "run": "regression_buff_timer_scheduler",
+      "expected": 72,
+      "reported_total": 72,
+      "ok_lines": 72,
+      "fail_or_error_lines": 0,
+      "exit_code": 0,
+      "timed_out": false,
+      "passed": true,
+      "log": "E:/Zigrika-Work/reports/c1-logs\\regression_buff_timer_scheduler.stderr.log",
+      "started_at": "2026-12-25T22:20:30.423328+08:00",
+      "finished_at": "2026-12-25T22:20:37.979000+08:00",
+      "duration_seconds": 7.556
+    }
+  },
+  "all_tests_passed": true,
+  "builds": {
+    "build_default": {
+      "command": [
+        "E:/Zigrika-Work/toolchain/zig-0.16.0/zig.exe",
+        "build"
+      ],
+      "cwd": "E:/Zigrika-Work/zigrika",
+      "started_at": "2026-12-25T22:17:31.069687+08:00",
+      "finished_at": "2026-12-25T22:18:31.098664+08:00",
+      "duration_seconds": 60.029,
+      "exit_code": 0,
+      "timed_out": false,
+      "stdout_log": "E:/Zigrika-Work/reports/c1-logs\\build_default.stdout.log",
+      "stderr_log": "E:/Zigrika-Work/reports/c1-logs\\build_default.stderr.log",
+      "stdout_bytes": 0,
+      "stderr_bytes": 0
+    },
+    "build_default_summary": {
+      "command": [
+        "E:/Zigrika-Work/toolchain/zig-0.16.0/zig.exe",
+        "build",
+        "--summary",
+        "all"
+      ],
+      "cwd": "E:/Zigrika-Work/zigrika",
+      "started_at": "2026-12-25T22:18:37.415689+08:00",
+      "finished_at": "2026-12-25T22:18:38.229184+08:00",
+      "duration_seconds": 0.813,
+      "exit_code": 0,
+      "timed_out": false,
+      "stdout_log": "E:/Zigrika-Work/reports/c1-logs\\build_default_summary.stdout.log",
+      "stderr_log": "E:/Zigrika-Work/reports/c1-logs\\build_default_summary.stderr.log",
+      "stdout_bytes": 0,
+      "stderr_bytes": 360
+    },
+    "build_fresh_isolated": {
+      "command": [
+        "E:/Zigrika-Work/toolchain/zig-0.16.0/zig.exe",
+        "build",
+        "--cache-dir",
+        "E:/Zigrika-Work/reports/c1-logs/c1-fresh-cache",
+        "--global-cache-dir",
+        "E:/Zigrika-Work/reports/c1-logs/c1-fresh-global",
+        "--prefix",
+        "E:/Zigrika-Work/reports/c1-logs/c1-fresh-out",
+        "--summary",
+        "all"
+      ],
+      "cwd": "E:/Zigrika-Work/zigrika",
+      "started_at": "2026-12-25T22:18:38.480670+08:00",
+      "finished_at": "2026-12-25T22:19:55.016739+08:00",
+      "duration_seconds": 76.536,
+      "exit_code": 0,
+      "timed_out": false,
+      "stdout_log": "E:/Zigrika-Work/reports/c1-logs\\build_fresh_isolated.stdout.log",
+      "stderr_log": "E:/Zigrika-Work/reports/c1-logs\\build_fresh_isolated.stderr.log",
+      "stdout_bytes": 0,
+      "stderr_bytes": 362
+    }
+  },
+  "fmt_checks": {
+    "policy": "zig fmt --check only, no formatting applied. Worktree files are CRLF (core.autocrlf=true); zig fmt --check reports exit 1 for CRLF copies of both modified and baseline files. LF-normalized copies of both baseline and current files pass with exit 0, so the C1 edits introduce no formatting drift.",
+    "runs": {
+      "fmt_check_new_unit": {
+        "exit_code": 0,
+        "stdout_log": "E:/Zigrika-Work/reports/c1-logs\\fmt_check_new_unit.stdout.log",
+        "stderr_log": "E:/Zigrika-Work/reports/c1-logs\\fmt_check_new_unit.stderr.log"
+      },
+      "fmt_check_new_integration": {
+        "exit_code": 0,
+        "stdout_log": "E:/Zigrika-Work/reports/c1-logs\\fmt_check_new_integration.stdout.log",
+        "stderr_log": "E:/Zigrika-Work/reports/c1-logs\\fmt_check_new_integration.stderr.log"
+      },
+      "fmt_check_cur_filesystem": {
+        "exit_code": 1,
+        "stdout_log": "E:/Zigrika-Work/reports/c1-logs\\fmt_check_cur_filesystem.stdout.log",
+        "stderr_log": "E:/Zigrika-Work/reports/c1-logs\\fmt_check_cur_filesystem.stderr.log"
+      },
+      "fmt_check_cur_scene": {
+        "exit_code": 1,
+        "stdout_log": "E:/Zigrika-Work/reports/c1-logs\\fmt_check_cur_scene.stdout.log",
+        "stderr_log": "E:/Zigrika-Work/reports/c1-logs\\fmt_check_cur_scene.stderr.log"
+      },
+      "fmt_check_cur_handlers_scene": {
+        "exit_code": 1,
+        "stdout_log": "E:/Zigrika-Work/reports/c1-logs\\fmt_check_cur_handlers_scene.stdout.log",
+        "stderr_log": "E:/Zigrika-Work/reports/c1-logs\\fmt_check_cur_handlers_scene.stderr.log"
+      },
+      "fmt_check_base_filesystem": {
+        "exit_code": 1,
+        "stdout_log": "E:/Zigrika-Work/reports/c1-logs\\fmt_check_base_filesystem.stdout.log",
+        "stderr_log": "E:/Zigrika-Work/reports/c1-logs\\fmt_check_base_filesystem.stderr.log"
+      },
+      "fmt_check_base_scene": {
+        "exit_code": 1,
+        "stdout_log": "E:/Zigrika-Work/reports/c1-logs\\fmt_check_base_scene.stdout.log",
+        "stderr_log": "E:/Zigrika-Work/reports/c1-logs\\fmt_check_base_scene.stderr.log"
+      },
+      "fmt_check_base_handlers_scene": {
+        "exit_code": 1,
+        "stdout_log": "E:/Zigrika-Work/reports/c1-logs\\fmt_check_base_handlers_scene.stdout.log",
+        "stderr_log": "E:/Zigrika-Work/reports/c1-logs\\fmt_check_base_handlers_scene.stderr.log"
+      },
+      "fmt_check_lf_cur_filesystem": {
+        "exit_code": 0,
+        "stdout_log": "E:/Zigrika-Work/reports/c1-logs\\fmt_check_lf_cur_filesystem.stdout.log",
+        "stderr_log": "E:/Zigrika-Work/reports/c1-logs\\fmt_check_lf_cur_filesystem.stderr.log"
+      },
+      "fmt_check_lf_cur_scene": {
+        "exit_code": 0,
+        "stdout_log": "E:/Zigrika-Work/reports/c1-logs\\fmt_check_lf_cur_scene.stdout.log",
+        "stderr_log": "E:/Zigrika-Work/reports/c1-logs\\fmt_check_lf_cur_scene.stderr.log"
+      },
+      "fmt_check_lf_cur_handlers_scene": {
+        "exit_code": 0,
+        "stdout_log": "E:/Zigrika-Work/reports/c1-logs\\fmt_check_lf_cur_handlers_scene.stdout.log",
+        "stderr_log": "E:/Zigrika-Work/reports/c1-logs\\fmt_check_lf_cur_handlers_scene.stderr.log"
+      },
+      "fmt_check_lf_base_filesystem": {
+        "exit_code": 0,
+        "stdout_log": "E:/Zigrika-Work/reports/c1-logs\\fmt_check_lf_base_filesystem.stdout.log",
+        "stderr_log": "E:/Zigrika-Work/reports/c1-logs\\fmt_check_lf_base_filesystem.stderr.log"
+      },
+      "fmt_check_lf_base_scene": {
+        "exit_code": 0,
+        "stdout_log": "E:/Zigrika-Work/reports/c1-logs\\fmt_check_lf_base_scene.stdout.log",
+        "stderr_log": "E:/Zigrika-Work/reports/c1-logs\\fmt_check_lf_base_scene.stderr.log"
+      },
+      "fmt_check_lf_base_handlers_scene": {
+        "exit_code": 0,
+        "stdout_log": "E:/Zigrika-Work/reports/c1-logs\\fmt_check_lf_base_handlers_scene.stdout.log",
+        "stderr_log": "E:/Zigrika-Work/reports/c1-logs\\fmt_check_lf_base_handlers_scene.stderr.log"
+      }
+    }
+  },
+  "implementation_phase_corrections": [
+    {
+      "id": "C1-FIX-1",
+      "what": "writeFile: storeContentLocked ownership fix",
+      "reason": "When storeContentLocked failed after taking ownership of new_content, the caller's errdefer could double-free the buffer. Now content_owned is cleared before the call and the error branch detaches the old cache entry without freeing the consumed buffer.",
+      "status": "fixed before formal C1 test logging; C1 unit 33/33 passed afterwards"
+    },
+    {
+      "id": "C1-FIX-2",
+      "what": "lockFile: moved lock_fail fault injection to entry of function",
+      "reason": "Injecting lock failure after inserting a new cache entry left an empty entry in the map. Moving it immediately after taking map_lock makes the failure path leave no cache and no lock.",
+      "status": "fixed before formal C1 test logging; C1 unit 33/33 passed afterwards"
+    },
+    {
+      "id": "C1-FIX-3",
+      "what": "handlers/scene.zig: reverted has_scene_data to private fn and added nested TestHooks.hasSceneData",
+      "reason": "The event dispatcher in gamesv/src/logic/handlers.zig reflects over every top-level pub fn in handler modules and calls @hasDecl on its first parameter type; exposing has_scene_data as top-level pub fn with *FileSystem first parameter caused a compile error ('expected struct, enum, union, or opaque; found *FileSystem'). The nested namespace is not a function declaration so the dispatcher skips it. Default build then succeeded (7/7 steps).",
+      "status": "fixed after first default build failure (22:16:39 run); integration test 17/17 and default build/summary/fresh builds passed afterwards; P0 and four regression roots re-run and passed",
+      "evidence": "First failed default build wrote 1606 bytes stderr; the raw file was overwritten by the successful retry under the same run name (build_default). The exact error message is preserved in this report and in the transcript of the session."
+    }
+  ],
+  "raw_logs_directory": "E:/Zigrika-Work/reports/c1-logs"
+}

@@ -1,0 +1,26 @@
+{
+  "name": "c1r1_c0_p0_reliability",
+  "command": [
+    "E:/Zigrika-Work/toolchain/zig-0.16.0/zig.exe",
+    "test",
+    "--dep",
+    "common",
+    "--dep",
+    "proto",
+    "-Mroot=gamesv/src/network_reliability_p0_test.zig",
+    "-Mcommon=common/src/root.zig",
+    "-Mproto=proto/src/root.zig"
+  ],
+  "cwd": "E:/Zigrika-Work/zigrika",
+  "started_at": "2026-12-25T22:44:49.500191+08:00",
+  "finished_at": "2026-12-25T22:44:58.049533+08:00",
+  "duration_seconds": 8.549,
+  "exit_code": 0,
+  "timed_out": false,
+  "stdout_log": "E:/Zigrika-Work/reports/c1R1-logs\\c1r1_c0_p0_reliability.stdout.log",
+  "stderr_log": "E:/Zigrika-Work/reports/c1R1-logs\\c1r1_c0_p0_reliability.stderr.log",
+  "stdout_bytes": 0,
+  "stderr_bytes": 7687,
+  "stdout_tail": "",
+  "stderr_tail": "ines...OK\n47/76 logic.schedulers.BuffTimerScheduler.test.preserved missing deadlines are reconstructed without application execution...OK\n48/76 logic.schedulers.BuffTimerScheduler.test.new buff scheduling installs future deadlines only...OK\n49/76 logic.schedulers.BuffTimerScheduler.test.peeking a due entry retains it until completion...OK\n50/76 logic.schedulers.BuffTimerScheduler.test.expiration disposition removes or retains configured stacks...OK\n51/76 logic.schedulers.BuffTimerScheduler.test.partial expiration rearms duration and refreshes periodic cadence...OK\n52/76 logic.schedulers.BuffTimerScheduler.test.partial expiration preserves periodic phase when configured...OK\n53/76 logic.schedulers.BuffTimerScheduler.test.partial expiration cancels non-positive configured duration...OK\n54/76 logic.schedulers.BuffTimerScheduler.test.failed expiry preparation defers its handle without blocking others...OK\n55/76 logic.schedulers.BuffTimerScheduler.test.periodic failure retains the next aligned deadline...OK\n56/76 logic.schedulers.BuffTimerScheduler.test.failure retry deadlines clamp without wrapping...OK\n57/76 logic.schedulers.BuffTimerScheduler.test.buff seconds convert to milliseconds with flooring and saturation...OK\n58/76 logic.schedulers.BuffTimerScheduler.test.buff deadlines saturate without wrapping...OK\n59/76 logic.schedulers.BuffTimerScheduler.test.remaining buff duration handles integer timestamp limits...OK\n60/76 logic.schedulers.DirtySaveQueue.test.dirty save deadline starts on the first mutation and is not postponed...OK\n61/76 logic.schedulers.DirtySaveQueue.test.all dirty paths arm one deadline and successful completion clears it...OK\n62/76 logic.schedulers.DirtySaveQueue.test.failed completion retains dirty state and schedules a stable retry...OK\n63/76 logic.schedulers.DirtySaveQueue.test.due dirty save enqueues one timestamped event...OK\n64/76 logic.schedulers.DirtySaveQueue.test.dirty save deadlines clamp without wrapping...OK\n65/76 logic.SceneTime.test.current flow timestamp follows dilation...OK\n66/76 logic.SceneTime.test.dilation changes materialize elapsed flow at the previous rate...OK\n67/76 logic.SceneTime.test.lazy reads do not mutate or accumulate rounding drift...OK\n68/76 logic.SceneTime.test.fractional flow survives repeated reanchoring...OK\n69/76 logic.SceneTime.test.non-finite dilation is ignored...OK\n70/76 logic.SceneTime.test.huge finite dilation is ignored...OK\n71/76 logic.SceneTime.test.flow timestamps saturate in both directions...OK\n72/76 logic.SceneTime.test.extreme monotonic timestamps do not overflow elapsed time...OK\n73/76 logic.SceneTime.test.reanchoring after saturation remains safe...OK\n74/76 logic.schedulers.FsmWakeScheduler.test.wake delay follows dirty work and the earliest deadline...OK\n75/76 logic.schedulers.FsmWakeScheduler.test.wake delay follows rescheduling cancellation and entity removal...OK\n76/76 logic.schedulers.FsmWakeScheduler.test.wake delay clamps widened subtraction...OK\nAll 76 tests passed.\n"
+}

@@ -1,0 +1,145 @@
+{
+  "fmt_check_baseline_connection": {
+    "command": "E:/Zigrika-Work/toolchain/zig-0.16.0/zig.exe fmt --check E:/Zigrika-Work/backups/stage4b3-p0-pre-20261224-231010/files/gamesv/src/network/Connection.zig",
+    "started_at": "2026-12-25T21:46:43.079644+08:00",
+    "finished_at": "2026-12-25T21:46:43.108889+08:00",
+    "duration_s": 0.029,
+    "exit_code": 1,
+    "runner_lines": 0,
+    "all_passed_stated": null,
+    "ok_lines": 0,
+    "fail_or_error_lines": []
+  },
+  "fmt_check_baseline_message": {
+    "command": "E:/Zigrika-Work/toolchain/zig-0.16.0/zig.exe fmt --check E:/Zigrika-Work/backups/stage4b3-p0-pre-20261224-231010/files/gamesv/src/network/Message.zig",
+    "started_at": "2026-12-25T21:46:42.591509+08:00",
+    "finished_at": "2026-12-25T21:46:42.618391+08:00",
+    "duration_s": 0.027,
+    "exit_code": 1,
+    "runner_lines": 0,
+    "all_passed_stated": null,
+    "ok_lines": 0,
+    "fail_or_error_lines": []
+  },
+  "fmt_check_connection": {
+    "command": "E:/Zigrika-Work/toolchain/zig-0.16.0/zig.exe fmt --check gamesv/src/network/Connection.zig",
+    "started_at": "2026-12-25T21:46:42.107839+08:00",
+    "finished_at": "2026-12-25T21:46:42.141979+08:00",
+    "duration_s": 0.034,
+    "exit_code": 1,
+    "runner_lines": 0,
+    "all_passed_stated": null,
+    "ok_lines": 0,
+    "fail_or_error_lines": []
+  },
+  "fmt_check_message": {
+    "command": "E:/Zigrika-Work/toolchain/zig-0.16.0/zig.exe fmt --check gamesv/src/network/Message.zig",
+    "started_at": "2026-12-25T21:46:41.480333+08:00",
+    "finished_at": "2026-12-25T21:46:41.510665+08:00",
+    "duration_s": 0.03,
+    "exit_code": 1,
+    "runner_lines": 0,
+    "all_passed_stated": null,
+    "ok_lines": 0,
+    "fail_or_error_lines": []
+  },
+  "fmt_check_p0_test": {
+    "command": "E:/Zigrika-Work/toolchain/zig-0.16.0/zig.exe fmt --check gamesv/src/network_reliability_p0_test.zig",
+    "started_at": "2026-12-25T21:46:40.849788+08:00",
+    "finished_at": "2026-12-25T21:46:40.938070+08:00",
+    "duration_s": 0.088,
+    "exit_code": 0,
+    "runner_lines": 0,
+    "all_passed_stated": null,
+    "ok_lines": 0,
+    "fail_or_error_lines": []
+  },
+  "fresh_build": {
+    "command": "E:/Zigrika-Work/toolchain/zig-0.16.0/zig.exe build --cache-dir E:/Zigrika-Work/reports/c0-logs/c0-fresh-cache --global-cache-dir E:/Zigrika-Work/reports/c0-logs/c0-fresh-global --prefix E:/Zigrika-Work/reports/c0-logs/c0-fresh-out --summary all",
+    "started_at": "2026-12-25T21:47:09.010059+08:00",
+    "finished_at": "2026-12-25T21:48:40.286428+08:00",
+    "duration_s": 91.276,
+    "exit_code": 0,
+    "runner_lines": 0,
+    "all_passed_stated": null,
+    "ok_lines": 0,
+    "fail_or_error_lines": []
+  },
+  "p0_tests": {
+    "command": "E:/Zigrika-Work/toolchain/zig-0.16.0/zig.exe test --dep common --dep proto -Mroot=gamesv/src/network_reliability_p0_test.zig -Mcommon=common/src/root.zig -Mproto=proto/src/root.zig",
+    "started_at": "2026-12-25T21:46:24.277010+08:00",
+    "finished_at": "2026-12-25T21:46:24.748666+08:00",
+    "duration_s": 0.472,
+    "exit_code": 0,
+    "runner_lines": 76,
+    "all_passed_stated": 76,
+    "ok_lines": 76,
+    "fail_or_error_lines": []
+  },
+  "regression_buff_timer_scheduler": {
+    "command": "E:/Zigrika-Work/toolchain/zig-0.16.0/zig.exe test --dep common --dep proto -Mroot=gamesv/src/buff_timer_scheduler_test.zig -Mcommon=common/src/root.zig -Mproto=proto/src/root.zig",
+    "started_at": "2026-12-25T21:46:31.332135+08:00",
+    "finished_at": "2026-12-25T21:46:32.021964+08:00",
+    "duration_s": 0.69,
+    "exit_code": 0,
+    "runner_lines": 72,
+    "all_passed_stated": 72,
+    "ok_lines": 72,
+    "fail_or_error_lines": []
+  },
+  "regression_central_transport": {
+    "command": "E:/Zigrika-Work/toolchain/zig-0.16.0/zig.exe test --dep common --dep proto -Mroot=gamesv/src/central_transport_test.zig -Mcommon=common/src/root.zig -Mproto=proto/src/root.zig",
+    "started_at": "2026-12-25T21:46:29.886564+08:00",
+    "finished_at": "2026-12-25T21:46:30.365863+08:00",
+    "duration_s": 0.479,
+    "exit_code": 0,
+    "runner_lines": 8,
+    "all_passed_stated": 8,
+    "ok_lines": 8,
+    "fail_or_error_lines": []
+  },
+  "regression_kcp_transport": {
+    "command": "E:/Zigrika-Work/toolchain/zig-0.16.0/zig.exe test --dep common --dep proto -Mroot=gamesv/src/kcp_transport_test.zig -Mcommon=common/src/root.zig -Mproto=proto/src/root.zig",
+    "started_at": "2026-12-25T21:46:30.595033+08:00",
+    "finished_at": "2026-12-25T21:46:31.059727+08:00",
+    "duration_s": 0.465,
+    "exit_code": 0,
+    "runner_lines": 21,
+    "all_passed_stated": 21,
+    "ok_lines": 20,
+    "fail_or_error_lines": []
+  },
+  "regression_session_supervisor": {
+    "command": "E:/Zigrika-Work/toolchain/zig-0.16.0/zig.exe test --dep common --dep proto -Mroot=gamesv/src/session_supervisor_test.zig -Mcommon=common/src/root.zig -Mproto=proto/src/root.zig",
+    "started_at": "2026-12-25T21:46:29.166998+08:00",
+    "finished_at": "2026-12-25T21:46:29.659163+08:00",
+    "duration_s": 0.492,
+    "exit_code": 0,
+    "runner_lines": 61,
+    "all_passed_stated": 61,
+    "ok_lines": 61,
+    "fail_or_error_lines": []
+  },
+  "zig_build": {
+    "command": "E:/Zigrika-Work/toolchain/zig-0.16.0/zig.exe build",
+    "started_at": "2026-12-25T21:46:18.515711+08:00",
+    "finished_at": "2026-12-25T21:46:19.283329+08:00",
+    "duration_s": 0.768,
+    "exit_code": 0,
+    "runner_lines": 0,
+    "all_passed_stated": null,
+    "ok_lines": 0,
+    "fail_or_error_lines": []
+  },
+  "zig_build_summary": {
+    "command": "E:/Zigrika-Work/toolchain/zig-0.16.0/zig.exe build --summary all",
+    "started_at": "2026-12-25T21:46:23.355151+08:00",
+    "finished_at": "2026-12-25T21:46:24.052888+08:00",
+    "duration_s": 0.698,
+    "exit_code": 0,
+    "runner_lines": 0,
+    "all_passed_stated": null,
+    "ok_lines": 0,
+    "fail_or_error_lines": []
+  }
+}

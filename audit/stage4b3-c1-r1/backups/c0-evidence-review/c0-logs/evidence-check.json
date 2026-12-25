@@ -1,0 +1,90 @@
+{
+  "file_hash_check": [
+    {
+      "path": "gamesv/src/network/Message.zig",
+      "exists": true,
+      "bytes": 5564,
+      "sha256": "e28397a0c1016d83808fdb59597e19113b43c2469a67fe853002a48a3ed4e6ba",
+      "historical_after_bytes": 5564,
+      "historical_after_sha256": "e28397a0c1016d83808fdb59597e19113b43c2469a67fe853002a48a3ed4e6ba",
+      "bytes_match": true,
+      "sha256_match": true
+    },
+    {
+      "path": "gamesv/src/network/Connection.zig",
+      "exists": true,
+      "bytes": 28719,
+      "sha256": "5d06eca49380048bc8b04d8ff2c29206c1d407888dfb2684722fa4b59156fea3",
+      "historical_after_bytes": 28719,
+      "historical_after_sha256": "5d06eca49380048bc8b04d8ff2c29206c1d407888dfb2684722fa4b59156fea3",
+      "bytes_match": true,
+      "sha256_match": true
+    },
+    {
+      "path": "gamesv/src/network_reliability_p0_test.zig",
+      "exists": true,
+      "bytes": 21588,
+      "sha256": "4154569586d7bc4f6b069dbbafbdaa29f6320e0cdd30be36a207fb7dcbb61ba5",
+      "historical_after_bytes": 21588,
+      "historical_after_sha256": "4154569586d7bc4f6b069dbbafbdaa29f6320e0cdd30be36a207fb7dcbb61ba5",
+      "bytes_match": true,
+      "sha256_match": true
+    }
+  ],
+  "historical_patch": {
+    "bytes": 30336,
+    "sha256": "4e5d615a3f72fd633689b9287e43fa19f8dea7c8d7b5bc5b22946aa631c99223",
+    "recorded_bytes": 30336,
+    "recorded_sha256": "4e5d615a3f72fd633689b9287e43fa19f8dea7c8d7b5bc5b22946aa631c99223",
+    "bytes_match": true,
+    "sha256_match": true
+  },
+  "current_reproduction": {
+    "tracked_bytes": 8058,
+    "newfile_bytes": 22278,
+    "combined_bytes": 30336,
+    "combined_sha256": "4e5d615a3f72fd633689b9287e43fa19f8dea7c8d7b5bc5b22946aa631c99223",
+    "identical_to_historical_patch": true
+  },
+  "section_check": {
+    "historical_section_count": 3,
+    "current_section_count": 3,
+    "sections": [
+      {
+        "index": 0,
+        "title": "diff --git a/gamesv/src/network/Connection.zig b/gamesv/src/network/Connection.zig",
+        "historical_sha256": "22c3858ca961a395e9ce326dc68faa404691ef13bf219f0761eaac511ac71cb0",
+        "current_sha256": "22c3858ca961a395e9ce326dc68faa404691ef13bf219f0761eaac511ac71cb0",
+        "identical": true,
+        "historical_bytes": 7170,
+        "current_bytes": 7170
+      },
+      {
+        "index": 1,
+        "title": "diff --git a/gamesv/src/network/Message.zig b/gamesv/src/network/Message.zig",
+        "historical_sha256": "251b40d19d3e152ca8859c4b7448986811feedd6a4756c94baa740e58dea45fd",
+        "current_sha256": "251b40d19d3e152ca8859c4b7448986811feedd6a4756c94baa740e58dea45fd",
+        "identical": true,
+        "historical_bytes": 888,
+        "current_bytes": 888
+      },
+      {
+        "index": 2,
+        "title": "diff --git a/gamesv/src/network_reliability_p0_test.zig b/gamesv/src/network_reliability_p0_test.zig",
+        "historical_sha256": "ac5c2bd155850461398d1c81951b483131df36a8fff6276e5dd47e58910c2c2e",
+        "current_sha256": "ac5c2bd155850461398d1c81951b483131df36a8fff6276e5dd47e58910c2c2e",
+        "identical": true,
+        "historical_bytes": 22278,
+        "current_bytes": 22278
+      }
+    ],
+    "all_identical": true
+  },
+  "new_file_patch_content": {
+    "reconstructed_bytes": 21588,
+    "actual_bytes": 21588,
+    "reconstructed_sha256": "4154569586d7bc4f6b069dbbafbdaa29f6320e0cdd30be36a207fb7dcbb61ba5",
+    "actual_sha256": "4154569586d7bc4f6b069dbbafbdaa29f6320e0cdd30be36a207fb7dcbb61ba5",
+    "content_identical": true
+  }
+}

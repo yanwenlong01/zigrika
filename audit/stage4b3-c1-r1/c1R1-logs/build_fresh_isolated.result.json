@@ -1,0 +1,27 @@
+{
+  "name": "build_fresh_isolated",
+  "command": [
+    "E:/Zigrika-Work/toolchain/zig-0.16.0/zig.exe",
+    "build",
+    "--cache-dir",
+    "E:/Zigrika-Work/reports/c1R1-logs/c1r1-fresh-cache",
+    "--global-cache-dir",
+    "E:/Zigrika-Work/reports/c1R1-logs/c1r1-fresh-global",
+    "--prefix",
+    "E:/Zigrika-Work/reports/c1R1-logs/c1r1-fresh-out",
+    "--summary",
+    "all"
+  ],
+  "cwd": "E:/Zigrika-Work/zigrika",
+  "started_at": "2026-12-25T22:46:47.604595+08:00",
+  "finished_at": "2026-12-25T22:48:02.790312+08:00",
+  "duration_seconds": 75.186,
+  "exit_code": 0,
+  "timed_out": false,
+  "stdout_log": "E:/Zigrika-Work/reports/c1R1-logs\\build_fresh_isolated.stdout.log",
+  "stderr_log": "E:/Zigrika-Work/reports/c1R1-logs\\build_fresh_isolated.stderr.log",
+  "stdout_bytes": 0,
+  "stderr_bytes": 362,
+  "stdout_tail": "",
+  "stderr_tail": "Build Summary: 7/7 steps succeeded\ninstall success\n+- install zigrika-cfgsv success\n|  +- compile exe zigrika-cfgsv Debug native success 57s MaxRSS:265M\n+- install zigrika-loginsv success\n|  +- compile exe zigrika-loginsv Debug native success 57s MaxRSS:332M\n+- install zigrika-gamesv success\n   +- compile exe zigrika-gamesv Debug native success 57s MaxRSS:2G\n\n"
+}
