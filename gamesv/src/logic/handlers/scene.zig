@@ -215,28 +215,65 @@ pub fn exploreSkillNotify(alloc: mem.Alloc, scene: *Scene, conn: *Connection, io
     try conn.push(alloc.gpa, io, vision_explore_notify);
 }
 
-fn has_scene_data(
+const SceneDataState = enum {
+    new_player,
+    new_instance,
+    existing,
+};
+
+fn classifySceneData(
+    instance_present: bool,
+    formation_present: bool,
+    explore_tools_present: bool,
+) !SceneDataState {
+    if (formation_present != explore_tools_present) return error.IncompleteSceneData;
+
+    if (!formation_present) {
+        if (instance_present) return error.IncompleteSceneData;
+        return .new_player;
+    }
+
+    return if (instance_present) .existing else .new_instance;
+}
+
+fn inspect_scene_data(
     fs: *FileSystem,
     arena: std.mem.Allocator,
     player_id: i32,
     instance_id: i32,
-) !bool {
-    const paths = [_][]const u8{
-        try std.fmt.allocPrint(arena, "player/{d}/scene/{d}/instance", .{ player_id, instance_id }),
-        try std.fmt.allocPrint(arena, "player/{d}/formation_info", .{player_id}),
-        try std.fmt.allocPrint(arena, "player/{d}/explore_tools_info", .{player_id}),
-    };
+) !SceneDataState {
+    const instance_path = try std.fmt.allocPrint(arena, "player/{d}/scene/{d}/instance", .{ player_id, instance_id });
+    const formation_path = try std.fmt.allocPrint(arena, "player/{d}/formation_info", .{player_id});
+    const explore_tools_path = try std.fmt.allocPrint(arena, "player/{d}/explore_tools_info", .{player_id});
 
-    var present_count: usize = 0;
-    for (paths) |path| {
-        const content = try fs.readFile(arena, path) orelse continue;
+    const instance_content = try fs.readFile(arena, instance_path);
+    const formation_content = try fs.readFile(arena, formation_path);
+    const explore_tools_content = try fs.readFile(arena, explore_tools_path);
+
+    if (instance_content) |content| {
         if (content.len == 0) return error.EmptySceneDataFile;
-        present_count += 1;
+    }
+    if (formation_content) |content| {
+        if (content.len == 0) return error.EmptySceneDataFile;
+    }
+    if (explore_tools_content) |content| {
+        if (content.len == 0) return error.EmptySceneDataFile;
     }
 
-    if (present_count == 0) return false;
-    if (present_count != paths.len) return error.IncompleteSceneData;
-    return true;
+    return try classifySceneData(
+        instance_content != null,
+        formation_content != null,
+        explore_tools_content != null,
+    );
+}
+
+test "scene data classification distinguishes new players from new instances" {
+    try std.testing.expectEqual(SceneDataState.new_player, try classifySceneData(false, false, false));
+    try std.testing.expectEqual(SceneDataState.new_instance, try classifySceneData(false, true, true));
+    try std.testing.expectEqual(SceneDataState.existing, try classifySceneData(true, true, true));
+    try std.testing.expectError(error.IncompleteSceneData, classifySceneData(true, false, false));
+    try std.testing.expectError(error.IncompleteSceneData, classifySceneData(false, true, false));
+    try std.testing.expectError(error.IncompleteSceneData, classifySceneData(false, false, true));
 }
 
 pub fn onInitialSceneJoin(
@@ -255,7 +292,7 @@ pub fn onInitialSceneJoin(
     io: Io,
 ) !void {
     const log = std.log.scoped(.initial_scene_join);
-    const no_scene_data = !try has_scene_data(fs, alloc.arena, scene_comp.player_id, scene_comp.last_scene_info.instance_id);
+    const scene_data_state = try inspect_scene_data(fs, alloc.arena, scene_comp.player_id, scene_comp.last_scene_info.instance_id);
     const now_ms = (Io.Clock.awake).now(io).toMilliseconds();
 
     if (cur_scene.*) |*active_scene| {
@@ -315,7 +352,7 @@ pub fn onInitialSceneJoin(
         };
     } else {
         var existing_player: ?*SceneInstance.Player = null;
-        for (&scene.instance.players) |*scene_player| {
+        for (scene.instance.players) |*scene_player| {
             if (scene_player.id == player_id.id) {
                 existing_player = scene_player;
                 break;
@@ -333,7 +370,7 @@ pub fn onInitialSceneJoin(
         }
     }
 
-    if (no_scene_data) {
+    if (scene_data_state == .new_player) {
         // The first Scene. Basic data should be initialized.
 
         scene.explore_tools_info.unlocked_explore_skills = blk: {
