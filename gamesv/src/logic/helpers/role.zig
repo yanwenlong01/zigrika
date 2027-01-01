@@ -1437,13 +1437,16 @@ pub fn resetRoles(
     const log = std.log.scoped(.reset_formation);
     const instance_dungeon = assets.tables.instance_dungeon.getDataById(scene.instance_id) orelse {
         log.err(
-            "player({d}) last scene instance id {d} doesn't exist",
+            "player({d}) last scene instance id {d} doesn't exist; refusing to commit a role transfer without a valid scene configuration",
             .{ scene.player_id, scene.instance_id },
         );
-        return;
+        return error.SceneInstanceDungeonNotFound;
     };
 
-    const formation = &scene.formation_info.formations[@intCast(scene.formation_info.cur_formation)];
+    const formation_index = std.math.cast(usize, scene.formation_info.cur_formation) orelse
+        return error.InvalidCurrentFormation;
+    if (formation_index >= scene.formation_info.formations.len) return error.InvalidCurrentFormation;
+    const formation = &scene.formation_info.formations[formation_index];
 
     const original_formation = RoleResetFormationSnapshot.capture(formation, role_ids);
     var removed_entity_ids: std.ArrayList(i64) = .empty;
