@@ -1352,6 +1352,72 @@ test "formation snapshot captures every occupied slot when no role filter is sup
     try std.testing.expectEqual(@as(i64, 9003), snapshot.entity_ids[1]);
 }
 
+const RoleResetPushContext = struct {
+    conn: *Connection,
+    alloc: mem.Alloc,
+    io: std.Io,
+};
+
+fn pushConnectionRoleResetNotification(context: *const RoleResetPushContext, message: anytype) !void {
+    try context.conn.push(context.alloc.gpa, context.io, message);
+}
+
+fn publishRoleResetNotifications(
+    comptime push: anytype,
+    context: anytype,
+    remove_notify: pb.EntityRemoveNotify,
+    role_entity_add_notify: pb.EntityAddNotify,
+    concom_entity_add_notify: pb.EntityAddNotify,
+    group_formation_notify: pb.UpdateGroupFormationNotify,
+) !void {
+    var first_push_error: ?anyerror = null;
+    push(context, remove_notify) catch |err| {
+        first_push_error = err;
+        std.log.err("failed to publish old-entity removal after role reset: {t}", .{err});
+    };
+    push(context, role_entity_add_notify) catch |err| {
+        if (first_push_error == null) first_push_error = err;
+        std.log.err("failed to publish replacement role entities after role reset: {t}", .{err});
+    };
+    push(context, concom_entity_add_notify) catch |err| {
+        if (first_push_error == null) first_push_error = err;
+        std.log.err("failed to publish concomitant entities after role reset: {t}", .{err});
+    };
+    push(context, group_formation_notify) catch |err| {
+        if (first_push_error == null) first_push_error = err;
+        std.log.err("failed to publish updated group formation after role reset: {t}", .{err});
+    };
+    if (first_push_error) |err| return err;
+}
+
+const RoleResetPushTestContext = struct {
+    attempts: usize = 0,
+    fail_at: usize = 0,
+};
+
+fn failSelectedRoleResetPush(context: *RoleResetPushTestContext, _: anytype) !void {
+    context.attempts += 1;
+    if (context.attempts == context.fail_at) return error.TestPushFailure;
+}
+
+test "role reset attempts every notification after an earlier push fails" {
+    var context: RoleResetPushTestContext = .{ .fail_at = 1 };
+    const group_formations: std.ArrayList(pb.GroupFormation) = .empty;
+
+    try std.testing.expectError(
+        error.TestPushFailure,
+        publishRoleResetNotifications(
+            failSelectedRoleResetPush,
+            &context,
+            .default,
+            .default,
+            .default,
+            .{ .GroupFormation = group_formations },
+        ),
+    );
+    try std.testing.expectEqual(@as(usize, 4), context.attempts);
+}
+
 pub fn resetRoles(
     scene: *Scene,
     fs: *FileSystem,
@@ -1585,24 +1651,17 @@ pub fn resetRoles(
     // The scene is already committed and cannot be rolled back because a
     // transport write failed. Attempt every prepared update so one transient
     // enqueue error does not suppress all later formation notifications.
-    var first_push_error: ?anyerror = null;
-    conn.push(alloc.gpa, io, remove_notify) catch |err| {
-        first_push_error = err;
-        log.err("failed to publish old-entity removal after role reset: {t}", .{err});
+    const push_context = RoleResetPushContext{
+        .conn = conn,
+        .alloc = alloc,
+        .io = io,
     };
-    conn.push(alloc.gpa, io, role_entity_add_notify) catch |err| {
-        if (first_push_error == null) first_push_error = err;
-        log.err("failed to publish replacement role entities after role reset: {t}", .{err});
-    };
-    conn.push(alloc.gpa, io, concom_entity_add_notify) catch |err| {
-        if (first_push_error == null) first_push_error = err;
-        log.err("failed to publish concomitant entities after role reset: {t}", .{err});
-    };
-    conn.push(alloc.gpa, io, pb.UpdateGroupFormationNotify{
-        .GroupFormation = group_formations,
-    }) catch |err| {
-        if (first_push_error == null) first_push_error = err;
-        log.err("failed to publish updated group formation after role reset: {t}", .{err});
-    };
-    if (first_push_error) |err| return err;
+    try publishRoleResetNotifications(
+        pushConnectionRoleResetNotification,
+        &push_context,
+        remove_notify,
+        role_entity_add_notify,
+        concom_entity_add_notify,
+        .{ .GroupFormation = group_formations },
+    );
 }
