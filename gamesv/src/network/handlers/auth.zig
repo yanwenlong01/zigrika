@@ -130,7 +130,7 @@ pub fn handleProtoKeyRequest(ac: AuthContext(pb.ProtoKeyRequest), arena: Allocat
 
 pub fn handleLoginRequest(ac: AuthContext(pb.LoginRequest), arena: Allocator, fs: *FileSystem, gpa: Allocator, io: Io) !void {
     const log = std.log.scoped(.login);
-    log.debug("request: {}", .{ac.request});
+    log.debug("login request: account_present: {}", .{ac.request.Account.len != 0});
 
     const account = try Account.loadOrCreate(arena, fs, ac.request.Account);
     ac.player_id.* = account.player_id;
@@ -143,7 +143,7 @@ pub fn handleLoginRequest(ac: AuthContext(pb.LoginRequest), arena: Allocator, fs
 
 pub fn handleReconnectRequest(ac: AuthContext(pb.ReconnectRequest), arena: Allocator, fs: *FileSystem, gpa: Allocator, io: Io) !void {
     const log = std.log.scoped(.reconnect);
-    log.debug("request: {}", .{ac.request});
+    log.debug("reconnect request: player_id: {}, last_server_seq_no: {}, token_present: {}", .{ ac.request.PlayerId, ac.request.LastSvrSeqNo, ac.request.ReconnectToken.len != 0 });
 
     if (ac.request.PlayerId <= 0) {
         try ac.respond(gpa, io, pb.ReconnectResponse{
