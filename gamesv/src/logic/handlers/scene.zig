@@ -387,7 +387,9 @@ pub fn onInitialSceneJoin(
     };
 
     var next_scene = try Scene.init(alloc.gpa, fs, player_id.id, instance_dungeon.Id);
-    errdefer next_scene.deinit(alloc.gpa, fs);
+    // A candidate scene does not own the persisted entity directory until the
+    // transition commits. On failure, release only its in-memory allocations.
+    errdefer next_scene.deinitMemory(alloc.gpa);
 
     if (next_scene.instance.players.len == 0) {
         next_scene.instance.players = try alloc.gpa.alloc(SceneInstance.Player, 1);
@@ -489,6 +491,20 @@ pub fn onInitialSceneJoin(
     next_buff_timers = .{};
     cur_scene.* = next_scene;
     scene_data_committed = true;
+
+    // The replacement now owns this scene instance. Only now may transient
+    // entity files from a previous visit be cleared. Cleanup is best-effort:
+    // a filesystem cleanup error must not roll back an already queued transition.
+    var cleanup_arena = std.heap.ArenaAllocator.init(alloc.gpa);
+    defer cleanup_arena.deinit();
+    if (cur_scene.*) |*committed_scene| {
+        committed_scene.clear_entities(&cleanup_arena, fs) catch |err| {
+            log.err(
+                "failed to clear transient entity files after scene commit for player({d}) instance({d}): {t}",
+                .{ player_id.id, committed_scene.instance_id, err },
+            );
+        };
+    }
 }
 pub fn notifyJoinScene(
     event: EventQueue.Dequeue(.scene_switch),
