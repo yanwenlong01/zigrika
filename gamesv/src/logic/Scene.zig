@@ -1048,10 +1048,10 @@ fn restoreSceneSaveFiles(fs: *FileSystem, snapshot: SceneSaveSnapshot) void {
     // Entity.save may have created a component file that did not exist in the
     // pre-save snapshot. Remove such files so a failed save restores the prior
     // on-disk entity representation rather than leaving a partial component.
-    const entries = fs.readDir(snapshot.entity_root) catch |err| {
+    const entries = (fs.readDir(snapshot.entity_root) catch |err| {
         std.log.err("failed to enumerate scene files during save rollback: {t}", .{err});
         return;
-    } orelse return;
+    }) orelse return;
     defer entries.deinit();
     for (entries.entries) |entry| {
         if (entry.kind != .file) continue;
