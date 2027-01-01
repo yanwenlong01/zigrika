@@ -228,14 +228,20 @@ fn scaleProperty(value: *i32, ratio: i32) void {
     value.* = @trunc(float);
 }
 
-pub fn addDefaults(gpa: Allocator, assets: *const Assets, map: *std.array_hash_map.Auto(i32, RoleInfo)) !void {
-    for (assets.tables.role_info.items) |info| {
-        const role = try createDefault(gpa, assets, info.Id);
-        map.put(gpa, info.Id, role) catch |err| {
-            role.deinit(gpa);
-            return err;
-        };
-    }
+/// Generic item loading must not grant the complete role table to a player.
+/// New players must use addNewPlayerDefaults with their stored gender.
+pub fn addDefaults(
+    _: Allocator,
+    _: *const Assets,
+    _: *std.array_hash_map.Auto(i32, RoleInfo),
+) !void {}
+
+test "generic role defaults do not grant the full role table" {
+    var map: std.array_hash_map.Auto(i32, RoleInfo) = .empty;
+    defer map.deinit(std.testing.allocator);
+
+    try addDefaults(std.testing.allocator, undefined, &map);
+    try std.testing.expectEqual(@as(usize, 0), map.count());
 }
 
 /// Seeds only the protagonist forms belonging to the account's stored gender.
