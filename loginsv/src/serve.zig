@@ -185,7 +185,7 @@ fn login(
 
     const account = Account.loadOrCreate(arena, fs, params.userId, params.userName, params.token) catch |err| switch (err) {
         error.TokenMismatch => {
-            log.warn("login failed due to token mismatch for user with id: {s}", .{params.userId});
+            log.warn("login failed due to account identity or token mismatch for user with id: {s}", .{params.userId});
             return LoginResult.err(1, "Login Failed", params.userData);
         },
         error.InvalidAccountId, error.InvalidToken => {
