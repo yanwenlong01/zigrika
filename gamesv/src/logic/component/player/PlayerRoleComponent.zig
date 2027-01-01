@@ -79,7 +79,10 @@ fn ensureGenderMainRoleRecords(
         if (role_map.contains(main_role.Id)) continue;
 
         const role = try RoleInfo.createNewPlayerDefault(gpa, assets, main_role.Id);
-        try seeded_ids.append(arena, main_role.Id);
+        seeded_ids.append(arena, main_role.Id) catch |err| {
+            role.deinit(gpa);
+            return err;
+        };
         role_map.put(gpa, main_role.Id, role) catch |err| {
             role.deinit(gpa);
             return err;
