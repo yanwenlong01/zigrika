@@ -14,6 +14,22 @@ const FileSystem = common.FileSystem;
 
 const RoleDirectoryState = enum { seed_new, load_existing };
 
+fn validateRoleRecordId(role_map: *const std.array_hash_map.Auto(i32, RoleInfo), role_id: i32) !void {
+    if (role_id <= 0) return error.InvalidRoleRecordId;
+    if (role_map.contains(role_id)) return error.DuplicateRoleRecordId;
+}
+
+test "role record IDs must be positive and unique after numeric parsing" {
+    var role_map: std.array_hash_map.Auto(i32, RoleInfo) = .empty;
+    defer role_map.deinit(std.testing.allocator);
+
+    try validateRoleRecordId(&role_map, 1501);
+    try role_map.put(std.testing.allocator, 1501, .{});
+    try std.testing.expectError(error.DuplicateRoleRecordId, validateRoleRecordId(&role_map, 1501));
+    try std.testing.expectError(error.InvalidRoleRecordId, validateRoleRecordId(&role_map, 0));
+    try std.testing.expectError(error.InvalidRoleRecordId, validateRoleRecordId(&role_map, -1));
+}
+
 fn classifyRoleDirectory(
     directory_exists: bool,
     role_count: usize,
@@ -131,6 +147,7 @@ pub fn init(
             // look like an empty first-login role directory.
             if (entry.kind != .file) return error.InvalidRoleRecordEntry;
             const role_id = std.fmt.parseInt(i32, entry.basename(), 10) catch return error.InvalidRoleRecordFilename;
+            try validateRoleRecordId(&role_map, role_id);
             const role = (try file_util.loadZon(
                 RoleInfo,
                 gpa,
