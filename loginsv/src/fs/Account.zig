@@ -12,6 +12,23 @@ user_name: []const u8,
 token: []const u8,
 sex: i32 = 0,
 
+/// Keep the login-service identifier contract aligned with gamesv.
+/// Account IDs are opaque identifiers, but are also used as one path
+/// component below state/account and therefore must not contain separators
+/// or traversal components.
+fn isSafeAccountId(user_id: []const u8) bool {
+    if (user_id.len == 0 or user_id.len > 128) return false;
+    if (std.mem.eql(u8, user_id, ".") or std.mem.eql(u8, user_id, "..")) return false;
+
+    for (user_id) |c| {
+        const alphanumeric = (c >= 'a' and c <= 'z') or
+            (c >= 'A' and c <= 'Z') or
+            (c >= '0' and c <= '9');
+        if (!alphanumeric and c != '-' and c != '_' and c != '.' and c != '@') return false;
+    }
+    return true;
+}
+
 pub fn loadOrCreate(
     arena: Allocator,
     fs: *FileSystem,
@@ -20,6 +37,12 @@ pub fn loadOrCreate(
     token: []const u8,
 ) !Account {
     const log = std.log.scoped(.account);
+
+    // Reject invalid identifiers before constructing or accessing a state path.
+    if (!isSafeAccountId(user_id)) return error.InvalidAccountId;
+    // gamesv requires a non-empty bearer token. Reject it here as well so the
+    // login endpoint cannot report success for an account gamesv must reject.
+    if (token.len == 0) return error.InvalidToken;
 
     const path = try std.fmt.allocPrint(arena, "account/{s}", .{user_id});
     if (try fs.readFile(arena, path)) |account_data| {
@@ -45,4 +68,18 @@ pub fn loadOrCreate(
 
         return account;
     }
+}
+
+test "login account IDs cannot escape the account state directory" {
+    try std.testing.expect(isSafeAccountId("player-01"));
+    try std.testing.expect(isSafeAccountId("local_user.2@example"));
+    try std.testing.expect(!isSafeAccountId(""));
+    try std.testing.expect(!isSafeAccountId("."));
+    try std.testing.expect(!isSafeAccountId(".."));
+    try std.testing.expect(!isSafeAccountId("../other"));
+    try std.testing.expect(!isSafeAccountId("user/other"));
+    try std.testing.expect(!isSafeAccountId("user\\other"));
+    try std.testing.expect(!isSafeAccountId("user?token"));
+    const long_id: [129]u8 = @splat('a');
+    try std.testing.expect(!isSafeAccountId(&long_id));
 }
