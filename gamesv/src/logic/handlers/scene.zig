@@ -271,6 +271,66 @@ const SceneDataState = enum {
     existing,
 };
 
+fn classifySceneData(
+    instance_present: bool,
+    formation_present: bool,
+    explore_tools_present: bool,
+) !SceneDataState {
+    if (formation_present != explore_tools_present) return error.IncompleteSceneData;
+
+    if (!formation_present) {
+        if (instance_present) return error.IncompleteSceneData;
+        return .new_player;
+    }
+
+    return if (instance_present) .existing else .new_instance;
+}
+
+fn inspect_scene_data(
+    fs: *FileSystem,
+    arena: std.mem.Allocator,
+    player_id: i32,
+    instance_id: i32,
+) !SceneDataState {
+    const basic_info_path = try std.fmt.allocPrint(arena, "player/{d}/basic_info", .{player_id});
+    const instance_path = try std.fmt.allocPrint(arena, "player/{d}/scene/{d}/instance", .{ player_id, instance_id });
+    const formation_path = try std.fmt.allocPrint(arena, "player/{d}/formation_info", .{player_id});
+    const explore_tools_path = try std.fmt.allocPrint(arena, "player/{d}/explore_tools_info", .{player_id});
+
+    const basic_info_content = try fs.readFile(arena, basic_info_path);
+    if (basic_info_content == null) return error.MissingBasicInfo;
+    if (basic_info_content.?.len == 0) return error.EmptyBasicInfo;
+
+    const instance_content = try fs.readFile(arena, instance_path);
+    const formation_content = try fs.readFile(arena, formation_path);
+    const explore_tools_content = try fs.readFile(arena, explore_tools_path);
+
+    if (instance_content) |content| {
+        if (content.len == 0) return error.EmptySceneDataFile;
+    }
+    if (formation_content) |content| {
+        if (content.len == 0) return error.EmptySceneDataFile;
+    }
+    if (explore_tools_content) |content| {
+        if (content.len == 0) return error.EmptySceneDataFile;
+    }
+
+    return try classifySceneData(
+        instance_content != null,
+        formation_content != null,
+        explore_tools_content != null,
+    );
+}
+
+test "scene data classification distinguishes new players from new instances" {
+    try std.testing.expectEqual(SceneDataState.new_player, try classifySceneData(false, false, false));
+    try std.testing.expectEqual(SceneDataState.new_instance, try classifySceneData(false, true, true));
+    try std.testing.expectEqual(SceneDataState.existing, try classifySceneData(true, true, true));
+    try std.testing.expectError(error.IncompleteSceneData, classifySceneData(true, false, false));
+    try std.testing.expectError(error.IncompleteSceneData, classifySceneData(false, true, false));
+    try std.testing.expectError(error.IncompleteSceneData, classifySceneData(false, false, true));
+}
+
 const SceneFileSnapshot = struct {
     path: []const u8,
     content: ?[]const u8,
