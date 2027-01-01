@@ -8,6 +8,12 @@ pub fn next(comptime T: type, fs: *FileSystem, counter_file: []const u8) !T {
 }
 
 pub fn nextStartingAt(comptime T: type, fs: *FileSystem, counter_file: []const u8, start_id: T) !T {
+    // lockFile only protects an existing file while it is being read. FileLock.unlock()
+    // releases that lock before writing the replacement, and a missing counter has no
+    // per-file lock. Hold this lock across the entire read/allocate/write sequence.
+    try fs.counter_lock.lock(fs.io);
+    defer fs.counter_lock.unlock(fs.io);
+
     var fmt_buf: [64]u8 = undefined;
 
     var lock = try fs.lockFile(counter_file) orelse {
