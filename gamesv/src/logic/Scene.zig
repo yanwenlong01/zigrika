@@ -901,7 +901,13 @@ pub fn rollbackSpawn(scene: *Scene, gpa: Allocator, fs: *FileSystem, net_id: i64
         // directory may survive a partial/failed delete. Keep a retry record
         // so a later successful scene save can finish the cleanup.
         scene.pending_entity_cleanup.appendAssumeCapacity(net_id);
-        return err;
+        scene.retryPendingEntityCleanup(fs);
+        if (std.mem.indexOfScalar(i64, scene.pending_entity_cleanup.items, net_id) != null) {
+            return err;
+        }
+        // The immediate retry completed the cleanup; treat rollback as
+        // successful even though the first directory deletion was transiently
+        // rejected.
     }
 }
 
