@@ -825,20 +825,7 @@ pub fn delete(
         "player/{d}/scene/{d}/entity/{d}",
         .{ player_id, scene_id, net_id },
     );
-    fs.root_dir.deleteTree(fs.io, path) catch |err| switch (err) {
-        error.FileNotFound => {},
-        else => return err,
-    };
-
-    try fs.map_lock.lock(fs.io);
-    defer fs.map_lock.unlock(fs.io);
-
-    if (fs.map.fetchSwapRemove(path)) |entry| {
-        fs.gpa.free(entry.key);
-        if (entry.value.content) |content| {
-            fs.gpa.free(content);
-        }
-    }
+    try fs.deleteTree(path);
 }
 
 pub const EntityRemovalPlan = struct {
