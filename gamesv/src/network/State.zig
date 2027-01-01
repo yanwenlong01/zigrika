@@ -82,6 +82,13 @@ pub fn deinit(s: *State, gpa: Allocator, io: Io, fs: *FileSystem) void {
             s.assets,
             now_ms,
         ) catch |err| {
+            if (err == error.SceneUnavailableForDirtySave) {
+                log.err(
+                    "cannot flush scene-specific dirty saves during state teardown because no active scene is available; stopping deterministic retries",
+                    .{},
+                );
+                break;
+            }
             if (dirty_save_attempt == 2) {
                 log.err("failed to flush dirty saves after 3 cleanup attempts: {t}", .{err});
             }
