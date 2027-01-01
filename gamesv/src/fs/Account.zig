@@ -51,6 +51,9 @@ pub fn loadOrCreate(arena: Allocator, fs: *FileSystem, name: []const u8, token: 
     const log = std.log.scoped(.account_load);
     if (!isSafeAccountId(name)) return error.InvalidAccountId;
 
+    try fs.account_lock.lock(fs.io);
+    defer fs.account_lock.unlock(fs.io);
+
     const login_account = (try file_util.loadZon(
         LoginAccount,
         arena,
@@ -82,6 +85,9 @@ pub fn loadOrCreate(arena: Allocator, fs: *FileSystem, name: []const u8, token: 
 }
 
 pub fn syncLoginSexForPlayer(arena: Allocator, fs: *FileSystem, player_id: i32, sex: i32) !void {
+    try fs.account_lock.lock(fs.io);
+    defer fs.account_lock.unlock(fs.io);
+
     const link_dir = try fs.readDir("account/link") orelse return;
     defer link_dir.deinit();
 
