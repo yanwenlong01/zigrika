@@ -22,30 +22,49 @@ pub const MainRoleTransferResult = struct {
     basic_changed: bool = false,
 };
 
-fn containsMainRoleGender(configs: anytype, gender: i32) bool {
+fn containsUsableMainRole(configs: anytype, role_configs: anytype, gender: i32) bool {
     for (configs) |config| {
-        if (config.Gender == gender) return true;
+        if (config.Gender != gender) continue;
+        for (role_configs) |role_config| {
+            if (role_config.Id == config.Id) return true;
+        }
     }
     return false;
 }
 
-test "unsupported protagonist gender is not accepted as a valid selection" {
-    const Config = struct { Gender: i32 };
-    // Deliberately use fixture values rather than assuming the game's
-    // gender enum mapping; production values come only from loaded game data.
-    const configs = [_]Config{
-        .{ .Gender = 17 },
-        .{ .Gender = 23 },
+test "protagonist gender is valid only when a matching role record configuration exists" {
+    const MainRoleConfig = struct {
+        Id: i32,
+        Gender: i32,
+    };
+    const RoleConfig = struct { Id: i32 };
+    // Deliberately use fixture values rather than assuming the game's gender
+    // enum mapping; production values come only from loaded game data.
+    const main_roles = [_]MainRoleConfig{
+        .{ .Id = 100, .Gender = 17 },
+        .{ .Id = 200, .Gender = 23 },
+        .{ .Id = 300, .Gender = 23 },
+    };
+    const role_configs = [_]RoleConfig{
+        .{ .Id = 100 },
+        .{ .Id = 200 },
     };
 
-    try std.testing.expect(containsMainRoleGender(&configs, 17));
-    try std.testing.expect(containsMainRoleGender(&configs, 23));
-    try std.testing.expect(!containsMainRoleGender(&configs, 2));
-    try std.testing.expect(!containsMainRoleGender(&configs, -1));
+    try std.testing.expect(containsUsableMainRole(&main_roles, &role_configs, 17));
+    try std.testing.expect(containsUsableMainRole(&main_roles, &role_configs, 23));
+    try std.testing.expect(!containsUsableMainRole(&main_roles, &role_configs, 2));
+    try std.testing.expect(!containsUsableMainRole(&main_roles, &role_configs, -1));
+
+    const missing_role_config = [_]MainRoleConfig{.{ .Id = 999, .Gender = 31 }};
+    try std.testing.expect(!containsUsableMainRole(&missing_role_config, &role_configs, 31));
 }
 
 pub fn hasMainRoleForGender(assets: *const Assets, gender: i32) bool {
-    return containsMainRoleGender(assets.tables.main_role_config.items, gender);
+    return containsUsableMainRole(
+        assets.tables.main_role_config.items,
+        assets.tables.role_info.items,
+        gender,
+    );
 }
 
 pub fn mainRoleIdForElement(assets: *const Assets, gender: i32, element_id: i32) ?i32 {
