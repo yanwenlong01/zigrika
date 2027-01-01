@@ -1191,7 +1191,6 @@ pub fn resetRoles(
         try remove_infos.append(alloc.gpa, .{ .EntityId = entity_id });
     }
     remove_notify.RemoveInfos = remove_infos;
-    try conn.push(alloc.gpa, io, remove_notify);
 
     var role_entity_pbs: std.ArrayList(pb.EntityPb) = .empty;
     defer role_entity_pbs.deinit(alloc.gpa);
@@ -1256,6 +1255,11 @@ pub fn resetRoles(
             }
         }
     };
+
+    // Do not tell the client that the old formation entities are gone until
+    // every replacement role and concomitant entity has been created and its
+    // notification payload has been built successfully.
+    try conn.push(alloc.gpa, io, remove_notify);
 
     var role_entity_add_notify: pb.EntityAddNotify = .{ .RemoveTagIds = false };
     role_entity_add_notify.EntityPbs = role_entity_pbs;
