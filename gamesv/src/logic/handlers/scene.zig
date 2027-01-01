@@ -491,7 +491,10 @@ pub fn onInitialSceneJoin(
 ) !void {
     const log = std.log.scoped(.initial_scene_join);
     const target_instance_id = scene_comp.last_scene_info.instance_id;
+    const previous_marker = try recoverInterruptedInitialScene(fs, alloc.arena, scene_comp.player_id);
     const scene_data_state = try inspect_scene_data(fs, alloc.arena, scene_comp.player_id, target_instance_id);
+    try validateInitialSceneMarker(previous_marker, scene_data_state);
+    const is_first_scene = scene_data_state == .new_player;
 
     const now_ms = (Io.Clock.awake).now(io).toMilliseconds();
 
@@ -539,15 +542,24 @@ pub fn onInitialSceneJoin(
     const scene_dir_path = try std.fmt.allocPrint(alloc.arena, "{s}/scene/{d}", .{ player_root, target_instance_id });
 
     var scene_file_snapshots: std.ArrayList(SceneFileSnapshot) = .empty;
+    const marker_path = try initialSceneMarkerPath(alloc.arena, scene_comp.player_id);
     try scene_file_snapshots.append(alloc.arena, try snapshotSceneFile(alloc.arena, fs, basic_info_path));
     try scene_file_snapshots.append(alloc.arena, try snapshotSceneFile(alloc.arena, fs, formation_path));
     try scene_file_snapshots.append(alloc.arena, try snapshotSceneFile(alloc.arena, fs, explore_tools_path));
+    try scene_file_snapshots.append(alloc.arena, try snapshotSceneFile(alloc.arena, fs, marker_path));
     try snapshotDirectoryFiles(alloc.arena, fs, role_dir_path, &scene_file_snapshots);
     try snapshotDirectoryFiles(alloc.arena, fs, weapon_dir_path, &scene_file_snapshots);
     try snapshotDirectoryFiles(alloc.arena, fs, scene_dir_path, &scene_file_snapshots);
 
     var scene_data_committed = false;
     errdefer if (!scene_data_committed) rollbackDirectoryToSnapshot(fs, scene_dir_path, scene_file_snapshots.items);
+
+    if (is_first_scene) {
+        try writeInitialSceneMarker(fs, alloc.arena, scene_comp.player_id, .{
+            .state = .in_progress,
+            .instance_id = target_instance_id,
+        });
+    }
 
     var next_scene = try Scene.init(alloc.gpa, fs, player_id.id, instance_dungeon.Id);
     // A candidate scene does not own the persisted entity directory until the
@@ -644,6 +656,16 @@ pub fn onInitialSceneJoin(
     try next_buff_timers.ensureAllRegistered(alloc.gpa, &next_scene, assets, new_scene_now_ms);
     next_buff_timers.syncAllLeftDurations(&next_scene, new_scene_now_ms);
     try next_scene.save(fs, alloc.gpa);
+
+    // The ready marker is persisted only after all initial scene/profile files
+    // have been saved. A crash before this write leaves an in-progress marker
+    // that is safely recovered on the next login.
+    if (is_first_scene) {
+        try writeInitialSceneMarker(fs, alloc.arena, scene_comp.player_id, .{
+            .state = .ready,
+            .instance_id = target_instance_id,
+        });
+    }
 
     // Enqueue before the no-fail ownership swap. If enqueue fails, the old
     // scene remains active and the candidate is discarded by errdefer.
