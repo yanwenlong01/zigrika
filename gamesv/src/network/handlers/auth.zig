@@ -192,6 +192,12 @@ pub fn handleLoginRequest(ac: AuthContext(pb.LoginRequest), arena: Allocator, fs
     };
     const persisted_gender = if (existing_basic_info) |data| blk: {
         const existing = file_util.parseZon(BasicInfo, arena, data, basic_info_path) catch |err| {
+            // A newly-created account link must not survive a failed parse of
+            // pre-existing player data. Otherwise the next login would bind
+            // the account permanently to a player whose profile cannot load.
+            Account.rollbackNewLinkLocked(arena, fs, ac.request.Account, account) catch |rollback_err| {
+                log.err("failed to roll back new account link after basic-info parse failure: {t}", .{rollback_err});
+            };
             return err;
         };
         break :blk existing.attributes.sex;
