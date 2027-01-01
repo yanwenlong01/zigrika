@@ -637,6 +637,31 @@ fn ensureRoleWeaponMemory(
     return role_changed or weapon_changed;
 }
 
+test "role weapon consistency check avoids writes for a stable relation" {
+    var role_map: std.array_hash_map.Auto(i32, RoleInfo) = .empty;
+    defer role_map.deinit(std.testing.allocator);
+    try role_map.put(std.testing.allocator, 100, .{ .weapon = 11 });
+
+    var weapon_map: std.array_hash_map.Auto(i32, WeaponItem) = .empty;
+    defer weapon_map.deinit(std.testing.allocator);
+    try weapon_map.put(std.testing.allocator, 11, .{ .id = 201, .role_id = 100 });
+
+    var role_comp: PlayerRoleComponent = .{
+        .player_id = 1,
+        .role_map = role_map,
+        .equipment_map = .empty,
+    };
+    var weapon_comp: PlayerWeaponComponent = .{
+        .player_id = 1,
+        .weapon_map = weapon_map,
+    };
+
+    try std.testing.expect(!try roleWeaponNeedsChange(&role_comp, &weapon_comp, 100));
+    try weapon_comp.weapon_map.put(std.testing.allocator, 12, .{ .id = 202, .role_id = 100 });
+    try std.testing.expect(try roleWeaponNeedsChange(&role_comp, &weapon_comp, 100));
+    try std.testing.expectError(error.RoleNotFound, roleWeaponNeedsChange(&role_comp, &weapon_comp, 999));
+}
+
 test "weapon memory snapshot membership is exact" {
     const snapshots = [_]WeaponMemorySnapshot{
         .{ .incr_id = 11, .item = .{ .id = 101 } },
