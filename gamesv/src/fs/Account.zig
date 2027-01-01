@@ -88,7 +88,7 @@ pub fn syncLoginSexForPlayer(arena: Allocator, fs: *FileSystem, player_id: i32, 
     for (link_dir.entries) |entry| {
         if (entry.kind != .file) continue;
 
-        const link = (try file_util.loadZon(Account, arena, arena, fs, "{s}", .{entry.path})) orelse continue;
+        const link = (try file_util.loadZon(AccountLink, arena, arena, fs, "{s}", .{entry.path})) orelse continue;
         if (link.player_id != player_id) continue;
 
         const account_path = try std.fmt.allocPrint(arena, "account/{s}", .{entry.basename()});
