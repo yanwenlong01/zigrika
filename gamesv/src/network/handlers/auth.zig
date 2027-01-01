@@ -160,7 +160,8 @@ pub fn handleLoginRequest(ac: AuthContext(pb.LoginRequest), arena: Allocator, fs
     // one transaction. Otherwise a concurrent login can retain a player ID
     // whose newly-created link was rolled back by the other request.
     try fs.account_lock.lock(fs.io);
-    defer fs.account_lock.unlock(fs.io);
+    var account_lock_held = true;
+    defer if (account_lock_held) fs.account_lock.unlock(fs.io);
 
     const account = try Account.loadOrCreateLocked(arena, fs, ac.request.Account, ac.request.Token);
 
@@ -204,6 +205,8 @@ pub fn handleLoginRequest(ac: AuthContext(pb.LoginRequest), arena: Allocator, fs
     }
 
     const reconnect_token = try issueReconnectToken(arena, fs, account.player_id);
+    fs.account_lock.unlock(fs.io);
+    account_lock_held = false;
     ac.player_id.* = account.player_id;
     try ac.respond(gpa, io, pb.LoginResponse{
         .ReconnectToken = reconnect_token,
