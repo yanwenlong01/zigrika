@@ -125,9 +125,9 @@ test "main-role selection never falls back to an owned role of another gender" {
         .{ .Id = 1501, .Gender = 17 },
         .{ .Id = 1502, .Gender = 23 },
     };
-    var role_map: std.array_hash_map.Auto(i32, void) = .empty;
+    var role_map: std.array_hash_map.Auto(i32, bool) = .empty;
     defer role_map.deinit(std.testing.allocator);
-    try role_map.put(std.testing.allocator, 1502, {});
+    try role_map.put(std.testing.allocator, 1502, true);
 
     try std.testing.expectEqual(@as(?i32, 1502), findOwnedMainRoleId(&configs, &role_map, 23));
     try std.testing.expectEqual(@as(?i32, null), findOwnedMainRoleId(&configs, &role_map, 17));
