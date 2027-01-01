@@ -49,11 +49,15 @@ fn loginIdentityMatches(account: LoginAccount, user_id: []const u8, token: []con
 /// The previous implementation created a player link for any arbitrary Account string
 /// and ignored LoginRequest.Token, allowing a client to claim another account name.
 pub fn loadOrCreate(arena: Allocator, fs: *FileSystem, name: []const u8, token: []const u8) !Account {
-    const log = std.log.scoped(.account_load);
-    if (!isSafeAccountId(name)) return error.InvalidAccountId;
-
     try fs.account_lock.lock(fs.io);
     defer fs.account_lock.unlock(fs.io);
+    return loadOrCreateLocked(arena, fs, name, token);
+}
+
+/// Caller must hold fs.account_lock for the complete account/profile transaction.
+pub fn loadOrCreateLocked(arena: Allocator, fs: *FileSystem, name: []const u8, token: []const u8) !Account {
+    const log = std.log.scoped(.account_load);
+    if (!isSafeAccountId(name)) return error.InvalidAccountId;
 
     const login_account = (try file_util.loadZon(
         LoginAccount,
@@ -89,10 +93,14 @@ pub fn loadOrCreate(arena: Allocator, fs: *FileSystem, name: []const u8, token: 
 /// materialized. This closes the partial-first-login failure window without
 /// deleting a link that a concurrent login has already made usable.
 pub fn rollbackNewLink(arena: Allocator, fs: *FileSystem, user_id: []const u8, account: Account) !void {
-    if (!account.created_link) return;
-
     try fs.account_lock.lock(fs.io);
     defer fs.account_lock.unlock(fs.io);
+    try rollbackNewLinkLocked(arena, fs, user_id, account);
+}
+
+/// Caller must hold fs.account_lock for the complete account/profile transaction.
+pub fn rollbackNewLinkLocked(arena: Allocator, fs: *FileSystem, user_id: []const u8, account: Account) !void {
+    if (!account.created_link) return;
 
     const link_path = try std.fmt.allocPrint(arena, "account/link/{s}", .{user_id});
     const profile_path = try std.fmt.allocPrint(arena, "player/{d}/basic_info", .{account.player_id});
