@@ -598,10 +598,12 @@ fn rollbackRoleWeaponFiles(
     fs: *FileSystem,
     directories: []const []const u8,
     snapshots: []const RoleWeaponFileSnapshot,
-) void {
+) bool {
     const log = std.log.scoped(.role_weapon_rollback);
+    var rollback_failed = false;
     for (directories) |directory| {
         const maybe_dir = fs.readDir(directory) catch |err| blk: {
+            rollback_failed = true;
             log.err("failed to enumerate directory {s} during rollback: {t}", .{ directory, err });
             break :blk null;
         };
@@ -610,6 +612,7 @@ fn rollbackRoleWeaponFiles(
             for (dir.entries) |entry| {
                 if (entry.kind != .file or hasRoleWeaponFileSnapshot(snapshots, entry.path)) continue;
                 fs.deleteFile(entry.path) catch |err| {
+                    rollback_failed = true;
                     log.err("failed to remove newly-created file {s}: {t}", .{ entry.path, err });
                 };
             }
@@ -617,11 +620,14 @@ fn rollbackRoleWeaponFiles(
     }
 
     // Even if directory enumeration failed, still attempt every captured
-    // file restoration. Return the aggregate result so tests and callers can
-    // distinguish a clean rollback from a partially-restored disk state.
+    // file restoration and report whether the complete rollback succeeded.
     if (!restoreRoleWeaponSnapshots(fs, snapshots, restoreRoleWeaponSnapshotToFileSystem)) {
+        rollback_failed = true;
+    }
+    if (rollback_failed) {
         log.err("role/weapon transaction rollback left one or more files unrestored", .{});
     }
+    return !rollback_failed;
 }
 
 const RoleWeaponRestoreTestContext = struct {
