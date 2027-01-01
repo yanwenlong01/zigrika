@@ -815,6 +815,7 @@ pub fn rollbackSpawn(scene: *Scene, gpa: Allocator, fs: *FileSystem, net_id: i64
     const index = scene.net_id_map.get(net_id) orelse return;
     var plan = try scene.prepareEntityRemoval(gpa, net_id);
     defer plan.deinit(gpa);
+    try scene.pending_entity_cleanup.ensureUnusedCapacity(gpa, 1);
 
     const delete_error: ?anyerror = blk: {
         delete(fs, scene.player_id, scene.instance_id, net_id) catch |err| break :blk err;
@@ -822,7 +823,13 @@ pub fn rollbackSpawn(scene: *Scene, gpa: Allocator, fs: *FileSystem, net_id: i64
     };
 
     scene.removeEntityState(gpa, index, net_id, &plan);
-    if (delete_error) |err| return err;
+    if (delete_error) |err| {
+        // The spawned entity is no longer part of the live scene, but its
+        // directory may survive a partial/failed delete. Keep a retry record
+        // so a later successful scene save can finish the cleanup.
+        scene.pending_entity_cleanup.appendAssumeCapacity(net_id);
+        return err;
+    }
 }
 
 const EntityFileSnapshot = struct {
@@ -894,7 +901,8 @@ pub fn removeMany(scene: *Scene, gpa: Allocator, fs: *FileSystem, entity_ids: []
 
     // Delete all entity directories while the in-memory entities remain live.
     // If any deletion fails (including a partially completed deleteTree), put
-    // every captured file back before returning the original filesystem error.
+    // every captured file back, retire the old entities from memory, and queue
+    // their directories for retry after a later successful scene save.
     for (unique_ids.items) |entity_id| {
         delete(fs, scene.player_id, scene.instance_id, entity_id) catch |delete_err| {
             var restore_failed = false;
