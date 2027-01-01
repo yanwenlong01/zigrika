@@ -81,7 +81,27 @@ pub fn loadOrCreate(arena: Allocator, fs: *FileSystem, name: []const u8, token: 
     const link: AccountLink = .{ .player_id = player_id };
     const data = try file_util.serializeZon(arena, link);
     try fs.writeFile(account_file_path, data);
-    return .{ .player_id = player_id, .sex = login_account.sex };
+    return .{ .player_id = player_id, .sex = login_account.sex, .created_link = true };
+}
+
+/// Removes a just-created account link only if no profile has since been
+/// materialized. This closes the partial-first-login failure window without
+/// deleting a link that a concurrent login has already made usable.
+pub fn rollbackNewLink(arena: Allocator, fs: *FileSystem, account: Account) !void {
+    if (!account.created_link) return;
+
+    try fs.account_lock.lock(fs.io);
+    defer fs.account_lock.unlock(fs.io);
+
+    const link_path = try std.fmt.allocPrint(arena, "account/link/{s}", .{account.user_id});
+    const profile_path = try std.fmt.allocPrint(arena, "player/{d}/basic_info", .{account.player_id});
+    if (try fs.readFile(arena, profile_path) != null) return;
+
+    const link_data = try fs.readFile(arena, link_path) orelse return;
+    const link = try file_util.parseZon(AccountLink, arena, link_data, link_path);
+    if (link.player_id != account.player_id) return;
+
+    try fs.deleteFile(link_path);
 }
 
 pub fn syncLoginSexForPlayer(arena: Allocator, fs: *FileSystem, player_id: i32, sex: i32) !void {
