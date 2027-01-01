@@ -1256,23 +1256,37 @@ test "role entity removal order deduplicates shared concomitants across parents"
     try std.testing.expectEqualSlices(i64, &.{ 201, 202, 100, 203, 101 }, ids.items);
 }
 
-fn restoreFormationEntityIds(
-    formation: *FormationInfo.Formation,
-    role_ids: []const i32,
-    entity_ids: []const i64,
-) void {
-    const count = @min(role_ids.len, entity_ids.len);
-    for (role_ids[0..count], entity_ids[0..count]) |role_id, entity_id| {
-        for (&formation.roles) |*maybe_role| {
-            const role = &(maybe_role.* orelse continue);
-            if (role.role_id != role_id) continue;
+const RoleResetFormationSnapshot = struct {
+    slot_indices: [3]usize = undefined,
+    entity_ids: [3]i64 = undefined,
+    count: usize = 0,
+
+    fn capture(formation: *const FormationInfo.Formation, role_ids: ?[]const i32) RoleResetFormationSnapshot {
+        var snapshot: RoleResetFormationSnapshot = .{};
+        for (formation.roles, 0..) |maybe_role, slot_index| {
+            const role = maybe_role orelse continue;
+            if (role_ids) |ids| {
+                const selected = for (ids) |role_id| {
+                    if (role_id == role.role_id) break true;
+                } else false;
+                if (!selected) continue;
+            }
+            snapshot.slot_indices[snapshot.count] = slot_index;
+            snapshot.entity_ids[snapshot.count] = role.entity_id;
+            snapshot.count += 1;
+        }
+        return snapshot;
+    }
+
+    fn restore(snapshot: RoleResetFormationSnapshot, formation: *FormationInfo.Formation) void {
+        for (snapshot.slot_indices[0..snapshot.count], snapshot.entity_ids[0..snapshot.count]) |slot_index, entity_id| {
+            const role = &(formation.roles[slot_index] orelse continue);
             role.entity_id = entity_id;
-            break;
         }
     }
-}
+};
 
-test "formation rollback restores original entity IDs without changing other slots" {
+test "formation snapshot restores only selected slots after replacement preparation fails" {
     var formation: FormationInfo.Formation = .{
         .roles = .{
             .{ .role_id = 101, .entity_id = 9001 },
@@ -1280,21 +1294,34 @@ test "formation rollback restores original entity IDs without changing other slo
             .{ .role_id = 303, .entity_id = 9003 },
         },
     };
+    const snapshot = RoleResetFormationSnapshot.capture(&formation, &.{202});
 
-    // Simulate replacement IDs being assigned before a later preparation
-    // step fails. The rollback must restore only the replaced role slots.
-    formation.roles[0].?.entity_id = 9101;
+    // Simulate a replacement entity being assigned before a later protobuf
+    // preparation step fails. Unselected formation slots must stay untouched.
     formation.roles[1].?.entity_id = 9202;
-
-    restoreFormationEntityIds(
-        &formation,
-        &.{ 101, 202 },
-        &.{ 9001, 9002 },
-    );
+    formation.roles[2].?.entity_id = 9303;
+    snapshot.restore(&formation);
 
     try std.testing.expectEqual(@as(i64, 9001), formation.roles[0].?.entity_id);
     try std.testing.expectEqual(@as(i64, 9002), formation.roles[1].?.entity_id);
-    try std.testing.expectEqual(@as(i64, 9003), formation.roles[2].?.entity_id);
+    try std.testing.expectEqual(@as(i64, 9303), formation.roles[2].?.entity_id);
+}
+
+test "formation snapshot captures every occupied slot when no role filter is supplied" {
+    const formation: FormationInfo.Formation = .{
+        .roles = .{
+            .{ .role_id = 101, .entity_id = 9001 },
+            null,
+            .{ .role_id = 303, .entity_id = 9003 },
+        },
+    };
+    const snapshot = RoleResetFormationSnapshot.capture(&formation, null);
+
+    try std.testing.expectEqual(@as(usize, 2), snapshot.count);
+    try std.testing.expectEqual(@as(usize, 0), snapshot.slot_indices[0]);
+    try std.testing.expectEqual(@as(usize, 2), snapshot.slot_indices[1]);
+    try std.testing.expectEqual(@as(i64, 9001), snapshot.entity_ids[0]);
+    try std.testing.expectEqual(@as(i64, 9003), snapshot.entity_ids[1]);
 }
 
 pub fn resetRoles(
@@ -1324,23 +1351,9 @@ pub fn resetRoles(
 
     const formation = &scene.formation_info.formations[@intCast(scene.formation_info.cur_formation)];
 
+    const original_formation = RoleResetFormationSnapshot.capture(formation, role_ids);
     var removed_entity_ids: std.ArrayList(i64) = .empty;
-    var original_role_ids: [3]i32 = undefined;
-    var original_entity_ids: [3]i64 = undefined;
-    var original_role_count: usize = 0;
-    for (formation.*.roles) |maybe_role| {
-        const role = maybe_role orelse continue;
-        if (role_ids) |ids| {
-            const should_reset = for (ids) |id| {
-                if (id == role.role_id) break true;
-            } else false;
-            if (!should_reset) continue;
-        }
-        try removed_entity_ids.append(alloc.arena, role.entity_id);
-        original_role_ids[original_role_count] = role.role_id;
-        original_entity_ids[original_role_count] = role.entity_id;
-        original_role_count += 1;
-    }
+    try removed_entity_ids.appendSlice(alloc.arena, original_formation.entity_ids[0..original_formation.count]);
 
     var new_entity_ids: [3]i64 = undefined;
     var new_entity_count: usize = 0;
@@ -1383,11 +1396,7 @@ pub fn resetRoles(
             };
         }
 
-        restoreFormationEntityIds(
-            formation,
-            original_role_ids[0..original_role_count],
-            original_entity_ids[0..original_role_count],
-        );
+        original_formation.restore(formation);
     };
 
     var remove_notify: pb.EntityRemoveNotify = .{ .IsRemove = true };
