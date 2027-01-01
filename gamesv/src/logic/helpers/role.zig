@@ -947,16 +947,12 @@ pub fn transferMainRoleState(
     const weapon_directory = try std.fmt.allocPrint(alloc.arena, "{s}/{s}", .{ player_root, WeaponItem.data_dir });
     const echo_directory = try std.fmt.allocPrint(alloc.arena, "{s}/{s}", .{ player_root, EchoInfo.data_dir });
     const basic_info_path = try std.fmt.allocPrint(alloc.arena, "{s}/basic_info", .{player_root});
-    const formation_info_path = try std.fmt.allocPrint(alloc.arena, "{s}/formation_info", .{player_root});
 
     var file_snapshots: std.ArrayList(RoleWeaponFileSnapshot) = .empty;
     try snapshotRoleWeaponDirectory(alloc.arena, fs, role_directory, &file_snapshots);
     try snapshotRoleWeaponDirectory(alloc.arena, fs, weapon_directory, &file_snapshots);
     try snapshotRoleWeaponDirectory(alloc.arena, fs, echo_directory, &file_snapshots);
     try file_snapshots.append(alloc.arena, try snapshotRoleWeaponFile(alloc.arena, fs, basic_info_path));
-    if (scene != null) {
-        try file_snapshots.append(alloc.arena, try snapshotRoleWeaponFile(alloc.arena, fs, formation_info_path));
-    }
 
     var transfer_committed = false;
     errdefer if (!transfer_committed) {
@@ -1044,12 +1040,6 @@ pub fn transferMainRoleState(
     if (result.basic_changed) {
         try saveBasicInfo(fs, alloc.arena, basic_comp);
     }
-    if (result.formation_changed) {
-        if (scene) |scene_ptr| {
-            try comp_util.saveStruct(fs, scene_ptr.formation_info, formation_info_path, alloc.arena);
-        }
-    }
-
     transfer_committed = true;
     target_role_snapshot.deinit(alloc.gpa);
     target_snapshot_owned = false;
