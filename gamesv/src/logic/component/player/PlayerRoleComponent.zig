@@ -51,18 +51,38 @@ pub fn init(
                 return err;
             };
         }
-    } else {
+    }
+
+    // An empty role directory can be left behind by an interrupted first-time
+    // initialization. Treat it like an unseeded player and make seeding retryable.
+    if (role_map.count() == 0) {
+        var seeding_started = true;
+        errdefer if (seeding_started) {
+            var seeded = role_map.iterator();
+            while (seeded.next()) |entry| {
+                const seeded_path = std.fmt.allocPrint(
+                    arena,
+                    "player/{}/{s}/{}",
+                    .{ player_id, RoleInfo.data_dir, entry.key_ptr.* },
+                ) catch continue;
+                fs.deleteFile(seeded_path) catch |rollback_err| {
+                    std.log.err("failed to roll back new player role file {s}: {t}", .{ seeded_path, rollback_err });
+                };
+            }
+        };
+
         try RoleInfo.addNewPlayerDefaults(gpa, assets, &role_map, gender);
 
         var iterator = role_map.iterator();
         while (iterator.next()) |entry| {
-            const path = try std.fmt.allocPrint(
+            const role_path = try std.fmt.allocPrint(
                 arena,
                 "player/{}/{s}/{}",
                 .{ player_id, RoleInfo.data_dir, entry.key_ptr.* },
             );
-            try comp_util.saveStruct(fs, entry.value_ptr.*, path, arena);
+            try comp_util.saveStruct(fs, entry.value_ptr.*, role_path, arena);
         }
+        seeding_started = false;
     }
 
     return .{
