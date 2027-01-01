@@ -867,7 +867,7 @@ pub fn removeMany(scene: *Scene, gpa: Allocator, fs: *FileSystem, entity_ids: []
             "player/{d}/scene/{d}/entity/{d}",
             .{ scene.player_id, scene.instance_id, entity_id },
         );
-        var entries = (try fs.readDir(entity_path)) orelse continue;
+        const entries = (try fs.readDir(entity_path)) orelse continue;
         defer entries.deinit();
 
         for (entries.entries) |entry| {
