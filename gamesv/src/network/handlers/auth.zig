@@ -135,10 +135,12 @@ fn playerHasPersistedFiles(fs: *FileSystem, arena: Allocator, player_id: i32) !b
     const dir = try fs.readDir(player_dir) orelse return false;
     defer dir.deinit();
 
-    for (dir.entries) |entry| {
-        if (entry.kind == .file) return true;
-    }
-    return false;
+    // A player directory containing only subdirectories is still persisted
+    // state (for example, role/<id> records). Treating it as empty would let
+    // first-login initialization create a fresh basic_info profile beside
+    // existing character data, masking an incomplete/corrupt save as a new
+    // player. Any entry therefore blocks first-time profile materialization.
+    return dir.entries.len != 0;
 }
 
 pub fn handleLoginRequest(ac: AuthContext(pb.LoginRequest), arena: Allocator, fs: *FileSystem, gpa: Allocator, io: Io) !void {
