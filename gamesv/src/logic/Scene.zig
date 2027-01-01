@@ -886,14 +886,17 @@ pub fn removeMany(scene: *Scene, gpa: Allocator, fs: *FileSystem, entity_ids: []
     // every captured file back before returning the original filesystem error.
     for (unique_ids.items) |entity_id| {
         delete(fs, scene.player_id, scene.instance_id, entity_id) catch |delete_err| {
+            var restore_failed = false;
             for (file_snapshots.items) |snapshot| {
                 fs.writeFile(snapshot.path, snapshot.content) catch |restore_err| {
+                    restore_failed = true;
                     std.log.err(
                         "failed to restore entity file {s} after batch removal error {t}: {t}",
                         .{ snapshot.path, delete_err, restore_err },
                     );
                 };
             }
+            if (restore_failed) return error.EntityRemovalRollbackFailed;
             return delete_err;
         };
     }
@@ -1035,14 +1038,17 @@ fn snapshotSceneSaveFiles(scene: *Scene, fs: *FileSystem, arena: Allocator) !Sce
     };
 }
 
-fn restoreSceneSaveFiles(fs: *FileSystem, snapshot: SceneSaveSnapshot) void {
+fn restoreSceneSaveFiles(fs: *FileSystem, snapshot: SceneSaveSnapshot) bool {
+    var restore_failed = false;
     for (snapshot.files) |file| {
         fs.writeFile(file.path, file.content) catch |err| {
+            restore_failed = true;
             std.log.err("failed to restore scene file {s} after save failure: {t}", .{ file.path, err });
         };
     }
     for (snapshot.missing_metadata_paths) |path| {
         fs.deleteFile(path) catch |err| {
+            restore_failed = true;
             std.log.err("failed to remove newly-created scene metadata file {s}: {t}", .{ path, err });
         };
     }
@@ -1051,9 +1057,10 @@ fn restoreSceneSaveFiles(fs: *FileSystem, snapshot: SceneSaveSnapshot) void {
     // pre-save snapshot. Remove such files so a failed save restores the prior
     // on-disk entity representation rather than leaving a partial component.
     const entries = (fs.readDir(snapshot.entity_root) catch |err| {
+        restore_failed = true;
         std.log.err("failed to enumerate scene files during save rollback: {t}", .{err});
-        return;
-    }) orelse return;
+        return false;
+    }) orelse return !restore_failed;
     defer entries.deinit();
     for (entries.entries) |entry| {
         if (entry.kind != .file) continue;
@@ -1062,10 +1069,12 @@ fn restoreSceneSaveFiles(fs: *FileSystem, snapshot: SceneSaveSnapshot) void {
         } else false;
         if (!existed) {
             fs.deleteFile(entry.path) catch |err| {
+                restore_failed = true;
                 std.log.err("failed to remove partial scene file {s}: {t}", .{ entry.path, err });
             };
         }
     }
+    return !restore_failed;
 }
 
 fn saveUnchecked(scene: *Scene, fs: *FileSystem, arena: Allocator) !void {
@@ -1088,9 +1097,9 @@ pub fn save(scene: *Scene, fs: *FileSystem, gpa: Allocator) !void {
     const arena = arena_state.allocator();
 
     const snapshot = try snapshotSceneSaveFiles(scene, fs, arena);
-    saveUnchecked(scene, fs, arena) catch |err| {
-        restoreSceneSaveFiles(fs, snapshot);
-        return err;
+    saveUnchecked(scene, fs, arena) catch |save_err| {
+        if (!restoreSceneSaveFiles(fs, snapshot)) return error.SceneSaveRollbackFailed;
+        return save_err;
     };
 }
 
