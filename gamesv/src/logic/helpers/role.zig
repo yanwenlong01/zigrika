@@ -308,6 +308,24 @@ fn firstOwnedWeaponId(weapon_comp: *PlayerWeaponComponent, role_id: i32) ?i32 {
     return null;
 }
 
+// A role's cached weapon pointer is not sufficient proof of ownership. Never
+// take a weapon away from another role merely to repair a stale pointer.
+fn preferredRoleWeaponId(
+    role_info: *const RoleInfo,
+    weapon_comp: *PlayerWeaponComponent,
+    role_id: i32,
+) ?i32 {
+    if (role_info.weapon != 0) {
+        if (weapon_comp.weapon_map.get(role_info.weapon)) |weapon| {
+            if (weapon.role_id == null or weapon.role_id.? == role_id) {
+                return role_info.weapon;
+            }
+        }
+    }
+
+    return firstOwnedWeaponId(weapon_comp, role_id);
+}
+
 fn replaceEchoRoleId(echo_comp: *PlayerEchoComponent, source_role_id: i32, target_role_id: i32) bool {
     if (source_role_id == target_role_id) return false;
 
@@ -599,10 +617,7 @@ fn roleWeaponNeedsChange(
     role_id: i32,
 ) !bool {
     const role_info = role_comp.role_map.getPtr(role_id) orelse return error.RoleNotFound;
-    const keep_weapon_id = if (role_info.weapon != 0 and weapon_comp.weapon_map.contains(role_info.weapon))
-        role_info.weapon
-    else
-        firstOwnedWeaponId(weapon_comp, role_id) orelse return true;
+    const keep_weapon_id = preferredRoleWeaponId(role_info, weapon_comp, role_id) orelse return true;
 
     if (role_info.weapon != keep_weapon_id) return true;
     const keep_weapon = weapon_comp.weapon_map.get(keep_weapon_id) orelse return true;
@@ -628,20 +643,17 @@ fn ensureRoleWeaponMemory(
     var weapon_changed = false;
     const role_info = role_comp.role_map.getPtr(role_id) orelse return error.RoleNotFound;
 
-    if (role_info.weapon != 0) {
-        if (weapon_comp.weapon_map.getPtr(role_info.weapon)) |weapon_info| {
-            if (weapon_info.role_id == null or weapon_info.role_id.? != role_id) {
+    if (preferredRoleWeaponId(role_info, weapon_comp, role_id)) |owned_weapon_id| {
+        if (role_info.weapon != owned_weapon_id) {
+            role_info.weapon = owned_weapon_id;
+            role_changed = true;
+        }
+        if (weapon_comp.weapon_map.getPtr(owned_weapon_id)) |weapon_info| {
+            if (weapon_info.role_id == null) {
                 weapon_info.role_id = role_id;
                 weapon_changed = true;
             }
-            if (clearWeaponOwnersExcept(weapon_comp, role_id, role_info.weapon)) weapon_changed = true;
-            return weapon_changed;
         }
-    }
-
-    if (firstOwnedWeaponId(weapon_comp, role_id)) |owned_weapon_id| {
-        role_info.weapon = owned_weapon_id;
-        role_changed = true;
         if (clearWeaponOwnersExcept(weapon_comp, role_id, owned_weapon_id)) weapon_changed = true;
     } else {
         role_info.weapon = try createDefaultWeapon(fs, alloc, assets, role_comp, weapon_comp, role_id);
@@ -650,6 +662,51 @@ fn ensureRoleWeaponMemory(
     }
 
     return role_changed or weapon_changed;
+}
+
+test "stale role weapon pointer never steals another role's weapon" {
+    var role_comp: PlayerRoleComponent = .{
+        .player_id = 1,
+        .role_map = .empty,
+        .equipment_map = .empty,
+    };
+    defer role_comp.role_map.deinit(std.testing.allocator);
+    try role_comp.role_map.put(std.testing.allocator, 100, .{ .weapon = 11 });
+
+    var weapon_comp: PlayerWeaponComponent = .{
+        .player_id = 1,
+        .weapon_map = .empty,
+    };
+    defer weapon_comp.weapon_map.deinit(std.testing.allocator);
+    try weapon_comp.weapon_map.put(std.testing.allocator, 11, .{ .id = 201, .role_id = 200 });
+    try weapon_comp.weapon_map.put(std.testing.allocator, 12, .{ .id = 202, .role_id = 100 });
+
+    const role_info = role_comp.role_map.getPtr(100).?;
+    try std.testing.expectEqual(@as(?i32, 12), preferredRoleWeaponId(role_info, &weapon_comp, 100));
+    try std.testing.expectEqual(@as(?i32, 200), weapon_comp.weapon_map.get(11).?.role_id);
+    try std.testing.expect(try roleWeaponNeedsChange(&role_comp, &weapon_comp, 100));
+}
+
+test "unassigned role weapon pointer can be claimed without stealing" {
+    var role_comp: PlayerRoleComponent = .{
+        .player_id = 1,
+        .role_map = .empty,
+        .equipment_map = .empty,
+    };
+    defer role_comp.role_map.deinit(std.testing.allocator);
+    try role_comp.role_map.put(std.testing.allocator, 100, .{ .weapon = 11 });
+
+    var weapon_comp: PlayerWeaponComponent = .{
+        .player_id = 1,
+        .weapon_map = .empty,
+    };
+    defer weapon_comp.weapon_map.deinit(std.testing.allocator);
+    try weapon_comp.weapon_map.put(std.testing.allocator, 11, .{ .id = 201, .role_id = null });
+
+    try std.testing.expectEqual(
+        @as(?i32, 11),
+        preferredRoleWeaponId(role_comp.role_map.getPtr(100).?, &weapon_comp, 100),
+    );
 }
 
 test "role weapon consistency check avoids writes for a stable relation" {
