@@ -1256,6 +1256,20 @@ test "role entity removal order deduplicates shared concomitants across parents"
     try std.testing.expectEqualSlices(i64, &.{ 201, 202, 100, 203, 101 }, ids.items);
 }
 
+fn checkedFormationIndex(index: i32, formation_count: usize) !usize {
+    const converted = std.math.cast(usize, index) orelse return error.InvalidCurrentFormation;
+    if (converted >= formation_count) return error.InvalidCurrentFormation;
+    return converted;
+}
+
+test "current formation index rejects negative and out-of-range values" {
+    try std.testing.expectEqual(@as(usize, 0), try checkedFormationIndex(0, 20));
+    try std.testing.expectEqual(@as(usize, 19), try checkedFormationIndex(19, 20));
+    try std.testing.expectError(error.InvalidCurrentFormation, checkedFormationIndex(-1, 20));
+    try std.testing.expectError(error.InvalidCurrentFormation, checkedFormationIndex(20, 20));
+    try std.testing.expectError(error.InvalidCurrentFormation, checkedFormationIndex(0, 0));
+}
+
 const RoleResetFormationSnapshot = struct {
     slot_indices: [3]usize = undefined,
     role_ids: [3]i32 = undefined,
@@ -1443,9 +1457,10 @@ pub fn resetRoles(
         return error.SceneInstanceDungeonNotFound;
     };
 
-    const formation_index = std.math.cast(usize, scene.formation_info.cur_formation) orelse
-        return error.InvalidCurrentFormation;
-    if (formation_index >= scene.formation_info.formations.len) return error.InvalidCurrentFormation;
+    const formation_index = try checkedFormationIndex(
+        scene.formation_info.cur_formation,
+        scene.formation_info.formations.len,
+    );
     const formation = &scene.formation_info.formations[formation_index];
 
     const original_formation = RoleResetFormationSnapshot.capture(formation, role_ids);
