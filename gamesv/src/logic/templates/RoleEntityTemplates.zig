@@ -264,6 +264,10 @@ pub fn createProjectorVisionEntity(
     var passive_skill_owned = false;
     errdefer if (!passive_skill_owned) alloc.gpa.free(passive_skill_slice);
 
+    if (net_id <= 0) return error.InvalidEntityId;
+    if (scene.net_id_map.contains(net_id)) return error.EntityIdAlreadyExists;
+    passive_skill_owned = true;
+
     const entity = try scene.spawnWithNetId(alloc.gpa, fs, net_id, .{
         Entity.ConfigComponent{
             .camp = 0,
@@ -307,7 +311,6 @@ pub fn createProjectorVisionEntity(
         Entity.VisionSkillComponent{},
         Entity.PassiveGaSkillComponent{ .skill_component_pb = passive_skill_slice },
     });
-    passive_skill_owned = true;
 
     var born_buffs = try buffListFromIds(alloc.gpa, summon_cfg.BornBuffId);
     defer born_buffs.deinit(alloc.gpa);
