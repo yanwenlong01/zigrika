@@ -281,7 +281,7 @@ test "role transfer updates shown roles even when selected role also changes" {
     var shown_roles = [_]i32{ 100, 100, 200 };
     var basic_comp: PlayerBasicComponent = .{
         .player_id = 1,
-        .info = .{ .role_show_list = &shown_roles },
+        .info = .{ .attributes = .{}, .role_show_list = &shown_roles },
     };
 
     const selected_changed = setSelectedMainRole(&basic_comp, 200);
