@@ -11,6 +11,8 @@ root_dir: Io.Dir,
 map_lock: Io.Mutex = .init,
 // Serializes numeric counter read-modify-write operations within this FileSystem instance.
 counter_lock: Io.Mutex = .init,
+// Serializes account creation and account-to-player link updates within this FileSystem instance.
+account_lock: Io.Mutex = .init,
 map: std.StringArrayHashMapUnmanaged(FileEntry) = .empty,
 watchers_lock: Io.Mutex = .init,
 watchers: std.ArrayList(*WatchSubscriber) = .empty,
