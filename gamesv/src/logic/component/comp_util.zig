@@ -48,12 +48,15 @@ pub fn loadItems(
 
         for (dir.entries) |entry| if (entry.kind == .file) {
             const unique_id = std.fmt.parseInt(i32, entry.basename(), 10) catch continue;
-            const item = file_util.loadZon(Item, gpa, arena, fs, "player/{}/{s}/{}", .{ player_id, Item.data_dir, unique_id }) catch {
-                std.log.err("failed to load {s} with id {}", .{ @typeName(Item), unique_id });
-                continue;
+            const item = file_util.loadZon(Item, gpa, arena, fs, "player/{}/{s}/{}", .{ player_id, Item.data_dir, unique_id }) catch |err| {
+                std.log.err("failed to load {s} with id {}: {t}", .{ @typeName(Item), unique_id, err });
+                return err;
             } orelse continue;
 
-            try map.put(gpa, unique_id, item);
+            map.put(gpa, unique_id, item) catch |err| {
+                item.deinit(gpa);
+                return err;
+            };
         };
     } else {
         try Item.addDefaults(gpa, assets, &map);
