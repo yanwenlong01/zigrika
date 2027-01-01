@@ -844,7 +844,9 @@ pub fn removeMany(scene: *Scene, gpa: Allocator, fs: *FileSystem, entity_ids: []
     // touching disk. A preparation failure leaves both representations intact.
     const plans = try arena.alloc(EntityRemovalPlan, unique_ids.items.len);
     var prepared: usize = 0;
-    defer for (plans[0..prepared]) |*plan| plan.deinit(gpa);
+    defer {
+        for (plans[0..prepared]) |*plan| plan.deinit(gpa);
+    }
 
     var total_detaches: usize = 0;
     for (unique_ids.items, 0..) |entity_id, i| {
