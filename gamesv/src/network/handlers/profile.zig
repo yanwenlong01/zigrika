@@ -108,13 +108,22 @@ pub fn onChangePlayerTitleRequest(
 fn normalizedPlayerName(name: []const u8) ?[]const u8 {
     const trimmed = std.mem.trim(u8, name, " \t\r\n");
     if (trimmed.len == 0 or !std.unicode.utf8ValidateSlice(trimmed)) return null;
+
+    // Keep control bytes out of persisted display names and downstream
+    // protocol/logging paths. UTF-8 multibyte bytes are unaffected.
+    for (trimmed) |byte| {
+        if (byte < 0x20 or byte == 0x7f) return null;
+    }
     return trimmed;
 }
 
-test "player nickname rejects blank and invalid UTF-8 input" {
+test "player nickname rejects blank, invalid UTF-8, and embedded controls" {
     try std.testing.expect(normalizedPlayerName("") == null);
     try std.testing.expect(normalizedPlayerName(" \t\r\n") == null);
     try std.testing.expect(normalizedPlayerName(&.{ 0xff }) == null);
+    try std.testing.expect(normalizedPlayerName("name\nother") == null);
+    try std.testing.expect(normalizedPlayerName("name\x00other") == null);
+    try std.testing.expect(normalizedPlayerName("name\x7fother") == null);
     try std.testing.expectEqualStrings("漂泊者-01", normalizedPlayerName(" 漂泊者-01 ") orelse unreachable);
 }
 
