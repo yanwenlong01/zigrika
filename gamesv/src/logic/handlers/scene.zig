@@ -28,6 +28,25 @@ const RoleHelper = @import("../helpers/role.zig");
 const Entity = Scene.Entity;
 const Io = std.Io;
 const lahai_roi_dungeon_id = 906;
+
+// Embed join-scene patches in the gamesv executable. Reading these from the
+// process working directory made successful scene entry depend on launching
+// the server from the repository root and copying the scripts beside the
+// deployed binary. The executable must remain self-contained after deployment.
+const uid_watermark_patch = @embedFile("../../../../assets/scripts/join_scene_patches/uid_watermark.js");
+const join_scene_patches = [_][]const u8{
+    @embedFile("../../../../assets/scripts/join_scene_patches/goon_camera.js"),
+    @embedFile("../../../../assets/scripts/join_scene_patches/camera_bindata.js"),
+    @embedFile("../../../../assets/scripts/join_scene_patches/censorshipfix.js"),
+    @embedFile("../../../../assets/scripts/join_scene_patches/debug_disable.js"),
+    @embedFile("../../../../assets/scripts/join_scene_patches/main_watermask_disable.js"),
+    @embedFile("../../../../assets/scripts/join_scene_patches/flight_fix.js"),
+    @embedFile("../../../../assets/scripts/join_scene_patches/motorcycle.js"),
+    @embedFile("../../../../assets/scripts/join_scene_patches/global_spawn.js"),
+    @embedFile("../../../../assets/scripts/join_scene_patches/red_dot_remover.js"),
+    @embedFile("../../../../assets/scripts/join_scene_patches/chat_limit.js"),
+    @embedFile("../../../../assets/scripts/join_scene_patches/lily_is_cute.js"),
+};
 const roulette_slot_count = 8;
 fn ensureValidFormation(
     formation_info: *FormationInfo,
@@ -1067,34 +1086,14 @@ pub fn afterSceneJoin(
     };
     try conn.push(alloc.gpa, io, formation_attr_notify);
 
-    const no_uid_watermark = try Io.Dir.readFileAlloc(Io.Dir.cwd(), fs.io, "assets/scripts/join_scene_patches/uid_watermark.js", alloc.gpa, Io.Limit.unlimited);
-    defer alloc.gpa.free(no_uid_watermark);
-
     const uid_str = try std.fmt.allocPrint(alloc.gpa, "{d}", .{player_id.id});
     defer alloc.gpa.free(uid_str);
 
-    const watermark_js = try std.mem.replaceOwned(u8, alloc.gpa, no_uid_watermark, "{PLR_UID}", uid_str);
+    const watermark_js = try std.mem.replaceOwned(u8, alloc.gpa, uid_watermark_patch, "{PLR_UID}", uid_str);
     defer alloc.gpa.free(watermark_js);
     try conn.push(alloc.gpa, io, pb.JSPatchNotify{ .Content = watermark_js });
 
-    const patch_files = [_][]const u8{
-        "assets/scripts/join_scene_patches/goon_camera.js",
-        "assets/scripts/join_scene_patches/camera_bindata.js",
-        // "assets/scripts/join_scene_patches/focus_frame.js", // camera patch v2
-        "assets/scripts/join_scene_patches/censorshipfix.js",
-        "assets/scripts/join_scene_patches/debug_disable.js",
-        "assets/scripts/join_scene_patches/main_watermask_disable.js",
-        "assets/scripts/join_scene_patches/flight_fix.js",
-        "assets/scripts/join_scene_patches/motorcycle.js",
-        "assets/scripts/join_scene_patches/global_spawn.js",
-        "assets/scripts/join_scene_patches/red_dot_remover.js",
-        "assets/scripts/join_scene_patches/chat_limit.js",
-        "assets/scripts/join_scene_patches/lily_is_cute.js",
-    };
-
-    for (patch_files) |path| {
-        const content = try Io.Dir.readFileAlloc(Io.Dir.cwd(), fs.io, path, alloc.gpa, Io.Limit.unlimited);
-        defer alloc.gpa.free(content);
+    for (join_scene_patches) |content| {
         try conn.push(alloc.gpa, io, pb.JSPatchNotify{ .Content = content });
     }
 
