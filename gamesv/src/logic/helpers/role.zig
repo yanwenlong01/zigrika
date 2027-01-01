@@ -943,13 +943,23 @@ pub fn transferMainRoleState(
     const original_formation_info = if (scene) |scene_ptr| scene_ptr.formation_info else null;
 
     const player_root = try std.fmt.allocPrint(alloc.arena, "player/{d}", .{basic_comp.player_id});
-    const role_directory = try std.fmt.allocPrint(alloc.arena, "{s}/{s}", .{ player_root, RoleInfo.data_dir });
+    const source_role_path = try std.fmt.allocPrint(
+        alloc.arena,
+        "{s}/{s}/{}",
+        .{ player_root, RoleInfo.data_dir, source_role_id },
+    );
+    const target_role_path = try std.fmt.allocPrint(
+        alloc.arena,
+        "{s}/{s}/{}",
+        .{ player_root, RoleInfo.data_dir, target_role_id },
+    );
     const weapon_directory = try std.fmt.allocPrint(alloc.arena, "{s}/{s}", .{ player_root, WeaponItem.data_dir });
     const echo_directory = try std.fmt.allocPrint(alloc.arena, "{s}/{s}", .{ player_root, EchoInfo.data_dir });
     const basic_info_path = try std.fmt.allocPrint(alloc.arena, "{s}/basic_info", .{player_root});
 
     var file_snapshots: std.ArrayList(RoleWeaponFileSnapshot) = .empty;
-    try snapshotRoleWeaponDirectory(alloc.arena, fs, role_directory, &file_snapshots);
+    try file_snapshots.append(alloc.arena, try snapshotRoleWeaponFile(alloc.arena, fs, source_role_path));
+    try file_snapshots.append(alloc.arena, try snapshotRoleWeaponFile(alloc.arena, fs, target_role_path));
     try snapshotRoleWeaponDirectory(alloc.arena, fs, weapon_directory, &file_snapshots);
     try snapshotRoleWeaponDirectory(alloc.arena, fs, echo_directory, &file_snapshots);
     try file_snapshots.append(alloc.arena, try snapshotRoleWeaponFile(alloc.arena, fs, basic_info_path));
@@ -958,7 +968,7 @@ pub fn transferMainRoleState(
     errdefer if (!transfer_committed) {
         rollbackRoleWeaponFiles(
             fs,
-            &.{ role_directory, weapon_directory, echo_directory },
+            &.{ weapon_directory, echo_directory },
             file_snapshots.items,
         );
 
