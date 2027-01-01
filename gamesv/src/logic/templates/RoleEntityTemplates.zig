@@ -96,7 +96,7 @@ pub fn createConcomitantEntity(
     role: i32,
     summoner_id: i64,
 ) !Entity {
-    const role_info = role_comp.role_map.getPtr(role).?;
+    const role_info = role_comp.role_map.getPtr(role) orelse return error.RoleNotFound;
 
     var born_buffs = try buffListFromIds(alloc.gpa, summon_cfg.BornBuffId);
     defer born_buffs.deinit(alloc.gpa);
@@ -333,7 +333,7 @@ pub fn createRoleEntity(
 ) !Entity {
     const role_info = role_comp.role_map.getPtr(role).?;
 
-    const weapon = weapon_comp.weapon_map.get(role_info.weapon) orelse unreachable;
+    const weapon = weapon_comp.weapon_map.get(role_info.weapon) orelse return error.WeaponNotFound;
     var role_base_buffs = try assets.tables.getRoleAutoBuffs(role, weapon, role_info.skill_branch, alloc.gpa);
     defer role_base_buffs.deinit(alloc.gpa);
 
