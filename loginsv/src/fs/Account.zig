@@ -47,6 +47,8 @@ pub fn loadOrCreate(
 
     // Reject invalid identifiers before constructing or accessing a state path.
     if (!isSafeAccountId(user_id)) return error.InvalidAccountId;
+    try fs.account_lock.lock(fs.io);
+    defer fs.account_lock.unlock(fs.io);
     // gamesv requires a non-empty bearer token. Reject it here as well so the
     // login endpoint cannot report success for an account gamesv must reject.
     if (token.len == 0) return error.InvalidToken;
