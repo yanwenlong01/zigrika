@@ -1366,6 +1366,79 @@ fn restoreSceneSaveFiles(fs: *FileSystem, snapshot: SceneSaveSnapshot) bool {
     return !restore_failed;
 }
 
+fn saveWithRollback(
+    context: anytype,
+    snapshot: anytype,
+    save_fn: anytype,
+    restore_fn: anytype,
+) !void {
+    save_fn(context) catch |save_err| {
+        if (!restore_fn(context, snapshot)) return error.SceneSaveRollbackFailed;
+        return save_err;
+    };
+}
+
+const SceneSaveContext = struct {
+    scene: *Scene,
+    fs: *FileSystem,
+    arena: Allocator,
+};
+
+fn saveSceneWithContext(context: *SceneSaveContext) !void {
+    try saveUnchecked(context.scene, context.fs, context.arena);
+}
+
+fn restoreSceneWithContext(context: *SceneSaveContext, snapshot: SceneSaveSnapshot) bool {
+    return restoreSceneSaveFiles(context.fs, snapshot);
+}
+
+const SceneSaveTestContext = struct {
+    save_fails: bool = false,
+    restore_succeeds: bool = true,
+    save_attempts: usize = 0,
+    restore_attempts: usize = 0,
+};
+
+fn testSceneSave(context: *SceneSaveTestContext) !void {
+    context.save_attempts += 1;
+    if (context.save_fails) return error.InjectedSceneSaveFailure;
+}
+
+fn testSceneRestore(context: *SceneSaveTestContext, _: u8) bool {
+    context.restore_attempts += 1;
+    return context.restore_succeeds;
+}
+
+test "scene save restores snapshot after a partial save failure" {
+    var context: SceneSaveTestContext = .{ .save_fails = true };
+    try std.testing.expectError(
+        error.InjectedSceneSaveFailure,
+        saveWithRollback(&context, @as(u8, 1), testSceneSave, testSceneRestore),
+    );
+    try std.testing.expectEqual(@as(usize, 1), context.save_attempts);
+    try std.testing.expectEqual(@as(usize, 1), context.restore_attempts);
+}
+
+test "scene save reports rollback failure instead of hiding inconsistent disk state" {
+    var context: SceneSaveTestContext = .{
+        .save_fails = true,
+        .restore_succeeds = false,
+    };
+    try std.testing.expectError(
+        error.SceneSaveRollbackFailed,
+        saveWithRollback(&context, @as(u8, 1), testSceneSave, testSceneRestore),
+    );
+    try std.testing.expectEqual(@as(usize, 1), context.save_attempts);
+    try std.testing.expectEqual(@as(usize, 1), context.restore_attempts);
+}
+
+test "scene save does not invoke rollback after a successful save" {
+    var context: SceneSaveTestContext = .{};
+    try saveWithRollback(&context, @as(u8, 1), testSceneSave, testSceneRestore);
+    try std.testing.expectEqual(@as(usize, 1), context.save_attempts);
+    try std.testing.expectEqual(@as(usize, 0), context.restore_attempts);
+}
+
 fn saveUnchecked(scene: *Scene, fs: *FileSystem, arena: Allocator) !void {
     const instance_path = try std.fmt.allocPrint(arena, "player/{d}/scene/{d}/instance", .{ scene.player_id, scene.instance_id });
     try comp_util.saveStruct(fs, scene.instance, instance_path, arena);
@@ -1386,10 +1459,12 @@ pub fn save(scene: *Scene, fs: *FileSystem, gpa: Allocator) !void {
     const arena = arena_state.allocator();
 
     const snapshot = try snapshotSceneSaveFiles(scene, fs, arena);
-    saveUnchecked(scene, fs, arena) catch |save_err| {
-        if (!restoreSceneSaveFiles(fs, snapshot)) return error.SceneSaveRollbackFailed;
-        return save_err;
+    var context: SceneSaveContext = .{
+        .scene = scene,
+        .fs = fs,
+        .arena = arena,
     };
+    try saveWithRollback(&context, snapshot, saveSceneWithContext, restoreSceneWithContext);
 
     // Pending entity-directory cleanup is retried only after the current scene
     // state has been durably saved, so a transient deletion failure cannot
