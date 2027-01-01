@@ -164,7 +164,16 @@ pub fn handleLoginRequest(ac: AuthContext(pb.LoginRequest), arena: Allocator, fs
     // never overwrites an existing player's saved profile.
     const basic_info_path = try std.fmt.allocPrint(arena, "player/{}/basic_info", .{account.player_id});
     if (try fs.readFile(arena, basic_info_path) == null) {
-        if (try playerHasPersistedFiles(fs, arena, account.player_id)) {
+        const has_persisted_data = playerHasPersistedFiles(fs, arena, account.player_id) catch |err| {
+            Account.rollbackNewLink(arena, fs, ac.request.Account, account) catch |rollback_err| {
+                log.err("failed to roll back new account link after player-state inspection failure: {t}", .{rollback_err});
+            };
+            return err;
+        };
+        if (has_persisted_data) {
+            Account.rollbackNewLink(arena, fs, ac.request.Account, account) catch |rollback_err| {
+                log.err("failed to roll back new account link for incomplete player state: {t}", .{rollback_err});
+            };
             return error.MissingPlayerBasicInfo;
         }
 
