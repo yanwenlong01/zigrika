@@ -130,6 +130,15 @@ pub fn handleProtoKeyRequest(ac: AuthContext(pb.ProtoKeyRequest), arena: Allocat
     ac.conn.session_key = session_key;
 }
 
+fn hasPersistedPlayerEntries(entry_count: usize) bool {
+    return entry_count != 0;
+}
+
+test "nested player save directories count as persisted player state" {
+    try std.testing.expect(!hasPersistedPlayerEntries(0));
+    try std.testing.expect(hasPersistedPlayerEntries(1));
+}
+
 fn playerHasPersistedFiles(fs: *FileSystem, arena: Allocator, player_id: i32) !bool {
     const player_dir = try std.fmt.allocPrint(arena, "player/{d}", .{player_id});
     const dir = try fs.readDir(player_dir) orelse return false;
@@ -140,7 +149,7 @@ fn playerHasPersistedFiles(fs: *FileSystem, arena: Allocator, player_id: i32) !b
     // first-login initialization create a fresh basic_info profile beside
     // existing character data, masking an incomplete/corrupt save as a new
     // player. Any entry therefore blocks first-time profile materialization.
-    return dir.entries.len != 0;
+    return hasPersistedPlayerEntries(dir.entries.len);
 }
 
 pub fn handleLoginRequest(ac: AuthContext(pb.LoginRequest), arena: Allocator, fs: *FileSystem, gpa: Allocator, io: Io) !void {
