@@ -331,7 +331,7 @@ pub fn createRoleEntity(
     instance_dungeon: Assets.DataTables.InstanceDungeon,
     role: i32,
 ) !Entity {
-    const role_info = role_comp.role_map.getPtr(role).?;
+    const role_info = role_comp.role_map.getPtr(role) orelse return error.RoleNotFound;
 
     const weapon = weapon_comp.weapon_map.get(role_info.weapon) orelse return error.WeaponNotFound;
     var role_base_buffs = try assets.tables.getRoleAutoBuffs(role, weapon, role_info.skill_branch, alloc.gpa);
