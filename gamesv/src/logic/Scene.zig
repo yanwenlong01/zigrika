@@ -977,21 +977,119 @@ fn clearFsmEncounterTargetReferences(scene: *Scene, gpa: Allocator, target_entit
     }
 }
 
-pub fn save(scene: *Scene, fs: *FileSystem, gpa: Allocator) !void {
-    var arena = std.heap.ArenaAllocator.init(gpa);
-    defer arena.deinit();
+const SceneFileSnapshot = struct {
+    path: []const u8,
+    content: []const u8,
+};
 
-    const instance_path = try std.fmt.allocPrint(arena.allocator(), "player/{d}/scene/{d}/instance", .{ scene.player_id, scene.instance_id });
-    try comp_util.saveStruct(fs, scene.instance, instance_path, arena.allocator());
-    const formation_path = try std.fmt.allocPrint(arena.allocator(), "player/{d}/formation_info", .{scene.player_id});
-    try comp_util.saveStruct(fs, scene.formation_info, formation_path, arena.allocator());
-    const explore_tools_path = try std.fmt.allocPrint(arena.allocator(), "player/{d}/explore_tools_info", .{scene.player_id});
-    try comp_util.saveStruct(fs, scene.explore_tools_info, explore_tools_path, arena.allocator());
+const SceneSaveSnapshot = struct {
+    files: []SceneFileSnapshot,
+    missing_metadata_paths: []const []const u8,
+    entity_root: []const u8,
+};
+
+fn snapshotSceneSaveFiles(scene: *Scene, fs: *FileSystem, arena: Allocator) !SceneSaveSnapshot {
+    var files: std.ArrayList(SceneFileSnapshot) = .empty;
+    var missing_metadata_paths: std.ArrayList([]const u8) = .empty;
+
+    const metadata_paths = [_][]const u8{
+        try std.fmt.allocPrint(arena, "player/{d}/scene/{d}/instance", .{ scene.player_id, scene.instance_id }),
+        try std.fmt.allocPrint(arena, "player/{d}/formation_info", .{scene.player_id}),
+        try std.fmt.allocPrint(arena, "player/{d}/explore_tools_info", .{scene.player_id}),
+    };
+    for (metadata_paths) |path| {
+        if (try fs.readFile(arena, path)) |data| {
+            try files.append(arena, .{
+                .path = try arena.dupe(u8, path),
+                .content = try arena.dupe(u8, data),
+            });
+        } else {
+            try missing_metadata_paths.append(arena, try arena.dupe(u8, path));
+        }
+    }
+
+    const entity_root = try std.fmt.allocPrint(
+        arena,
+        "player/{d}/scene/{d}/entity",
+        .{ scene.player_id, scene.instance_id },
+    );
+    if (try fs.readDir(entity_root)) |entries| {
+        defer entries.deinit();
+        for (entries.entries) |entry| {
+            if (entry.kind != .file) continue;
+            const data = (try fs.readFile(arena, entry.path)) orelse
+                return error.SceneFileDisappearedDuringSaveSnapshot;
+            try files.append(arena, .{
+                .path = try arena.dupe(u8, entry.path),
+                .content = try arena.dupe(u8, data),
+            });
+        }
+    }
+
+    return .{
+        .files = try files.toOwnedSlice(arena),
+        .missing_metadata_paths = try missing_metadata_paths.toOwnedSlice(arena),
+        .entity_root = entity_root,
+    };
+}
+
+fn restoreSceneSaveFiles(fs: *FileSystem, snapshot: SceneSaveSnapshot) void {
+    for (snapshot.files) |file| {
+        fs.writeFile(file.path, file.content) catch |err| {
+            std.log.err("failed to restore scene file {s} after save failure: {t}", .{ file.path, err });
+        };
+    }
+    for (snapshot.missing_metadata_paths) |path| {
+        fs.deleteFile(path) catch |err| {
+            std.log.err("failed to remove newly-created scene metadata file {s}: {t}", .{ path, err });
+        };
+    }
+
+    // Entity.save may have created a component file that did not exist in the
+    // pre-save snapshot. Remove such files so a failed save restores the prior
+    // on-disk entity representation rather than leaving a partial component.
+    const entries = fs.readDir(snapshot.entity_root) catch |err| {
+        std.log.err("failed to enumerate scene files during save rollback: {t}", .{err});
+        return;
+    } orelse return;
+    defer entries.deinit();
+    for (entries.entries) |entry| {
+        if (entry.kind != .file) continue;
+        const existed = for (snapshot.files) |file| {
+            if (std.mem.eql(u8, file.path, entry.path)) break true;
+        } else false;
+        if (!existed) {
+            fs.deleteFile(entry.path) catch |err| {
+                std.log.err("failed to remove partial scene file {s}: {t}", .{ entry.path, err });
+            };
+        }
+    }
+}
+
+fn saveUnchecked(scene: *Scene, fs: *FileSystem, arena: Allocator) !void {
+    const instance_path = try std.fmt.allocPrint(arena, "player/{d}/scene/{d}/instance", .{ scene.player_id, scene.instance_id });
+    try comp_util.saveStruct(fs, scene.instance, instance_path, arena);
+    const formation_path = try std.fmt.allocPrint(arena, "player/{d}/formation_info", .{scene.player_id});
+    try comp_util.saveStruct(fs, scene.formation_info, formation_path, arena);
+    const explore_tools_path = try std.fmt.allocPrint(arena, "player/{d}/explore_tools_info", .{scene.player_id});
+    try comp_util.saveStruct(fs, scene.explore_tools_info, explore_tools_path, arena);
 
     for (0..scene.entities.len) |i| {
         const entity = scene.entities.get(i);
-        try entity.save(arena.allocator(), fs, scene.player_id, scene.instance_id);
+        try entity.save(arena, fs, scene.player_id, scene.instance_id);
     }
+}
+
+pub fn save(scene: *Scene, fs: *FileSystem, gpa: Allocator) !void {
+    var arena_state = std.heap.ArenaAllocator.init(gpa);
+    defer arena_state.deinit();
+    const arena = arena_state.allocator();
+
+    const snapshot = try snapshotSceneSaveFiles(scene, fs, arena);
+    saveUnchecked(scene, fs, arena) catch |err| {
+        restoreSceneSaveFiles(fs, snapshot);
+        return err;
+    };
 }
 
 pub fn saveLastScene(scene: *Scene, scene_comp: *PlayerSceneComponent, fs: *FileSystem, gpa: Allocator) !void {
