@@ -142,7 +142,11 @@ pub fn addDefaults(
     for (assets.tables.phantom_item.items) |item| {
         if (!validDefaultOwnedItem(assets, item)) continue;
         for (item.FetterGroup) |fetter_group_id| {
-            try echo_map.put(gpa, next_incr_id, try buildDefaultEcho(gpa, assets, item, fetter_group_id));
+            const echo = try buildDefaultEcho(gpa, assets, item, fetter_group_id);
+            echo_map.put(gpa, next_incr_id, echo) catch |err| {
+                echo.deinit(gpa);
+                return err;
+            };
             next_incr_id += 1;
         }
     }
