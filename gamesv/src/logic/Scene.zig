@@ -1172,20 +1172,70 @@ pub fn removeMany(scene: *Scene, gpa: Allocator, fs: *FileSystem, entity_ids: []
     return batch.commit(scene, fs);
 }
 
-fn retryPendingEntityCleanup(scene: *Scene, fs: *FileSystem) void {
+fn retryPendingEntityCleanupWith(queue: *std.ArrayList(i64), context: anytype, delete_fn: anytype) void {
     var index: usize = 0;
-    while (index < scene.pending_entity_cleanup.items.len) {
-        const entity_id = scene.pending_entity_cleanup.items[index];
-        delete(fs, scene.player_id, scene.instance_id, entity_id) catch |err| {
-            std.log.warn(
-                "deferred cleanup of entity {d} for player({d}) remains pending: {t}",
-                .{ entity_id, scene.player_id, err },
-            );
+    while (index < queue.items.len) {
+        const entity_id = queue.items[index];
+        delete_fn(context, entity_id) catch {
             index += 1;
             continue;
         };
-        _ = scene.pending_entity_cleanup.swapRemove(index);
+        _ = queue.swapRemove(index);
     }
+}
+
+const EntityCleanupContext = struct {
+    scene: *Scene,
+    fs: *FileSystem,
+};
+
+fn deletePendingEntityDirectory(context: *EntityCleanupContext, entity_id: i64) !void {
+    try delete(context.fs, context.scene.player_id, context.scene.instance_id, entity_id);
+}
+
+fn retryPendingEntityCleanup(scene: *Scene, fs: *FileSystem) void {
+    var context: EntityCleanupContext = .{ .scene = scene, .fs = fs };
+    retryPendingEntityCleanupWith(&scene.pending_entity_cleanup, &context, deletePendingEntityDirectory);
+}
+
+const PendingCleanupTestContext = struct {
+    allocator: Allocator,
+    fail_once_id: ?i64 = null,
+    failed_once: bool = false,
+    attempted: std.ArrayList(i64) = .empty,
+
+    fn deinit(context: *PendingCleanupTestContext) void {
+        context.attempted.deinit(context.allocator);
+    }
+};
+
+fn testDeletePendingEntity(context: *PendingCleanupTestContext, entity_id: i64) !void {
+    try context.attempted.append(context.allocator, entity_id);
+    if (context.fail_once_id == entity_id and !context.failed_once) {
+        context.failed_once = true;
+        return error.InjectedTransientDeleteFailure;
+    }
+}
+
+test "pending entity cleanup retains transient failures and retries them later" {
+    const allocator = std.testing.allocator;
+    var queue: std.ArrayList(i64) = .empty;
+    defer queue.deinit(allocator);
+    try queue.appendSlice(allocator, &.{ 11, 12 });
+
+    var context: PendingCleanupTestContext = .{
+        .allocator = allocator,
+        .fail_once_id = 11,
+    };
+    defer context.deinit();
+
+    retryPendingEntityCleanupWith(&queue, &context, testDeletePendingEntity);
+    try std.testing.expectEqual(@as(usize, 1), queue.items.len);
+    try std.testing.expectEqual(@as(i64, 11), queue.items[0]);
+
+    retryPendingEntityCleanupWith(&queue, &context, testDeletePendingEntity);
+    try std.testing.expectEqual(@as(usize, 0), queue.items.len);
+    try std.testing.expectEqualSlices(i64, &.{ 11, 12, 11 }, context.attempted.items);
 }
 
 fn prepareEntityRemovalWithPlanAllocator(
