@@ -256,11 +256,11 @@ pub fn init(
     formation_info = null;
     explore_tools_info = null;
 
-    // Ownership has moved to scene. On failure, release memory only: deinit()
-    // also removes the entity directory, which must not happen on init failure.
+    // Ownership has moved to scene. Initialization must not remove persisted
+    // entity files: the caller may still have an active scene using this directory.
+    // Entity-directory cleanup is deferred until the replacement scene commits.
     errdefer scene.deinitMemory(gpa);
 
-    try scene.clear_entities(&arena, fs);
     return scene;
 }
 
