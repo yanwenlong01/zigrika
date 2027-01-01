@@ -357,6 +357,31 @@ fn replaceEchoRoleId(echo_comp: *PlayerEchoComponent, source_role_id: i32, targe
     return changed;
 }
 
+test "echo ownership rollback restores the original role assignments" {
+    var echo_map: std.array_hash_map.Auto(i32, EchoInfo) = .empty;
+    try echo_map.put(std.testing.allocator, 11, .{ .id = 501, .role_id = 100 });
+    try echo_map.put(std.testing.allocator, 22, .{ .id = 502, .role_id = null });
+    var echo_comp: PlayerEchoComponent = .{
+        .player_id = 1,
+        .echo_map = echo_map,
+        .preset_info = .{},
+        .calabash_info = .{},
+    };
+    defer echo_comp.echo_map.deinit(std.testing.allocator);
+
+    const snapshots = [_]EchoRoleMemorySnapshot{
+        .{ .incr_id = 11, .role_id = 100 },
+        .{ .incr_id = 22, .role_id = null },
+    };
+
+    echo_comp.echo_map.getPtr(11).?.role_id = 200;
+    echo_comp.echo_map.getPtr(22).?.role_id = 200;
+    restoreEchoRoleMemory(&echo_comp, &snapshots);
+
+    try std.testing.expectEqual(@as(?i32, 100), echo_comp.echo_map.get(11).?.role_id);
+    try std.testing.expectEqual(@as(?i32, null), echo_comp.echo_map.get(22).?.role_id);
+}
+
 fn normalizeTargetRoleInfo(gpa: std.mem.Allocator, assets: *const Assets, role_info: *RoleInfo, target_role_id: i32) !void {
     const target_config = assets.tables.role_info.getDataById(target_role_id) orelse return error.RoleNotFound;
 
