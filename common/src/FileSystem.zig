@@ -233,10 +233,11 @@ fn isPathWithinTree(path: []const u8, tree_path: []const u8) bool {
 }
 
 fn removeCachedTreeEntries(
+    io: Io,
     gpa: Allocator,
     map: *std.StringArrayHashMapUnmanaged(FileEntry),
     tree_path: []const u8,
-) void {
+) !void {
     var index: usize = 0;
     while (index < map.count()) {
         const key = map.keys()[index];
@@ -244,6 +245,13 @@ fn removeCachedTreeEntries(
             index += 1;
             continue;
         }
+
+        // lockFile deliberately releases map_lock while retaining this
+        // per-file mutex. Wait for any outstanding FileLock before freeing
+        // the cached entry or its content.
+        const cached = map.getPtr(key) orelse unreachable;
+        try cached.file_lock.lock(io);
+        cached.file_lock.unlock(io);
 
         const removed = map.fetchSwapRemove(key) orelse unreachable;
         gpa.free(removed.key);
@@ -283,7 +291,7 @@ test "filesystem tree deletion invalidates descendants but preserves sibling cac
         });
     }
 
-    removeCachedTreeEntries(allocator, &map, "player/1/scene/2/entity/3");
+    try removeCachedTreeEntries(std.testing.io, allocator, &map, "player/1/scene/2/entity/3");
 
     try std.testing.expectEqual(@as(usize, 2), map.count());
     try std.testing.expect(map.contains("player/1/scene/2/entity/30/role"));
@@ -304,7 +312,7 @@ pub fn deleteTree(fs: *FileSystem, path: []const u8) !void {
         else => return err,
     };
 
-    removeCachedTreeEntries(fs.gpa, &fs.map, path);
+    try removeCachedTreeEntries(fs.io, fs.gpa, &fs.map, path);
 }
 
 pub const Changes = struct {
