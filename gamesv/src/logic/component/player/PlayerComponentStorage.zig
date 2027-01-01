@@ -44,22 +44,43 @@ pub fn init(gpa: Allocator, fs: *FileSystem, assets: *const Assets, player_id: i
         next_special_item_id,
     );
 
+    var basic = try @import("PlayerBasicComponent.zig").init(gpa, fs, player_id);
+    errdefer basic.deinit(gpa);
+    var cosmetic = try @import("PlayerCosmeticComponent.zig").init(gpa, fs, assets, player_id);
+    errdefer cosmetic.deinit(gpa);
+    var inventory = try @import("PlayerInventoryComponent.zig").init(gpa, fs, assets, player_id);
+    errdefer inventory.deinit(gpa);
+    var gacha = try @import("PlayerGachaComponent.zig").init(gpa, fs, player_id);
+    errdefer gacha.deinit(gpa);
+    var guide = try @import("PlayerGuideComponent.zig").init(gpa, fs, player_id);
+    errdefer guide.deinit(gpa);
+    var map = try @import("PlayerMapComponent.zig").init(gpa, fs, player_id);
+    errdefer map.deinit(gpa);
+    var music = try @import("PlayerMusicComponent.zig").init(gpa, fs, player_id);
+    errdefer music.deinit(gpa);
+    var scene = try @import("PlayerSceneComponent.zig").init(gpa, fs, player_id);
+    errdefer scene.deinit(gpa);
+    var motor = try @import("PlayerMotorComponent.zig").init(gpa, fs, assets, player_id);
+    errdefer motor.deinit(gpa);
+    var settings = try @import("PlayerSettingsComponent.zig").init(gpa, fs, player_id);
+    errdefer settings.deinit(gpa);
+
     return .{
         .fs = fs,
         .id = .{ .id = player_id },
-        .basic = try .init(gpa, fs, player_id),
+        .basic = basic,
         .role = role,
         .weapon = weapon,
         .echo = echo,
-        .cosmetic = try .init(gpa, fs, assets, player_id),
-        .inventory = try .init(gpa, fs, assets, player_id),
-        .gacha = try .init(gpa, fs, player_id),
-        .guide = try .init(gpa, fs, player_id),
-        .map = try .init(gpa, fs, player_id),
-        .music = try .init(gpa, fs, player_id),
-        .scene = try .init(gpa, fs, player_id),
-        .motor = try .init(gpa, fs, assets, player_id),
-        .settings = try .init(gpa, fs, player_id),
+        .cosmetic = cosmetic,
+        .inventory = inventory,
+        .gacha = gacha,
+        .guide = guide,
+        .map = map,
+        .music = music,
+        .scene = scene,
+        .motor = motor,
+        .settings = settings,
     };
 }
 
