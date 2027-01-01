@@ -342,17 +342,12 @@ pub fn SwitchRoleRequest(
         txn.respond(.{ .ErrorCode = .RequestParamError, .RoleId = request.RoleId });
         return;
     }
-    if (formation.cur_role == request.RoleId) {
-        txn.respond(.{ .ErrorCode = .Success, .RoleId = request.RoleId });
-        return;
-    }
-
     const previous_role = formation.cur_role;
     formation.cur_role = request.RoleId;
 
     const slice = scene.entities.slice();
     for (slice.items(.config), 0..) |config, i| {
-        if (config.config_id == previous_role) {
+        if (config.config_id == previous_role and previous_role != request.RoleId) {
             slice.items(.visible)[i] = null;
         } else if (config.config_id == request.RoleId) {
             slice.items(.visible)[i] = .{};
