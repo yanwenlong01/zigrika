@@ -26,6 +26,46 @@ test "role directory recovery never treats an existing empty directory as a new 
     try std.testing.expectError(error.EmptyExistingRoleDirectory, classifyRoleDirectory(true, 0));
 }
 
+fn ensureGenderMainRoleRecords(
+    gpa: Allocator,
+    fs: *FileSystem,
+    arena: Allocator,
+    assets: *const Assets,
+    role_map: *std.array_hash_map.Auto(i32, RoleInfo),
+    gender: i32,
+    player_id: i32,
+) !void {
+    var seeded_ids: std.ArrayList(i32) = .empty;
+    errdefer {
+        for (seeded_ids.items) |role_id| {
+            if (role_map.fetchSwapRemove(role_id)) |removed| removed.value.deinit(gpa);
+            const path = std.fmt.allocPrint(arena, "player/{}/{s}/{}", .{ player_id, RoleInfo.data_dir, role_id }) catch continue;
+            fs.deleteFile(path) catch |rollback_err| {
+                std.log.err("failed to roll back seeded main-role file {s}: {t}", .{ path, rollback_err });
+            };
+        }
+    }
+
+    var found_gender_role = false;
+    for (assets.tables.main_role_config.items) |main_role| {
+        if (main_role.Gender != gender) continue;
+        found_gender_role = true;
+        if (role_map.contains(main_role.Id)) continue;
+
+        const role = try RoleInfo.createNewPlayerDefault(gpa, assets, main_role.Id);
+        try seeded_ids.append(arena, main_role.Id);
+        role_map.put(gpa, main_role.Id, role) catch |err| {
+            role.deinit(gpa);
+            return err;
+        };
+
+        const role_path = try std.fmt.allocPrint(arena, "player/{}/{s}/{}", .{ player_id, RoleInfo.data_dir, main_role.Id });
+        try comp_util.saveStruct(fs, role, role_path, arena);
+    }
+
+    if (!found_gender_role) return error.MainRoleNotFound;
+}
+
 player_id: i32,
 role_map: std.array_hash_map.Auto(i32, RoleInfo),
 equipment_map: std.array_hash_map.Auto(i32, RoleEquipment),
@@ -69,34 +109,16 @@ pub fn init(
     }
 
     const directory_state = try classifyRoleDirectory(role_dir != null, role_map.count());
-    if (directory_state == .seed_new) {
-        var seeding_started = true;
-        errdefer if (seeding_started) {
-            var seeded = role_map.iterator();
-            while (seeded.next()) |entry| {
-                const seeded_path = std.fmt.allocPrint(
-                    arena,
-                    "player/{}/{s}/{}",
-                    .{ player_id, RoleInfo.data_dir, entry.key_ptr.* },
-                ) catch continue;
-                fs.deleteFile(seeded_path) catch |rollback_err| {
-                    std.log.err("failed to roll back new player role file {s}: {t}", .{ seeded_path, rollback_err });
-                };
-            }
-        };
-
-        try RoleInfo.addNewPlayerDefaults(gpa, assets, &role_map, gender);
-
-        var iterator = role_map.iterator();
-        while (iterator.next()) |entry| {
-            const role_path = try std.fmt.allocPrint(
-                arena,
-                "player/{}/{s}/{}",
-                .{ player_id, RoleInfo.data_dir, entry.key_ptr.* },
-            );
-            try comp_util.saveStruct(fs, entry.value_ptr.*, role_path, arena);
-        }
-        seeding_started = false;
+    switch (directory_state) {
+        .seed_new, .load_existing => try ensureGenderMainRoleRecords(
+            gpa,
+            fs,
+            arena,
+            assets,
+            &role_map,
+            gender,
+            player_id,
+        ),
     }
 
     return .{
