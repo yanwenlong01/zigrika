@@ -22,6 +22,30 @@ pub const MainRoleTransferResult = struct {
     basic_changed: bool = false,
 };
 
+fn containsMainRoleGender(configs: anytype, gender: i32) bool {
+    for (configs) |config| {
+        if (config.Gender == gender) return true;
+    }
+    return false;
+}
+
+test "unsupported protagonist gender is not accepted as a valid selection" {
+    const Config = struct { Gender: i32 };
+    const configs = [_]Config{
+        .{ .Gender = 0 },
+        .{ .Gender = 1 },
+    };
+
+    try std.testing.expect(containsMainRoleGender(&configs, 0));
+    try std.testing.expect(containsMainRoleGender(&configs, 1));
+    try std.testing.expect(!containsMainRoleGender(&configs, 2));
+    try std.testing.expect(!containsMainRoleGender(&configs, -1));
+}
+
+pub fn hasMainRoleForGender(assets: *const Assets, gender: i32) bool {
+    return containsMainRoleGender(assets.tables.main_role_config.items, gender);
+}
+
 pub fn mainRoleIdForElement(assets: *const Assets, gender: i32, element_id: i32) ?i32 {
     for (assets.tables.main_role_config.items) |config| {
         if (config.Gender != gender) continue;
