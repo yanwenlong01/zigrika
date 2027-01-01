@@ -756,8 +756,10 @@ fn spawnWithOptionalNetId(scene: *Scene, gpa: Allocator, fs: *FileSystem, compon
         if (rollback_plan_prepared) rollback_plan.deinit(gpa);
     }
 
-    // Reserve all rollback resources before the new entity can become visible.
-    try scene.pending_entity_cleanup.ensureUnusedCapacity(gpa, 1);
+    // Reserve enough deferred-cleanup slots for this entity and every
+    // entity already in the scene. A later transaction rollback may need to
+    // retire several newly-created parents and children while memory is tight.
+    try scene.pending_entity_cleanup.ensureUnusedCapacity(gpa, scene.entities.len + 1);
 
     id = requested_net_id orelse try scene.nextEntityId(fs, gpa);
     id_allocated = true;
