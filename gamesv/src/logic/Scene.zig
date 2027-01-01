@@ -878,6 +878,50 @@ pub const RemoveManyResult = enum {
     deferred_cleanup,
 };
 
+const EntityBatchFileContext = struct {
+    fs: *FileSystem,
+    player_id: i32,
+    instance_id: i32,
+};
+
+fn deleteEntityDirectoryForBatch(context: EntityBatchFileContext, entity_id: i64) !void {
+    try delete(context.fs, context.player_id, context.instance_id, entity_id);
+}
+
+fn restoreEntityFileForBatch(context: EntityBatchFileContext, snapshot: EntityFileSnapshot) !void {
+    try context.fs.writeFile(snapshot.path, snapshot.content);
+}
+
+const EntityBatchDeleteOutcome = struct {
+    failed_entity_id: ?i64 = null,
+    delete_error: ?anyerror = null,
+    restore_failed: bool = false,
+};
+
+fn executeEntityBatchDeletes(
+    context: anytype,
+    entity_ids: []const i64,
+    snapshots: []const EntityFileSnapshot,
+    delete_fn: anytype,
+    restore_fn: anytype,
+) EntityBatchDeleteOutcome {
+    for (entity_ids) |entity_id| {
+        delete_fn(context, entity_id) catch |delete_err| {
+            var outcome: EntityBatchDeleteOutcome = .{
+                .failed_entity_id = entity_id,
+                .delete_error = delete_err,
+            };
+            for (snapshots) |snapshot| {
+                restore_fn(context, snapshot) catch {
+                    outcome.restore_failed = true;
+                };
+            }
+            return outcome;
+        };
+    }
+    return .{};
+}
+
 pub const RemoveManyBatch = struct {
     arena_state: std.heap.ArenaAllocator,
     gpa: Allocator,
@@ -900,40 +944,38 @@ pub const RemoveManyBatch = struct {
         batch.committed = true;
         if (batch.entity_ids.len == 0) return .removed;
 
-        for (batch.entity_ids) |entity_id| {
-            delete(fs, scene.player_id, scene.instance_id, entity_id) catch |delete_err| {
-                var restore_failed = false;
-                for (batch.file_snapshots) |snapshot| {
-                    fs.writeFile(snapshot.path, snapshot.content) catch |restore_err| {
-                        restore_failed = true;
-                        std.log.err(
-                            "failed to restore entity file {s} after batch removal error {t}: {t}",
-                            .{ snapshot.path, delete_err, restore_err },
-                        );
-                    };
-                }
-
-                // The caller has committed the replacement formation. Retire
-                // old entities from memory and queue their directories for
-                // cleanup; the queue is runtime-only and retried after save.
-                for (batch.entity_ids, 0..) |pending_id, i| {
-                    scene.pending_entity_cleanup.appendAssumeCapacity(pending_id);
-                    const index = scene.net_id_map.get(pending_id) orelse continue;
-                    scene.removeEntityState(batch.gpa, index, pending_id, &batch.plans[i]);
-                }
-                if (restore_failed) {
-                    std.log.err(
-                        "batch entity removal for player({d}) failed ({t}) and file restoration was incomplete; queued cleanup for {d} entities",
-                        .{ scene.player_id, delete_err, batch.entity_ids.len },
-                    );
-                } else {
-                    std.log.warn(
-                        "batch entity removal for player({d}) deferred after {t}; queued cleanup for {d} entities",
-                        .{ scene.player_id, delete_err, batch.entity_ids.len },
-                    );
-                }
-                return .deferred_cleanup;
-            };
+        const file_context = EntityBatchFileContext{
+            .fs = fs,
+            .player_id = scene.player_id,
+            .instance_id = scene.instance_id,
+        };
+        const file_result = executeEntityBatchDeletes(
+            file_context,
+            batch.entity_ids,
+            batch.file_snapshots,
+            deleteEntityDirectoryForBatch,
+            restoreEntityFileForBatch,
+        );
+        if (file_result.delete_error) |delete_err| {
+            // The caller has committed the replacement formation. Retire old
+            // entities in memory and queue their directories for cleanup.
+            for (batch.entity_ids, 0..) |pending_id, i| {
+                scene.pending_entity_cleanup.appendAssumeCapacity(pending_id);
+                const index = scene.net_id_map.get(pending_id) orelse continue;
+                scene.removeEntityState(batch.gpa, index, pending_id, &batch.plans[i]);
+            }
+            if (file_result.restore_failed) {
+                std.log.err(
+                    "batch entity removal for player({d}) failed at entity {?d} ({t}) and file restoration was incomplete; queued cleanup for {d} entities",
+                    .{ scene.player_id, file_result.failed_entity_id, delete_err, batch.entity_ids.len },
+                );
+            } else {
+                std.log.warn(
+                    "batch entity removal for player({d}) deferred at entity {?d} after {t}; queued cleanup for {d} entities",
+                    .{ scene.player_id, file_result.failed_entity_id, delete_err, batch.entity_ids.len },
+                );
+            }
+            return .deferred_cleanup;
         }
 
         for (batch.entity_ids, 0..) |entity_id, i| {
