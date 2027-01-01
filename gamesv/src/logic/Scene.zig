@@ -1335,7 +1335,9 @@ const SceneFileSnapshot = struct {
 const SceneSaveSnapshot = struct {
     files: []SceneFileSnapshot,
     missing_metadata_paths: []const []const u8,
+    existing_entity_directories: []const []const u8,
     entity_root: []const u8,
+    entity_root_existed: bool,
 };
 
 fn snapshotSceneSaveFiles(scene: *Scene, fs: *FileSystem, arena: Allocator) !SceneSaveSnapshot {
@@ -1363,9 +1365,15 @@ fn snapshotSceneSaveFiles(scene: *Scene, fs: *FileSystem, arena: Allocator) !Sce
         "player/{d}/scene/{d}/entity",
         .{ scene.player_id, scene.instance_id },
     );
-    if (try fs.readDir(entity_root)) |entries| {
+    var existing_entity_directories: std.ArrayList([]const u8) = .empty;
+    const entity_root_entries = try fs.readDir(entity_root);
+    if (entity_root_entries) |entries| {
         defer entries.deinit();
         for (entries.entries) |entry| {
+            if (entry.kind == .directory) {
+                try existing_entity_directories.append(arena, try arena.dupe(u8, entry.path));
+                continue;
+            }
             if (entry.kind != .file) continue;
             const data = (try fs.readFile(arena, entry.path)) orelse
                 return error.SceneFileDisappearedDuringSaveSnapshot;
@@ -1379,7 +1387,9 @@ fn snapshotSceneSaveFiles(scene: *Scene, fs: *FileSystem, arena: Allocator) !Sce
     return .{
         .files = try files.toOwnedSlice(arena),
         .missing_metadata_paths = try missing_metadata_paths.toOwnedSlice(arena),
+        .existing_entity_directories = try existing_entity_directories.toOwnedSlice(arena),
         .entity_root = entity_root,
+        .entity_root_existed = entity_root_entries != null,
     };
 }
 
@@ -1444,6 +1454,13 @@ test "scene save rollback attempts every file after an earlier restore failure" 
     }
 }
 
+fn hasSceneDirectorySnapshot(snapshot: SceneSaveSnapshot, path: []const u8) bool {
+    for (snapshot.existing_entity_directories) |existing_path| {
+        if (std.mem.eql(u8, existing_path, path)) return true;
+    }
+    return false;
+}
+
 fn restoreSceneSaveFiles(fs: *FileSystem, snapshot: SceneSaveSnapshot) bool {
     var restore_failed = !restoreSceneFileSnapshots(fs, snapshot.files, restoreSceneFileSnapshot);
     for (snapshot.missing_metadata_paths) |path| {
@@ -1453,26 +1470,41 @@ fn restoreSceneSaveFiles(fs: *FileSystem, snapshot: SceneSaveSnapshot) bool {
         };
     }
 
-    // Entity.save may have created a component file that did not exist in the
-    // pre-save snapshot. Remove such files so a failed save restores the prior
-    // on-disk entity representation rather than leaving a partial component.
-    const entries = (fs.readDir(snapshot.entity_root) catch |err| {
+    // Entity.save may have created component files and empty entity directories
+    // that were absent before the save. Remove both kinds of artifacts so a
+    // failed first-time scene save cannot leave phantom entity directories.
+    const maybe_entries = fs.readDir(snapshot.entity_root) catch |err| {
         restore_failed = true;
         std.log.err("failed to enumerate scene files during save rollback: {t}", .{err});
         return false;
-    }) orelse return !restore_failed;
-    defer entries.deinit();
-    for (entries.entries) |entry| {
-        if (entry.kind != .file) continue;
-        const existed = for (snapshot.files) |file| {
-            if (std.mem.eql(u8, file.path, entry.path)) break true;
-        } else false;
-        if (!existed) {
-            deleteSceneFileIfPresent(fs, entry.path) catch |err| {
-                restore_failed = true;
-                std.log.err("failed to remove partial scene file {s}: {t}", .{ entry.path, err });
-            };
+    };
+    if (maybe_entries) |entries| {
+        defer entries.deinit();
+        for (entries.entries) |entry| {
+            if (entry.kind == .file) {
+                const existed = for (snapshot.files) |file| {
+                    if (std.mem.eql(u8, file.path, entry.path)) break true;
+                } else false;
+                if (!existed) {
+                    deleteSceneFileIfPresent(fs, entry.path) catch |err| {
+                        restore_failed = true;
+                        std.log.err("failed to remove partial scene file {s}: {t}", .{ entry.path, err });
+                    };
+                }
+            } else if (entry.kind == .directory and !hasSceneDirectorySnapshot(snapshot, entry.path)) {
+                fs.deleteTree(entry.path) catch |err| {
+                    restore_failed = true;
+                    std.log.err("failed to remove partial scene directory {s}: {t}", .{ entry.path, err });
+                };
+            }
         }
+    }
+
+    if (!snapshot.entity_root_existed) {
+        fs.deleteTree(snapshot.entity_root) catch |err| {
+            restore_failed = true;
+            std.log.err("failed to remove newly-created scene entity root {s}: {t}", .{ snapshot.entity_root, err });
+        };
     }
     return !restore_failed;
 }
