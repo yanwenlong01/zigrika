@@ -106,7 +106,7 @@ pub fn onChangePlayerTitleRequest(
 }
 
 fn normalizedPlayerName(name: []const u8) ?[]const u8 {
-    const trimmed = std.mem.trim(u8, name, " \\t\\r\\n");
+    const trimmed = std.mem.trim(u8, name, " \t\r\n");
     if (trimmed.len == 0 or !std.unicode.utf8ValidateSlice(trimmed)) return null;
     return trimmed;
 }
@@ -125,8 +125,7 @@ pub fn onModifyNameRequest(
     alloc: mem.Alloc,
     basic_comp: *PlayerBasicComponent,
 ) !void {
-    const trimmed_name = std.mem.trim(u8, txn.message.Name, " \t\r\n");
-    if (trimmed_name.len == 0 or !std.unicode.utf8ValidateSlice(trimmed_name)) {
+    const trimmed_name = normalizedPlayerName(txn.message.Name) orelse {
         txn.respond(.{
             .Name = basic_comp.info.attributes.name,
             .ErrorCode = .RequestParamError,
