@@ -422,11 +422,10 @@ pub fn createRoleEntity(
     var concomitants: std.ArrayList(Entity) = .empty;
     defer concomitants.deinit(alloc.gpa);
 
-    // Ownership of ornament_ids transfers to the component storage as soon
-    // as spawn receives the component bundle. Scene.spawn deinitializes that
-    // storage itself if its insertion or persistence phase fails.
-    ornament_ids_owned_by_caller = false;
-    const entity = try scene.spawn(alloc.gpa, fs, .{
+    // Build the full bundle before transferring ornament_ids ownership.
+    // A fallible component constructor can fail while evaluating this tuple,
+    // before Scene.spawn has had a chance to take ownership.
+    const role_components = .{
         Entity.PlayerBattleBinder{
             .player_entity_id = 1,
             .battle_scene_entity_id = 2,
@@ -485,7 +484,9 @@ pub fn createRoleEntity(
         Entity.CalabashSkinComponent{
             .skin_id = role_info.calabash_skin_id,
         },
-    });
+    };
+    ornament_ids_owned_by_caller = false;
+    const entity = try scene.spawn(alloc.gpa, fs, role_components);
 
     var role_vision_entity_id: i64 = 0;
     var combo_vision_entity_id: i64 = 0;
