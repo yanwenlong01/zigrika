@@ -380,7 +380,7 @@ pub fn lockFile(fs: *FileSystem, path: []const u8) !?FileLock {
             else => return err,
         };
 
-        if (stat.mtime.toSeconds() > cached.mtime) {
+        if (cached.content == null or stat.mtime.toSeconds() > cached.mtime) {
             const content = (try readEntireFileAlloc(fs.io, fs.root_dir, path, fs.gpa)) orelse return null;
             errdefer fs.gpa.free(content);
 
