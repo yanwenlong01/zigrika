@@ -84,9 +84,15 @@ pub fn onUpdateFormationRequest(
     const now_ms = (std.Io.Clock.awake).now(io).toMilliseconds();
 
     var current_formation_count: usize = 0;
-    for (txn.message.Formations.items) |fight_formation| {
+    for (txn.message.Formations.items, 0..) |fight_formation, formation_index| {
         if (fight_formation.IsCurrent) current_formation_count += 1;
         if (fight_formation.FormationId <= 0) return error.InvalidFormationId;
+
+        for (txn.message.Formations.items[0..formation_index]) |previous_formation| {
+            if (previous_formation.FormationId == fight_formation.FormationId) {
+                return error.DuplicateFormationId;
+            }
+        }
 
         const idx = std.math.cast(usize, fight_formation.FormationId - 1) orelse
             return error.InvalidFormationId;
