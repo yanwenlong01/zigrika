@@ -768,6 +768,10 @@ fn spawnWithOptionalNetId(scene: *Scene, gpa: Allocator, fs: *FileSystem, compon
     // One slot is consumed by insertion; keep another available for the
     // swap-remove index repair performed by the rollback path.
     try scene.net_id_map.ensureUnusedCapacity(gpa, 2);
+    // Reserve enough detach capacity for any relation already registered in
+    // the scene; rollbackSpawn can then retire this entity without growing the
+    // scene-owned queue while handling a later allocation failure.
+    try scene.pending_combine_detaches.ensureUnusedCapacity(gpa, scene.combine_relations.count());
     // Both spawn-time relationship refresh and rollback-time reference cleanup
     // may dirty existing FSMs. Reserve for both passes, plus the new entity.
     const rollback_fsm_capacity = std.math.mul(usize, scene.entities.len + 1, 2) catch
@@ -849,8 +853,15 @@ pub fn remove(scene: *Scene, gpa: Allocator, fs: *FileSystem, net_id: i64) !void
 
 pub fn rollbackSpawn(scene: *Scene, gpa: Allocator, fs: *FileSystem, net_id: i64) !void {
     const index = scene.net_id_map.get(net_id) orelse return;
-    var plan = try scene.prepareEntityRemoval(gpa, net_id);
-    defer plan.deinit(gpa);
+    // Rollback is commonly entered while handling an allocation failure.
+    // Keep the temporary relation snapshot outside the caller's allocator so
+    // that cleanup has a better chance of completing under memory pressure.
+    var plan = try scene.prepareEntityRemovalWithPlanAllocator(
+        gpa,
+        std.heap.page_allocator,
+        net_id,
+    );
+    defer plan.deinit(std.heap.page_allocator);
     try scene.pending_entity_cleanup.ensureUnusedCapacity(gpa, 1);
 
     const delete_error: ?anyerror = blk: {
@@ -1177,19 +1188,25 @@ fn retryPendingEntityCleanup(scene: *Scene, fs: *FileSystem) void {
     }
 }
 
-fn prepareEntityRemoval(scene: *Scene, gpa: Allocator, net_id: i64) !EntityRemovalPlan {
+fn prepareEntityRemovalWithPlanAllocator(
+    scene: *Scene,
+    gpa: Allocator,
+    plan_allocator: Allocator,
+    net_id: i64,
+) !EntityRemovalPlan {
     var plan: EntityRemovalPlan = .{};
-    errdefer plan.deinit(gpa);
+    errdefer plan.deinit(plan_allocator);
 
-    // Reserve all scheduler and index-map capacity that removal may need
-    // after the entity directory has been deleted.
+    // Reserve all scene-owned capacity with the allocator that owns the scene.
+    // The temporary list of affected relation IDs can use a separate allocator
+    // so emergency rollback is not defeated by the same exhausted arena.
     try scene.net_id_map.ensureUnusedCapacity(gpa, 1);
     try scene.fsm_wakes.ensureDirtyCapacity(gpa, scene.entities.len);
 
     var iterator = scene.combine_relations.iterator();
     while (iterator.next()) |entry| {
         if (entry.key_ptr.* != net_id and entry.value_ptr.target_entity_id != net_id) continue;
-        try plan.affected_combine_ids.append(gpa, entry.key_ptr.*);
+        try plan.affected_combine_ids.append(plan_allocator, entry.key_ptr.*);
         if (entry.value_ptr.target_entity_id == net_id and entry.key_ptr.* != net_id) {
             plan.detach_count += 1;
         }
@@ -1197,6 +1214,10 @@ fn prepareEntityRemoval(scene: *Scene, gpa: Allocator, net_id: i64) !EntityRemov
 
     try scene.pending_combine_detaches.ensureUnusedCapacity(gpa, plan.detach_count);
     return plan;
+}
+
+fn prepareEntityRemoval(scene: *Scene, gpa: Allocator, net_id: i64) !EntityRemovalPlan {
+    return scene.prepareEntityRemovalWithPlanAllocator(gpa, gpa, net_id);
 }
 
 fn removeEntityState(
