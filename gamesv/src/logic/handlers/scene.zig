@@ -372,6 +372,7 @@ fn rollbackDirectoryToSnapshot(
     const log = std.log.scoped(.scene_init_rollback);
     const dir = fs.readDir(directory) catch |err| {
         log.err("failed to enumerate candidate directory {s} during rollback: {t}", .{ directory, err });
+        rollbackSceneFiles(fs, snapshots);
         return;
     } orelse {
         rollbackSceneFiles(fs, snapshots);
@@ -482,7 +483,6 @@ pub fn onInitialSceneJoin(
 
     var scene_data_committed = false;
     errdefer if (!scene_data_committed) rollbackDirectoryToSnapshot(fs, scene_dir_path, scene_file_snapshots.items);
-    errdefer if (!scene_data_committed) rollbackSceneFiles(fs, scene_file_snapshots.items);
 
     var next_scene = try Scene.init(alloc.gpa, fs, player_id.id, instance_dungeon.Id);
     // A candidate scene does not own the persisted entity directory until the
