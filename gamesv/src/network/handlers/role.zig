@@ -126,6 +126,17 @@ pub fn onRoleSexChangeRequest(
     const target_gender = txn.message.Sex;
     const current_gender = basic_comp.info.attributes.sex;
 
+    // The wire field is an integer; never persist arbitrary values supplied
+    // by a client as the player's gender. Only genders represented by the
+    // loaded protagonist configuration are valid.
+    if (!RoleHelper.hasMainRoleForGender(assets, target_gender)) {
+        txn.respond(.{
+            .ErrorCode = .RequestParamError,
+            .Sex = current_gender,
+        });
+        return;
+    }
+
     if (target_gender == current_gender) {
         txn.respond(.{
             .ErrorCode = .Success,
