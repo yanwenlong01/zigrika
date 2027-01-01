@@ -14,7 +14,6 @@ const BasicInfo = @import("../../fs/BasicInfo.zig");
 const Assets = @import("../../data/Assets.zig");
 const RoleHelper = @import("../../logic/helpers/role.zig");
 const file_util = @import("../../fs/file_util.zig");
-const file_util = @import("../../fs/file_util.zig");
 const FileSystem = @import("common").FileSystem;
 
 const proto_key_type: i32 = 2;
