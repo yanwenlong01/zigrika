@@ -1182,10 +1182,37 @@ pub fn resetRoles(
     errdefer if (!replacement_entities_ready) {
         while (new_entity_count > 0) {
             new_entity_count -= 1;
-            scene.rollbackSpawn(alloc.gpa, fs, new_entity_ids[new_entity_count]) catch |rollback_err| {
+            const entity_id = new_entity_ids[new_entity_count];
+
+            // RoleEntityTemplates may spawn vision/custom concomitant entities
+            // alongside the role entity. Remove those first while their IDs
+            // are still available from the parent storage.
+            if (scene.net_id_map.get(entity_id)) |entity_index| {
+                const storage = scene.entities.get(entity_index);
+                if (storage.concomitant) |concomitant| {
+                    for (concomitant.vision_entity_id) |concom_id| {
+                        scene.rollbackSpawn(alloc.gpa, fs, concom_id) catch |rollback_err| {
+                            log.err(
+                                "failed to roll back concomitant entity {d}: {t}",
+                                .{ concom_id, rollback_err },
+                            );
+                        };
+                    }
+                    for (concomitant.custom_entity_ids) |concom_id| {
+                        scene.rollbackSpawn(alloc.gpa, fs, concom_id) catch |rollback_err| {
+                            log.err(
+                                "failed to roll back custom concomitant entity {d}: {t}",
+                                .{ concom_id, rollback_err },
+                            );
+                        };
+                    }
+                }
+            }
+
+            scene.rollbackSpawn(alloc.gpa, fs, entity_id) catch |rollback_err| {
                 log.err(
                     "failed to roll back replacement entity {d}: {t}",
-                    .{ new_entity_ids[new_entity_count], rollback_err },
+                    .{ entity_id, rollback_err },
                 );
             };
         }
