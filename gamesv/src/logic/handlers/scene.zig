@@ -111,8 +111,8 @@ fn ensureInitialPlayerFormation(
         basic_comp.info.selected_main_role_id,
     ) orelse return error.InitialMainRoleNotFound;
 
-    // selectedMainRoleId has a compatibility fallback to any main role. A
-    // first-time player must never silently receive the opposite gender's role.
+    // Guard the initial formation independently of selection fallback
+    // behavior: a first-time player must never receive another gender's role.
     if (!RoleHelper.isMainRoleForGender(assets, gender, role_id)) {
         return error.InitialMainRoleNotFound;
     }
