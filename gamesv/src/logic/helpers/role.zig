@@ -24,6 +24,13 @@ pub const MainRoleTransferResult = struct {
     basic_changed: bool = false,
 };
 
+pub const MainRoleResetContext = struct {
+    conn: *Connection,
+    buff_timers: *BuffTimerScheduler,
+    now_ms: i64,
+    io: std.Io,
+};
+
 fn hasRoleConfig(role_configs: anytype, role_id: i32) bool {
     for (role_configs) |role_config| {
         if (role_config.Id == role_id) return true;
@@ -938,8 +945,10 @@ pub fn transferMainRoleState(
     source_role_id: i32,
     target_role_id: i32,
     target_gender: ?i32,
+    reset_context: ?MainRoleResetContext,
 ) !MainRoleTransferResult {
     var result: MainRoleTransferResult = .{};
+    if (reset_context != null and scene == null) return error.MissingScene;
     if (!isMainRole(assets, target_role_id)) return error.RoleNotFound;
 
     const source_role = role_comp.role_map.getPtr(source_role_id) orelse return error.RoleNotFound;
@@ -1122,6 +1131,35 @@ pub fn transferMainRoleState(
     if (result.basic_changed) {
         try saveBasicInfo(fs, alloc.arena, basic_comp);
     }
+    var post_commit_error: ?anyerror = null;
+    if (reset_context) |context| {
+        if (result.formation_changed) {
+            var scene_committed = false;
+            resetRoles(
+                scene.?,
+                fs,
+                assets,
+                role_comp,
+                weapon_comp,
+                echo_comp,
+                context.conn,
+                alloc,
+                &.{target_role_id},
+                context.buff_timers,
+                context.now_ms,
+                context.io,
+                &scene_committed,
+            ) catch |err| {
+                // Before the scene save, the transfer snapshot can restore
+                // role/weapon/echo/basic-info and formation state. After that
+                // durable commit point, preserve the transfer and surface the
+                // cleanup/notification error without reverting committed data.
+                if (!scene_committed) return err;
+                post_commit_error = err;
+            };
+        }
+    }
+
     transfer_committed = true;
     target_role_snapshot.deinit(alloc.gpa);
     target_snapshot_owned = false;
@@ -1130,6 +1168,8 @@ pub fn transferMainRoleState(
     // role/weapon/echo writes have succeeded; consumers rebuild it on demand.
     removeEquipmentCache(role_comp, alloc.gpa, source_role_id);
     removeEquipmentCache(role_comp, alloc.gpa, target_role_id);
+
+    if (post_commit_error) |err| return err;
     return result;
 }
 
@@ -1146,7 +1186,9 @@ pub fn resetRoles(
     buff_timers: *BuffTimerScheduler,
     now_ms: i64,
     io: std.Io,
+    scene_committed: *bool,
 ) !void {
+    scene_committed.* = false;
     const log = std.log.scoped(.reset_formation);
     const instance_dungeon = assets.tables.instance_dungeon.getDataById(scene.instance_id) orelse {
         log.err(
@@ -1371,7 +1413,9 @@ pub fn resetRoles(
     try scene.save(fs, alloc.gpa);
 
     // The scene save is the durable commit point for the new formation. From
-    // here on, a cleanup failure must retain the replacement entities.
+    // here on, a cleanup failure must retain the replacement entities and the
+    // caller must not roll back the already-persisted role transfer.
+    scene_committed.* = true;
     replacement_entities_ready = true;
 
     // removeMany snapshots all target entity files, deletes the complete set,
