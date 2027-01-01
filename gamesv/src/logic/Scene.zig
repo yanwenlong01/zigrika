@@ -734,20 +734,20 @@ fn spawnWithOptionalNetId(scene: *Scene, gpa: Allocator, fs: *FileSystem, compon
                 delete(fs, scene.player_id, scene.instance_id, id) catch |err| break :blk err;
                 break :blk null;
             };
-            const index = scene.net_id_map.get(id) orelse {
+            if (scene.net_id_map.get(id)) |index| {
+                scene.removeEntityState(gpa, index, id, &rollback_plan);
+                if (delete_error) |err| {
+                    scene.pending_entity_cleanup.appendAssumeCapacity(id);
+                    log.err(
+                        "failed to delete partially-created entity {d}; deferred cleanup queued: {t}",
+                        .{ id, err },
+                    );
+                }
+            } else {
                 log.err("spawned entity {d} disappeared before rollback", .{id});
                 if (delete_error) |err| {
                     log.err("failed to delete partially-created entity {d}: {t}", .{ id, err });
                 }
-                break :errdefer;
-            };
-            scene.removeEntityState(gpa, index, id, &rollback_plan);
-            if (delete_error) |err| {
-                scene.pending_entity_cleanup.appendAssumeCapacity(id);
-                log.err(
-                    "failed to delete partially-created entity {d}; deferred cleanup queued: {t}",
-                    .{ id, err },
-                );
             }
         } else {
             if (id_allocated) _ = scene.net_id_map.swapRemove(id);
