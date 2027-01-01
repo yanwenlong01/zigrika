@@ -282,7 +282,6 @@ pub fn createProjectorVisionEntity(
 
     if (net_id <= 0) return error.InvalidEntityId;
     if (scene.net_id_map.contains(net_id)) return error.EntityIdAlreadyExists;
-    passive_skill_owned = true;
 
     const entity = try scene.spawnWithNetId(alloc.gpa, fs, net_id, .{
         Entity.ConfigComponent{
@@ -327,6 +326,9 @@ pub fn createProjectorVisionEntity(
         Entity.VisionSkillComponent{},
         Entity.PassiveGaSkillComponent{ .skill_component_pb = passive_skill_slice },
     });
+    // Ownership transfers only after spawn succeeds. If spawn itself fails,
+    // the caller still owns and must free the passive-skill slice.
+    passive_skill_owned = true;
 
     // The entity is already present in the live scene and on disk. Any later
     // allocation or buff-construction failure must retire it before returning
@@ -647,7 +649,8 @@ pub fn createRoleEntity(
         combo_vision_entity_id,
         scene.explore_tools_info.active_explore_skill,
     );
-    errdefer alloc.gpa.free(vision_skills);
+    var vision_skills_owned_by_caller = true;
+    errdefer if (vision_skills_owned_by_caller) alloc.gpa.free(vision_skills);
 
     var passive_skills: std.ArrayList(pb.SkillComponentPb) = .empty;
     defer passive_skills.deinit(alloc.gpa);
@@ -689,6 +692,9 @@ pub fn createRoleEntity(
         slice.items(.concomitant)[entity.index].?.vision_entity_id = try alloc.gpa.dupe(i64, &.{role_vision_entity_id});
     }
     slice.items(.vision_skills)[entity.index].?.vision_skills = vision_skills;
+    // The scene entity now owns this slice; on later failure rollbackSpawn
+    // deinitializes it together with the rest of the entity components.
+    vision_skills_owned_by_caller = false;
 
     slice.items(.buffs)[entity.index].?.fight_buff_infos = fight_buff_infos_filtered;
     slice.items(.buffs)[entity.index].?.born_buff_ids = ornament_born_buff_ids;
