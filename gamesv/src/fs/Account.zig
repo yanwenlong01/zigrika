@@ -10,6 +10,7 @@ const FileSystem = common.FileSystem;
 
 player_id: i32,
 sex: i32 = 0,
+created_link: bool = false,
 
 const AccountLink = struct {
     player_id: i32,
