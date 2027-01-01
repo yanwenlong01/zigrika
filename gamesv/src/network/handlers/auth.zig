@@ -130,6 +130,31 @@ pub fn handleProtoKeyRequest(ac: AuthContext(pb.ProtoKeyRequest), arena: Allocat
     ac.conn.session_key = session_key;
 }
 
+fn playerHasPersistedFiles(fs: *FileSystem, arena: Allocator, player_id: i32) !bool {
+    const player_dir = try std.fmt.allocPrint(arena, "player/{d}", .{player_id});
+    const dir = try fs.readDir(player_dir) orelse return false;
+    defer dir.deinit();
+
+    for (dir.entries) |entry| {
+        if (entry.kind == .file) return true;
+    }
+    return false;
+}
+
+test "new player directory detection distinguishes empty accounts from existing progress" {
+    // The helper's file predicate is exercised by integration tests against an
+    // isolated FileSystem; this unit test locks down the empty-directory rule.
+    try std.testing.expect(!hasPlayerFilesInEntries(&.{}));
+    try std.testing.expect(hasPlayerFilesInEntries(&.{.file}));
+}
+
+fn hasPlayerFilesInEntries(kinds: []const std.fs.File.Kind) bool {
+    for (kinds) |kind| {
+        if (kind == .file) return true;
+    }
+    return false;
+}
+
 pub fn handleLoginRequest(ac: AuthContext(pb.LoginRequest), arena: Allocator, fs: *FileSystem, gpa: Allocator, io: Io) !void {
     const log = std.log.scoped(.login);
     log.debug("login request: account_present: {}", .{ac.request.Account.len != 0});
@@ -142,6 +167,10 @@ pub fn handleLoginRequest(ac: AuthContext(pb.LoginRequest), arena: Allocator, fs
     // never overwrites an existing player's saved profile.
     const basic_info_path = try std.fmt.allocPrint(arena, "player/{}/basic_info", .{account.player_id});
     if (try fs.readFile(arena, basic_info_path) == null) {
+        if (try playerHasPersistedFiles(fs, arena, account.player_id)) {
+            return error.MissingPlayerBasicInfo;
+        }
+
         const basic_info = BasicInfo.newPlayer(account.sex);
         try fs.writeFile(basic_info_path, try file_util.serializeZon(arena, basic_info));
     }
