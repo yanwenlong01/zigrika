@@ -112,13 +112,31 @@ pub fn onModifyNameRequest(
     alloc: mem.Alloc,
     basic_comp: *PlayerBasicComponent,
 ) !void {
-    const last_modify_name_time = adjustedModifyNameTime(io);
-    const name = try alloc.gpa.dupe(u8, txn.message.Name);
+    const trimmed_name = std.mem.trim(u8, txn.message.Name, " \\t\\r\\n");
+    if (trimmed_name.len == 0 or !std.unicode.utf8ValidateSlice(trimmed_name)) {
+        txn.respond(.{
+            .Name = basic_comp.info.attributes.name,
+            .ErrorCode = .RequestParamError,
+            .LastModifyNameTime = basic_comp.info.last_modify_name_time,
+            .ModifyNameTime = "",
+        });
+        return;
+    }
 
-    if (basic_comp.info.attributes.name.len != 0) alloc.gpa.free(basic_comp.info.attributes.name);
+    const last_modify_name_time = adjustedModifyNameTime(io);
+    const name = try alloc.gpa.dupe(u8, trimmed_name);
+    const previous_name = basic_comp.info.attributes.name;
+    const previous_modify_time = basic_comp.info.last_modify_name_time;
     basic_comp.info.attributes.name = name;
     basic_comp.info.last_modify_name_time = last_modify_name_time;
-    try saveBasicInfo(fs, alloc.arena, basic_comp);
+
+    saveBasicInfo(fs, alloc.arena, basic_comp) catch |err| {
+        basic_comp.info.attributes.name = previous_name;
+        basic_comp.info.last_modify_name_time = previous_modify_time;
+        alloc.gpa.free(name);
+        return err;
+    };
+    if (previous_name.len != 0) alloc.gpa.free(previous_name);
 
     try txn.conn.push(alloc.gpa, io, pb.PlayerNameUpdateNotify{
         .Name = basic_comp.info.attributes.name,
