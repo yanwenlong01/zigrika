@@ -1258,6 +1258,7 @@ test "role entity removal order deduplicates shared concomitants across parents"
 
 const RoleResetFormationSnapshot = struct {
     slot_indices: [3]usize = undefined,
+    role_ids: [3]i32 = undefined,
     entity_ids: [3]i64 = undefined,
     count: usize = 0,
 
@@ -1272,6 +1273,7 @@ const RoleResetFormationSnapshot = struct {
                 if (!selected) continue;
             }
             snapshot.slot_indices[snapshot.count] = slot_index;
+            snapshot.role_ids[snapshot.count] = role.role_id;
             snapshot.entity_ids[snapshot.count] = role.entity_id;
             snapshot.count += 1;
         }
@@ -1279,8 +1281,13 @@ const RoleResetFormationSnapshot = struct {
     }
 
     fn restore(snapshot: RoleResetFormationSnapshot, formation: *FormationInfo.Formation) void {
-        for (snapshot.slot_indices[0..snapshot.count], snapshot.entity_ids[0..snapshot.count]) |slot_index, entity_id| {
+        for (
+            snapshot.slot_indices[0..snapshot.count],
+            snapshot.role_ids[0..snapshot.count],
+            snapshot.entity_ids[0..snapshot.count],
+        ) |slot_index, role_id, entity_id| {
             if (formation.roles[slot_index]) |role_value| {
+                if (role_value.role_id != role_id) continue;
                 var restored_role = role_value;
                 restored_role.entity_id = entity_id;
                 formation.roles[slot_index] = restored_role;
