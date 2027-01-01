@@ -113,7 +113,7 @@ fn normalizedPlayerName(name: []const u8) ?[]const u8 {
 
 test "player nickname rejects blank and invalid UTF-8 input" {
     try std.testing.expect(normalizedPlayerName("") == null);
-    try std.testing.expect(normalizedPlayerName(" \\t\\r\\n") == null);
+    try std.testing.expect(normalizedPlayerName(" \t\r\n") == null);
     try std.testing.expect(normalizedPlayerName(&.{ 0xff }) == null);
     try std.testing.expectEqualStrings("漂泊者-01", normalizedPlayerName(" 漂泊者-01 ") orelse unreachable);
 }
