@@ -126,3 +126,13 @@ test "game login requires matching login-service identity and token" {
     try std.testing.expect(!loginIdentityMatches(account, "account-a", "wrong-token"));
     try std.testing.expect(!loginIdentityMatches(account, "account-a", ""));
 }
+
+test "legacy account links remain readable after login gender propagation" {
+    const link = try file_util.parseZon(
+        AccountLink,
+        std.testing.allocator,
+        ".{ .player_id = 12345 }",
+        "legacy account link",
+    );
+    try std.testing.expectEqual(@as(i32, 12345), link.player_id);
+}
