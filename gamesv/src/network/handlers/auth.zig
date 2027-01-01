@@ -10,6 +10,8 @@ const ArenaAllocator = std.heap.ArenaAllocator;
 const Message = @import("../Message.zig");
 const Connection = @import("../Connection.zig");
 const Account = @import("../../fs/Account.zig");
+const BasicInfo = @import("../../fs/BasicInfo.zig");
+const file_util = @import("../../fs/file_util.zig");
 const FileSystem = @import("common").FileSystem;
 
 const proto_key_type: i32 = 2;
@@ -134,6 +136,15 @@ pub fn handleLoginRequest(ac: AuthContext(pb.LoginRequest), arena: Allocator, fs
 
     const account = try Account.loadOrCreate(arena, fs, ac.request.Account, ac.request.Token);
     ac.player_id.* = account.player_id;
+
+    // Materialize the initial profile only when no profile exists. This carries
+    // the local login account's stored gender into first-time role seeding and
+    // never overwrites an existing player's saved profile.
+    const basic_info_path = try std.fmt.allocPrint(arena, "player/{}/basic_info", .{account.player_id});
+    if (try fs.readFile(arena, basic_info_path) == null) {
+        const basic_info = BasicInfo.newPlayer(account.sex);
+        try fs.writeFile(basic_info_path, try file_util.serializeZon(arena, basic_info));
+    }
 
     try ac.respond(gpa, io, pb.LoginResponse{
         .ReconnectToken = try issueReconnectToken(arena, fs, account.player_id),
