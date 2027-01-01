@@ -83,12 +83,44 @@ pub fn onUpdateFormationRequest(
     const log = std.log.scoped(.formation_update);
     const now_ms = (std.Io.Clock.awake).now(io).toMilliseconds();
 
+    var current_formation_count: usize = 0;
+    for (txn.message.Formations.items) |fight_formation| {
+        if (fight_formation.IsCurrent) current_formation_count += 1;
+        if (fight_formation.FormationId <= 0) return error.InvalidFormationId;
+
+        const idx = std.math.cast(usize, fight_formation.FormationId - 1) orelse
+            return error.InvalidFormationId;
+        if (idx >= scene.formation_info.formations.len) return error.InvalidFormationId;
+        if (fight_formation.RoleIds.items.len > 3) return error.TooManyFormationRoles;
+        if (fight_formation.IsCurrent and fight_formation.RoleIds.items.len == 0) {
+            return error.EmptyCurrentFormation;
+        }
+        if (fight_formation.RoleIds.items.len != 0 and
+            std.mem.indexOfScalar(i32, fight_formation.RoleIds.items, fight_formation.CurRole) == null)
+        {
+            return error.CurrentRoleNotInFormation;
+        }
+
+        for (fight_formation.RoleIds.items, 0..) |role_id, role_index| {
+            if (std.mem.indexOfScalar(i32, fight_formation.RoleIds.items[0..role_index], role_id) != null) {
+                return error.DuplicateFormationRole;
+            }
+            const role_info = role_comp.role_map.getPtr(role_id) orelse return error.FormationRoleNotFound;
+            _ = weapon_comp.weapon_map.get(role_info.weapon) orelse return error.FormationWeaponNotFound;
+        }
+    }
+    if (current_formation_count > 1) return error.MultipleCurrentFormations;
+
+    const old_formation_index = std.math.cast(usize, scene.formation_info.cur_formation) orelse
+        return error.InvalidCurrentFormation;
+    if (old_formation_index >= scene.formation_info.formations.len) return error.InvalidCurrentFormation;
+
     for (txn.message.Formations.items) |fight_formation| {
         const idx: usize = @intCast(fight_formation.FormationId - 1);
         const is_current = fight_formation.IsCurrent;
 
         if (is_current) {
-            const old_formation = scene.formation_info.formations[@intCast(scene.formation_info.cur_formation)];
+            const old_formation = scene.formation_info.formations[old_formation_index];
             scene.formation_info.cur_formation = @intCast(idx);
             const current_formation = &scene.formation_info.formations[idx];
             var roles: [3]?FormationInfo.Formation.Role = .{ null, null, null };
