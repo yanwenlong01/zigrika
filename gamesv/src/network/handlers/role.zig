@@ -324,7 +324,25 @@ pub fn SwitchRoleRequest(
 ) !void {
     const now_ms = (std.Io.Clock.awake).now(io).toMilliseconds();
     const request: pb.SwitchRoleRequest = txn.payload;
-    const formation = &scene.formation_info.formations[@intCast(scene.formation_info.cur_formation)];
+    const formation_index = std.math.cast(usize, scene.formation_info.cur_formation) orelse {
+        txn.respond(.{ .ErrorCode = .RequestParamError, .RoleId = request.RoleId });
+        return;
+    };
+    if (formation_index >= scene.formation_info.formations.len) {
+        txn.respond(.{ .ErrorCode = .RequestParamError, .RoleId = request.RoleId });
+        return;
+    }
+    const formation = &scene.formation_info.formations[formation_index];
+    const requested_role_is_present = for (formation.roles) |maybe_role| {
+        if (maybe_role) |role| {
+            if (role.role_id == request.RoleId) break true;
+        }
+    } else false;
+    if (!requested_role_is_present) {
+        txn.respond(.{ .ErrorCode = .RequestParamError, .RoleId = request.RoleId });
+        return;
+    }
+
     const previous_role = formation.cur_role;
     formation.cur_role = request.RoleId;
 
