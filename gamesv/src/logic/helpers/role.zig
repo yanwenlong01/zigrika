@@ -1616,6 +1616,25 @@ test "role reset attempts every notification after an earlier push fails" {
     try std.testing.expectEqual(@as(usize, 4), context.attempts);
 }
 
+test "role reset attempts all remaining notifications for every possible push failure" {
+    const group_formations: std.ArrayList(pb.GroupFormation) = .empty;
+    for (1..5) |fail_at| {
+        var context: RoleResetPushTestContext = .{ .fail_at = fail_at };
+        try std.testing.expectError(
+            error.TestPushFailure,
+            publishRoleResetNotifications(
+                failSelectedRoleResetPush,
+                &context,
+                .{ .IsRemove = true },
+                .{ .RemoveTagIds = false },
+                .{ .RemoveTagIds = false },
+                .{ .GroupFormation = group_formations },
+            ),
+        );
+        try std.testing.expectEqual(@as(usize, 4), context.attempts);
+    }
+}
+
 pub fn resetRoles(
     scene: *Scene,
     fs: *FileSystem,
