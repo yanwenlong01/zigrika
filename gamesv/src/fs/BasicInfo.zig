@@ -20,20 +20,20 @@ attributes: struct {
         break :blk count;
     };
 
-    level: i32 = 80,
-    exp: i32 = 7777777,
-    coin: i32 = 777777,
-    rare_coin: i32 = 777777,
+    level: i32 = 1,
+    exp: i32 = 0,
+    coin: i32 = 0,
+    rare_coin: i32 = 0,
     head_photo: i32 = 82001209,
     head_frame: i32 = 0,
     area_id: i32 = 1,
-    name: []const u8 = "ReversedRooms",
-    sign: []const u8 = "discord.gg/reversedrooms",
+    name: []const u8 = "漂泊者",
+    sign: []const u8 = "",
     sex: i32 = 0,
-    origin_world_level: i32 = 8,
-    cur_world_level: i32 = 8,
+    origin_world_level: i32 = 1,
+    cur_world_level: i32 = 1,
     world_level_time_stamp: i32 = 0,
-    cash_coin: i32 = 777777,
+    cash_coin: i32 = 0,
     world_permission: i32 = 0,
 
     pub fn toProto(attrs: @This()) [pb_attr_count]pb.PlayerAttr {
@@ -57,8 +57,8 @@ selected_main_role_id: i32 = 0,
 cur_card_id: i32 = 0,
 cur_player_title_id: i32 = 0,
 last_modify_name_time: i64 = 0,
-birthday: i32 = 20260407,
-display_birthday: bool = true,
+birthday: i32 = 0,
+display_birthday: bool = false,
 
 pub fn deinit(info: BasicInfo, gpa: Allocator) void {
     std.zon.parse.free(gpa, info);
