@@ -1501,6 +1501,18 @@ test "buff deadlines saturate without wrapping" {
     );
 }
 
+test "reset scheduler requests an immediate rebuild" {
+    var scheduler: BuffTimerScheduler = .{
+        .initialized = true,
+        .rebuild_due_ms = 10_000,
+    };
+
+    scheduler.reset(std.testing.allocator);
+
+    try std.testing.expect(!scheduler.initialized);
+    try std.testing.expectEqual(@as(?i64, 0), scheduler.nextWakeDelayMs(500));
+}
+
 test "remaining buff duration handles integer timestamp limits" {
     var buff_info: pb.FightBuffInformation = .{
         .Duration = std.math.floatMax(f32),
