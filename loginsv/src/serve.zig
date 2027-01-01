@@ -179,8 +179,8 @@ fn login(
 ) LoginResult {
     const log = std.log.scoped(.login);
     log.debug(
-        "request: loginType: {d}, userId: '{s}', userName: '{s}', token: '{s}', userData: {d}, deviceId: {?s}, loginTraceId: {?s}",
-        .{ params.loginType, params.userId, params.userName, params.token, params.userData, params.deviceId, params.loginTraceId },
+        "request: loginType: {d}, userId: '{s}', userName: '{s}', token_present: {}, userData: {d}, deviceId: {?s}, loginTraceId: {?s}",
+        .{ params.loginType, params.userId, params.userName, params.token.len != 0, params.userData, params.deviceId, params.loginTraceId },
     );
 
     const account = Account.loadOrCreate(arena, fs, params.userId, params.userName, params.token) catch |err| switch (err) {
