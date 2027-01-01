@@ -734,6 +734,14 @@ fn spawnWithOptionalNetId(scene: *Scene, gpa: Allocator, fs: *FileSystem, compon
         }
     }
 
+    // Reserve the bookkeeping capacity needed to undo a partially-created
+    // entity before it becomes visible in the scene. In particular, a failure
+    // while saving the new entity must not be followed by an allocation failure
+    // in rollbackSpawn that leaves an unreachable live entity behind.
+    try scene.net_id_map.ensureUnusedCapacity(gpa, 1);
+    try scene.pending_entity_cleanup.ensureUnusedCapacity(gpa, 1);
+    try scene.fsm_wakes.ensureDirtyCapacity(gpa, scene.entities.len + 1);
+
     id = requested_net_id orelse try scene.nextEntityId(fs, gpa);
     id_allocated = true;
     if (requested_net_id != null) try scene.ensureNextEntityIdAtLeast(fs, gpa, id + 1);
