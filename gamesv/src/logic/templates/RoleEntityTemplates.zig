@@ -641,6 +641,8 @@ pub fn createRoleEntity(
     }
 
     const fight_buff_infos = try scene.buildFightBuffInfos(role_base_buffs, entity.net_id, alloc.gpa);
+    var fight_buff_infos_owned_by_caller = true;
+    errdefer if (fight_buff_infos_owned_by_caller) alloc.gpa.free(fight_buff_infos);
 
     std.mem.sort(pb.FightBuffInformation, fight_buff_infos, {}, struct {
         fn lessThan(_: void, a: pb.FightBuffInformation, b: pb.FightBuffInformation) bool {
@@ -656,6 +658,7 @@ pub fn createRoleEntity(
         }
     }
     alloc.gpa.free(fight_buff_infos);
+    fight_buff_infos_owned_by_caller = false;
     const fight_buff_infos_filtered = try filtered.toOwnedSlice(alloc.gpa);
     var fight_buff_infos_filtered_owned_by_caller = true;
     errdefer if (fight_buff_infos_filtered_owned_by_caller) alloc.gpa.free(fight_buff_infos_filtered);
