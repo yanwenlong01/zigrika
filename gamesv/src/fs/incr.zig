@@ -21,11 +21,15 @@ pub fn nextStartingAt(comptime T: type, fs: *FileSystem, counter_file: []const u
         return start_id;
     };
 
-    errdefer lock.unlock(null) catch {};
+    var lock_held = true;
+    errdefer if (lock_held) lock.unlock(null) catch {};
 
     var tokens = std.mem.tokenizeAny(u8, lock.content, " \r\n");
     const id = std.fmt.parseInt(T, tokens.next() orelse return error.InvalidCounterFile, 10) catch return error.InvalidCounterFile;
 
+    // FileLock.unlock() releases the per-file mutex before attempting the write.
+    // Mark it released first so a write error cannot trigger a second unlock via errdefer.
+    lock_held = false;
     try lock.unlock(std.fmt.bufPrint(fmt_buf[0..], "{}\n", .{id + 1}) catch unreachable);
     return id;
 }
