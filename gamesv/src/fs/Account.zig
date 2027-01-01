@@ -105,7 +105,8 @@ test "account IDs cannot escape their state directory" {
     try std.testing.expect(!isSafeAccountId("user/other"));
     try std.testing.expect(!isSafeAccountId("user\\other"));
     try std.testing.expect(!isSafeAccountId("user?token"));
-    try std.testing.expect(!isSafeAccountId("a" ** 129));
+    const long_id: [129]u8 = @splat('a');
+    try std.testing.expect(!isSafeAccountId(&long_id));
 }
 
 test "game login requires matching login-service identity and token" {
