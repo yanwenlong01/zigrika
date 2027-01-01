@@ -1537,7 +1537,13 @@ pub fn resetRoles(
 
     // removeMany snapshots all target entity files, deletes the complete set,
     // and restores the snapshots if any directory deletion fails.
-    try scene.removeMany(alloc.gpa, fs, retired_entity_ids.items);
+    switch (try scene.removeMany(alloc.gpa, fs, retired_entity_ids.items)) {
+        .removed => {},
+        .deferred_cleanup => log.warn(
+            "old formation entities were retired in memory; persistent directory cleanup is queued for retry",
+            .{},
+        ),
+    }
 
     // Do not tell the client that the old formation entities are gone until
     // every replacement entity and every notification payload is ready.
