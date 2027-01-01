@@ -944,8 +944,9 @@ pub fn transferMainRoleState(
         weapon_changed = true;
     }
 
-    result.basic_changed = setSelectedMainRole(basic_comp, target_role_id) or
-        replaceBasicShowRole(basic_comp, source_role_id, target_role_id);
+    const selected_role_changed = setSelectedMainRole(basic_comp, target_role_id);
+    const shown_role_changed = replaceBasicShowRole(basic_comp, source_role_id, target_role_id);
+    result.basic_changed = selected_role_changed or shown_role_changed;
     const echo_changed = replaceEchoRoleId(echo_comp, source_role_id, target_role_id);
     if (scene) |scene_ptr| {
         result.formation_changed = replaceFormationRole(scene_ptr, source_role_id, target_role_id);
