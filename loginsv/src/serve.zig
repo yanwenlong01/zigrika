@@ -99,6 +99,7 @@ const LoginParameters = struct {
     loginTraceId: ?[]const u8,
     sourceAccount: ?[]const u8,
     copyUserLoginMode: ?i32,
+    sex: ?i32,
 };
 
 fn parseQuery(comptime Repr: type, query: []const u8) !Repr {
@@ -183,7 +184,7 @@ fn login(
         .{ params.loginType, params.userId, params.userName, params.token.len != 0, params.userData, params.deviceId, params.loginTraceId },
     );
 
-    const account = Account.loadOrCreate(arena, fs, params.userId, params.userName, params.token) catch |err| switch (err) {
+    const account = Account.loadOrCreate(arena, fs, params.userId, params.userName, params.token, params.sex) catch |err| switch (err) {
         error.TokenMismatch => {
             log.warn("login failed due to account identity or token mismatch for user with id: {s}", .{params.userId});
             return LoginResult.err(1, "Login Failed", params.userData);
