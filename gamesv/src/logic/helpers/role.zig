@@ -46,6 +46,42 @@ pub fn isMainRole(assets: *const Assets, role_id: i32) bool {
     return assets.tables.main_role_config.getDataById(role_id) != null;
 }
 
+/// Lazily materializes a protagonist form when a player changes gender.
+/// This preserves the new-player rule (only the chosen gender is seeded initially)
+/// while keeping the existing in-game gender-change flow functional.
+pub fn ensureMainRoleRecord(
+    alloc: mem.Alloc,
+    fs: *FileSystem,
+    assets: *const Assets,
+    role_comp: *PlayerRoleComponent,
+    role_id: i32,
+) !void {
+    if (role_comp.role_map.contains(role_id)) return;
+    if (!isMainRole(assets, role_id)) return error.RoleNotFound;
+
+    const role = try RoleInfo.createNewPlayerDefault(alloc.gpa, assets, role_id);
+    role_comp.role_map.put(alloc.gpa, role_id, role) catch |err| {
+        role.deinit(alloc.gpa);
+        return err;
+    };
+
+    errdefer {
+        if (role_comp.role_map.fetchSwapRemove(role_id)) |removed| {
+            removed.value.deinit(alloc.gpa);
+        }
+        const path = std.fmt.allocPrint(
+            alloc.arena,
+            "player/{}/{s}/{}",
+            .{ role_comp.player_id, RoleInfo.data_dir, role_id },
+        ) catch return;
+        fs.deleteFile(path) catch |rollback_err| {
+            std.log.err("failed to roll back lazily-created main role file {s}: {t}", .{ path, rollback_err });
+        };
+    }
+
+    try saveRoleInfo(fs, alloc.arena, role_comp, role_id);
+}
+
 fn currentMainRoleId(assets: *const Assets, role_comp: *PlayerRoleComponent, gender: i32) ?i32 {
     for (assets.tables.main_role_config.items) |config| {
         if (config.Gender == gender and role_comp.role_map.contains(config.Id)) return config.Id;
