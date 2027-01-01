@@ -1334,50 +1334,46 @@ pub fn resetRoles(
         .CurrentGroupType = 1,
     });
 
-    // Build the complete removal payload before deleting anything. No
-    // notification-list allocation should fail after retirement has begun.
+    // Build one complete retirement list (children before parents) and the
+    // matching client payload before changing the old entity set.
+    var retired_entity_ids: std.ArrayList(i64) = .empty;
+    defer retired_entity_ids.deinit(alloc.gpa);
     for (removed_entity_ids.items) |entity_id| {
         const entity_index = scene.net_id_map.get(entity_id) orelse continue;
         const storage = scene.entities.get(entity_index);
         if (storage.concomitant) |concomitant| {
             for (concomitant.vision_entity_id) |concom_id| {
-                try remove_infos.append(alloc.gpa, .{ .EntityId = concom_id });
+                if (std.mem.indexOfScalar(i64, retired_entity_ids.items, concom_id) == null) {
+                    try retired_entity_ids.append(alloc.gpa, concom_id);
+                }
             }
             for (concomitant.custom_entity_ids) |concom_id| {
-                try remove_infos.append(alloc.gpa, .{ .EntityId = concom_id });
+                if (std.mem.indexOfScalar(i64, retired_entity_ids.items, concom_id) == null) {
+                    try retired_entity_ids.append(alloc.gpa, concom_id);
+                }
             }
         }
+        if (std.mem.indexOfScalar(i64, retired_entity_ids.items, entity_id) == null) {
+            try retired_entity_ids.append(alloc.gpa, entity_id);
+        }
+    }
+    for (retired_entity_ids.items) |entity_id| {
         try remove_infos.append(alloc.gpa, .{ .EntityId = entity_id });
     }
     remove_notify.RemoveInfos = remove_infos;
 
-    // Every fallible replacement and notification-payload preparation step
-    // has completed. If preparation failed earlier, errdefer can still remove
-    // the replacements and restore the original formation entity IDs.
+    // The new formation and every notification payload are ready. Persist the
+    // new formation while old entity records are still intact. This makes
+    // entity-directory retirement a post-save cleanup step: a failed batch
+    // delete can restore the old directories without reverting the formation.
     replacement_entities_ready = true;
-
-    // Retire old entities only after all replacement entities and all
-    // notification payloads have been prepared.
-    for (removed_entity_ids.items) |entity_id| {
-        const entity_index = scene.net_id_map.get(entity_id) orelse continue;
-        const storage = scene.entities.get(entity_index);
-        if (storage.concomitant) |concomitant| {
-            for (concomitant.vision_entity_id) |concom_id| {
-                try scene.remove(alloc.gpa, fs, concom_id);
-            }
-            for (concomitant.custom_entity_ids) |concom_id| {
-                try scene.remove(alloc.gpa, fs, concom_id);
-            }
-        }
-        try scene.remove(alloc.gpa, fs, entity_id);
-    }
-
-    // Persist the rebuilt scene before publishing any entity/formation
-    // notifications. The caller must not expose a replacement that has not
-    // crossed the scene-save boundary.
     try buff_timers.ensureAllRegistered(alloc.gpa, scene, assets, now_ms);
     buff_timers.syncAllLeftDurations(scene, now_ms);
     try scene.save(fs, alloc.gpa);
+
+    // removeMany snapshots all target entity files, deletes the complete set,
+    // and restores the snapshots if any directory deletion fails.
+    try scene.removeMany(alloc.gpa, fs, retired_entity_ids.items);
 
     // Do not tell the client that the old formation entities are gone until
     // every replacement entity and every notification payload is ready.
