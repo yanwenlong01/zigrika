@@ -724,7 +724,7 @@ fn spawnWithOptionalNetId(scene: *Scene, gpa: Allocator, fs: *FileSystem, compon
     storage_initialized = true;
 
     var id: i64 = 0;
-    var id_allocated = false;
+    var id_registered = false;
     var entity_appended = false;
     var rollback_plan: EntityRemovalPlan = .{};
     var rollback_plan_prepared = false;
@@ -753,7 +753,7 @@ fn spawnWithOptionalNetId(scene: *Scene, gpa: Allocator, fs: *FileSystem, compon
                 }
             }
         } else {
-            if (id_allocated) _ = scene.net_id_map.swapRemove(id);
+            if (id_registered) _ = scene.net_id_map.swapRemove(id);
             if (storage_initialized) storage.deinit(gpa);
         }
         if (rollback_plan_prepared) rollback_plan.deinit(gpa);
@@ -770,7 +770,10 @@ fn spawnWithOptionalNetId(scene: *Scene, gpa: Allocator, fs: *FileSystem, compon
     try scene.pending_entity_cleanup.ensureUnusedCapacity(gpa, scene.entities.len + 1);
 
     id = requested_net_id orelse try scene.nextEntityId(fs, gpa);
-    id_allocated = true;
+    // A stale or externally modified counter must never replace an entity
+    // already present in this scene. In particular, rollback must not remove
+    // another entity's map entry when insertion of a colliding ID is rejected.
+    if (scene.net_id_map.contains(id)) return error.EntityIdAlreadyExists;
     if (requested_net_id != null) {
         const next_id = std.math.add(i64, id, 1) catch return error.EntityIdExhausted;
         try scene.ensureNextEntityIdAtLeast(fs, gpa, next_id);
@@ -800,6 +803,7 @@ fn spawnWithOptionalNetId(scene: *Scene, gpa: Allocator, fs: *FileSystem, compon
     }
 
     try scene.net_id_map.put(gpa, id, scene.entities.len);
+    id_registered = true;
     try scene.entities.append(gpa, storage);
     entity_appended = true;
     _ = try scene.refreshFsmHateAtIndex(gpa, scene.entities.len - 1, false);
