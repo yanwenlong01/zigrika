@@ -188,6 +188,13 @@ fn login(
             log.warn("login failed due to token mismatch for user with id: {s}", .{params.userId});
             return LoginResult.err(1, "Login Failed", params.userData);
         },
+        error.InvalidAccountId, error.InvalidToken => {
+            // Treat malformed credentials as an authentication failure rather
+            // than an internal server error. Account.loadOrCreate rejects these
+            // before any account state path is accessed or created.
+            log.warn("login failed due to invalid account identifier or empty token", .{});
+            return LoginResult.err(1, "Login Failed", params.userData);
+        },
         else => {
             log.err("login failed due to an internal error: {t}", .{err});
             return LoginResult.err(-1, "Internal Server Error", params.userData);
