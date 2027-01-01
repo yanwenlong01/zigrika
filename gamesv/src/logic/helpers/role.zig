@@ -1632,6 +1632,11 @@ pub fn resetRoles(
     scene_committed: *bool,
 ) !void {
     scene_committed.* = false;
+    // Entity protobuf construction can register timers before the formation
+    // reaches its durable commit point. On any pre-commit failure, discard
+    // those speculative registrations so the next scheduler pass rebuilds
+    // exclusively from the restored live scene.
+    errdefer if (!scene_committed.*) buff_timers.reset(alloc.gpa);
     const log = std.log.scoped(.reset_formation);
     const instance_dungeon = assets.tables.instance_dungeon.getDataById(scene.instance_id) orelse {
         log.err(
@@ -1857,6 +1862,11 @@ pub fn resetRoles(
             .{},
         ),
     }
+
+    // ensureAllRegistered ran before old entities were retired. Drop those
+    // now-stale timer entries and let the next scheduler pass rebuild from
+    // the committed replacement scene.
+    buff_timers.reset(alloc.gpa);
 
     // The scene is already committed and cannot be rolled back because a
     // transport write failed. Attempt every prepared update so one transient
