@@ -1552,7 +1552,13 @@ fn saveWithRollback(
     restore_fn: anytype,
 ) !void {
     save_fn(context) catch |save_err| {
-        if (!restore_fn(context, snapshot)) return error.SceneSaveRollbackFailed;
+        if (!restore_fn(context, snapshot)) {
+            std.log.err(
+                "scene save failed with {t}, and restoring its pre-save snapshot also failed",
+                .{save_err},
+            );
+            return error.SceneSaveRollbackFailed;
+        }
         return save_err;
     };
 }
