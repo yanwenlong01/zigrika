@@ -110,12 +110,11 @@ pub fn ensureMainRoleRecord(
 }
 
 fn currentMainRoleId(assets: *const Assets, role_comp: *PlayerRoleComponent, gender: i32) ?i32 {
+    // Never substitute a protagonist from another gender when the selected
+    // gender has no persisted role record. Such a fallback can silently put a
+    // newly-created account into the wrong protagonist path.
     for (assets.tables.main_role_config.items) |config| {
         if (config.Gender == gender and role_comp.role_map.contains(config.Id)) return config.Id;
-    }
-
-    for (assets.tables.main_role_config.items) |config| {
-        if (role_comp.role_map.contains(config.Id)) return config.Id;
     }
 
     return null;
