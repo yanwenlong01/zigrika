@@ -29,6 +29,12 @@ fn isSafeAccountId(user_id: []const u8) bool {
     return true;
 }
 
+fn identityMatches(account: Account, user_id: []const u8, token: []const u8) bool {
+    return std.mem.eql(u8, account.user_id, user_id) and
+        token.len != 0 and
+        std.mem.eql(u8, account.token, token);
+}
+
 pub fn loadOrCreate(
     arena: Allocator,
     fs: *FileSystem,
@@ -53,7 +59,7 @@ pub fn loadOrCreate(
             return error.ParseFailed;
         };
 
-        if (!std.mem.eql(u8, account.token, token)) return error.TokenMismatch;
+        if (!identityMatches(account, user_id, token)) return error.TokenMismatch;
         return account;
     } else {
         const account: Account = .{
@@ -82,4 +88,17 @@ test "login account IDs cannot escape the account state directory" {
     try std.testing.expect(!isSafeAccountId("user?token"));
     const long_id: [129]u8 = @splat('a');
     try std.testing.expect(!isSafeAccountId(&long_id));
+}
+
+test "stored login identity must match requested account and token" {
+    const account: Account = .{
+        .user_id = "account-a",
+        .user_name = "Account A",
+        .token = "opaque-session-token",
+    };
+
+    try std.testing.expect(identityMatches(account, "account-a", "opaque-session-token"));
+    try std.testing.expect(!identityMatches(account, "account-b", "opaque-session-token"));
+    try std.testing.expect(!identityMatches(account, "account-a", "wrong-token"));
+    try std.testing.expect(!identityMatches(account, "account-a", ""));
 }
