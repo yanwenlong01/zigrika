@@ -908,32 +908,9 @@ pub fn nextEntityId(scene: *Scene, fs: *FileSystem, gpa: Allocator) !i64 {
 }
 
 pub fn ensureNextEntityIdAtLeast(scene: *Scene, fs: *FileSystem, gpa: Allocator, next_id: i64) !void {
-    if (next_id <= 1) return;
-
     const incr_path = try scene.entityCounterPath(gpa);
     defer gpa.free(incr_path);
-
-    var buf: [32]u8 = undefined;
-    if (try fs.lockFile(incr_path)) |lock_value| {
-        var lock = lock_value;
-        var tokens = std.mem.tokenizeAny(u8, lock.content, " \r\n");
-        const current_id = std.fmt.parseInt(i64, tokens.next() orelse {
-            try lock.unlock(null);
-            return error.InvalidCounterFile;
-        }, 10) catch {
-            try lock.unlock(null);
-            return error.InvalidCounterFile;
-        };
-
-        if (current_id < next_id) {
-            try lock.unlock(try std.fmt.bufPrint(&buf, "{d}\n", .{next_id}));
-        } else {
-            try lock.unlock(null);
-        }
-        return;
-    }
-
-    try fs.writeFile(incr_path, try std.fmt.bufPrint(&buf, "{d}\n", .{next_id}));
+    try incr.ensureAtLeast(i64, fs, incr_path, next_id);
 }
 
 fn entityCounterPath(scene: *Scene, gpa: Allocator) ![]u8 {
