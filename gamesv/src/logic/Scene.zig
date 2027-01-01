@@ -718,8 +718,20 @@ fn spawnWithOptionalNetId(scene: *Scene, gpa: Allocator, fs: *FileSystem, compon
         try fsm.initRuntime(gpa, std.Io.Clock.awake.now(fs.io).toMilliseconds());
     }
 
+    var entity_appended = false;
+    errdefer {
+        if (entity_appended) {
+            scene.rollbackSpawn(gpa, fs, id) catch |rollback_err| {
+                log.err("failed to roll back entity spawn {d}: {t}", .{ id, rollback_err });
+            };
+        } else {
+            _ = scene.net_id_map.remove(id);
+        }
+    }
+
     try scene.net_id_map.put(gpa, id, scene.entities.len);
     try scene.entities.append(gpa, storage);
+    entity_appended = true;
     _ = try scene.refreshFsmHateAtIndex(gpa, scene.entities.len - 1, false);
     try scene.refreshSummonedFsmHate(gpa, id);
 
