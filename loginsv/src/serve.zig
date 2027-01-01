@@ -115,6 +115,9 @@ fn parseQuery(comptime Repr: type, query: []const u8) !Repr {
         if (pair.next() != null) return error.MalformedQuery;
 
         const parameter = std.meta.stringToEnum(Parameter, name) orelse return error.InvalidParameter;
+        // Reject ambiguous credentials and profile selections instead of
+        // silently accepting the last occurrence of a repeated query key.
+        if (set_parameters.contains(parameter)) return error.DuplicateParameter;
 
         switch (parameter) {
             inline else => |p| {
@@ -308,5 +311,13 @@ test "login parameters accept an optional unmodified gender value" {
     try std.testing.expectError(error.InvalidParameter, parseQuery(
         LoginParameters,
         "loginType=0&userId=local-c&userName=LocalC&token=token-c&userData=0&sex=invalid",
+    ));
+    try std.testing.expectError(error.DuplicateParameter, parseQuery(
+        LoginParameters,
+        "loginType=0&userId=local-a&userId=local-b&userName=LocalA&token=token-a&userData=0",
+    ));
+    try std.testing.expectError(error.DuplicateParameter, parseQuery(
+        LoginParameters,
+        "loginType=0&userId=local-a&userName=LocalA&token=token-a&userData=0&sex=17&sex=23",
     ));
 }
