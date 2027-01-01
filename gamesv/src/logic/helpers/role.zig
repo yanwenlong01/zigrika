@@ -81,7 +81,12 @@ pub fn mainRoleIdForElement(assets: *const Assets, gender: i32, element_id: i32)
 pub fn mainRoleUnlockList(assets: *const Assets, gender: i32, arena: std.mem.Allocator) !std.ArrayList(i32) {
     var list: std.ArrayList(i32) = .empty;
     for (assets.tables.main_role_config.items) |config| {
-        if (config.Gender == gender) try list.append(arena, config.Id);
+        if (config.Gender != gender) continue;
+        // Keep the client-facing protagonist list consistent with the
+        // materialization and login checks: entries without a RoleInfo row
+        // cannot be created, equipped, or switched to.
+        if (assets.tables.role_info.getDataById(config.Id) == null) continue;
+        try list.append(arena, config.Id);
     }
 
     return list;
