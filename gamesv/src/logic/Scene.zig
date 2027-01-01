@@ -1551,6 +1551,8 @@ pub fn buildFightBuffInfos(
 ) ![]pb.FightBuffInformation {
     var infos: std.ArrayList(pb.FightBuffInformation) = .empty;
     errdefer infos.deinit(gpa);
+    const original_buff_handle = scene.instance.buff_handle;
+    errdefer scene.instance.buff_handle = original_buff_handle;
     for (role_buffs.items) |entry| {
         scene.*.instance.buff_handle += 1;
         try infos.append(gpa, Assets.DataTables.createBuffInformation(
