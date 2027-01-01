@@ -1478,6 +1478,78 @@ test "formation snapshot captures every occupied slot when no role filter is sup
     try std.testing.expectEqual(@as(i64, 9003), snapshot.entity_ids[1]);
 }
 
+const RoleEntityRollbackContext = struct {
+    scene: *Scene,
+    gpa: std.mem.Allocator,
+    fs: *FileSystem,
+};
+
+fn rollbackRoleSceneEntity(context: *RoleEntityRollbackContext, entity_id: i64) !void {
+    try context.scene.rollbackSpawn(context.gpa, context.fs, entity_id);
+}
+
+fn rollbackRoleEntityTree(
+    context: anytype,
+    parent_id: i64,
+    vision_entity_ids: []const i64,
+    custom_entity_ids: []const i64,
+    rollback_fn: anytype,
+) bool {
+    var rollback_failed = false;
+    // Children must be retired before the parent that owns their references.
+    for (vision_entity_ids) |entity_id| {
+        rollback_fn(context, entity_id) catch |err| {
+            rollback_failed = true;
+            std.log.err("failed to roll back role vision entity {d}: {t}", .{ entity_id, err });
+        };
+    }
+    for (custom_entity_ids) |entity_id| {
+        rollback_fn(context, entity_id) catch |err| {
+            rollback_failed = true;
+            std.log.err("failed to roll back custom concomitant entity {d}: {t}", .{ entity_id, err });
+        };
+    }
+    rollback_fn(context, parent_id) catch |err| {
+        rollback_failed = true;
+        std.log.err("failed to roll back parent role entity {d}: {t}", .{ parent_id, err });
+    };
+    return !rollback_failed;
+}
+
+const RoleEntityRollbackTestContext = struct {
+    allocator: std.mem.Allocator,
+    fail_id: ?i64 = null,
+    attempted_ids: std.ArrayList(i64) = .empty,
+
+    fn deinit(context: *RoleEntityRollbackTestContext) void {
+        context.attempted_ids.deinit(context.allocator);
+    }
+};
+
+fn testRoleEntityRollback(context: *RoleEntityRollbackTestContext, entity_id: i64) !void {
+    try context.attempted_ids.append(context.allocator, entity_id);
+    if (context.fail_id == entity_id) return error.InjectedEntityRollbackFailure;
+}
+
+test "role entity rollback attempts every child and parent after a child failure" {
+    var context: RoleEntityRollbackTestContext = .{
+        .allocator = std.testing.allocator,
+        .fail_id = 21,
+    };
+    defer context.deinit();
+
+    const rollback_succeeded = rollbackRoleEntityTree(
+        &context,
+        100,
+        &.{ 11, 12 },
+        &.{ 21, 22 },
+        testRoleEntityRollback,
+    );
+
+    try std.testing.expect(!rollback_succeeded);
+    try std.testing.expectEqualSlices(i64, &.{ 11, 12, 21, 22, 100 }, context.attempted_ids.items);
+}
+
 const RoleResetPushContext = struct {
     conn: *Connection,
     alloc: mem.Alloc,
@@ -1582,42 +1654,47 @@ pub fn resetRoles(
     var new_entity_ids: [3]i64 = undefined;
     var new_entity_count: usize = 0;
     var replacement_entities_ready = false;
+    var rollback_context = RoleEntityRollbackContext{
+        .scene = scene,
+        .gpa = alloc.gpa,
+        .fs = fs,
+    };
     errdefer if (!replacement_entities_ready) {
         while (new_entity_count > 0) {
             new_entity_count -= 1;
             const entity_id = new_entity_ids[new_entity_count];
 
             // RoleEntityTemplates may spawn vision/custom concomitant entities
-            // alongside the role entity. Remove those first while their IDs
-            // are still available from the parent storage.
+            // alongside the role entity. Attempt every child rollback before
+            // the parent, even when an earlier filesystem cleanup fails.
             if (scene.net_id_map.get(entity_id)) |entity_index| {
                 const storage = scene.entities.get(entity_index);
                 if (storage.concomitant) |concomitant| {
-                    for (concomitant.vision_entity_id) |concom_id| {
-                        scene.rollbackSpawn(alloc.gpa, fs, concom_id) catch |rollback_err| {
-                            log.err(
-                                "failed to roll back concomitant entity {d}: {t}",
-                                .{ concom_id, rollback_err },
-                            );
-                        };
-                    }
-                    for (concomitant.custom_entity_ids) |concom_id| {
-                        scene.rollbackSpawn(alloc.gpa, fs, concom_id) catch |rollback_err| {
-                            log.err(
-                                "failed to roll back custom concomitant entity {d}: {t}",
-                                .{ concom_id, rollback_err },
-                            );
-                        };
-                    }
+                    _ = rollbackRoleEntityTree(
+                        &rollback_context,
+                        entity_id,
+                        concomitant.vision_entity_id,
+                        concomitant.custom_entity_ids,
+                        rollbackRoleSceneEntity,
+                    );
+                } else {
+                    _ = rollbackRoleEntityTree(
+                        &rollback_context,
+                        entity_id,
+                        &.{},
+                        &.{},
+                        rollbackRoleSceneEntity,
+                    );
                 }
-            }
-
-            scene.rollbackSpawn(alloc.gpa, fs, entity_id) catch |rollback_err| {
-                log.err(
-                    "failed to roll back replacement entity {d}: {t}",
-                    .{ entity_id, rollback_err },
+            } else {
+                _ = rollbackRoleEntityTree(
+                    &rollback_context,
+                    entity_id,
+                    &.{},
+                    &.{},
+                    rollbackRoleSceneEntity,
                 );
-            };
+            }
         }
 
         original_formation.restore(formation);
