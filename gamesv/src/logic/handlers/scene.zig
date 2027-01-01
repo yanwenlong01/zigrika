@@ -23,6 +23,7 @@ const file_util = @import("../../fs/file_util.zig");
 const FormationInfo = @import("../../fs/FormationInfo.zig");
 const RoleInfo = @import("../../fs/RoleInfo.zig");
 const autopilot = @import("../helpers/autopilot.zig");
+const RoleHelper = @import("../helpers/role.zig");
 const Entity = Scene.Entity;
 const Io = std.Io;
 const lahai_roi_dungeon_id = 906;
@@ -84,6 +85,54 @@ fn ensureValidFormation(
     for (&formation.roles) |*maybe_role| {
         if (maybe_role.*) |*role| role.entity_id = -1;
     }
+}
+
+fn seedInitialFormation(formation_info: *FormationInfo, role_id: i32) void {
+    formation_info.cur_formation = 0;
+    formation_info.formations[0].cur_role = role_id;
+    formation_info.formations[0].roles[0] = .{ .role_id = role_id };
+}
+
+fn ensureInitialPlayerFormation(
+    formation_info: *FormationInfo,
+    basic_comp: *PlayerBasicComponent,
+    role_comp: *PlayerRoleComponent,
+    weapon_comp: *PlayerWeaponComponent,
+    fs: *FileSystem,
+    assets: *const Assets,
+    alloc: mem.Alloc,
+) !void {
+    const gender = basic_comp.info.attributes.sex;
+    const role_id = RoleHelper.selectedMainRoleId(
+        assets,
+        role_comp,
+        gender,
+        basic_comp.info.selected_main_role_id,
+    ) orelse return error.InitialMainRoleNotFound;
+
+    // selectedMainRoleId has a compatibility fallback to any main role. A
+    // first-time player must never silently receive the opposite gender's role.
+    if (!RoleHelper.isMainRoleForGender(assets, gender, role_id)) {
+        return error.InitialMainRoleNotFound;
+    }
+
+    _ = try RoleHelper.ensureRoleWeapon(alloc, fs, assets, role_comp, weapon_comp, role_id);
+    seedInitialFormation(formation_info, role_id);
+
+    if (RoleHelper.setSelectedMainRole(basic_comp, role_id)) {
+        try RoleHelper.saveBasicInfo(fs, alloc.arena, basic_comp);
+    }
+}
+
+test "initial player formation seeds exactly one selected main role" {
+    var formation_info: FormationInfo = .default;
+    seedInitialFormation(&formation_info, 12345);
+
+    try std.testing.expectEqual(@as(i32, 0), formation_info.cur_formation);
+    try std.testing.expectEqual(@as(i32, 12345), formation_info.formations[0].cur_role);
+    try std.testing.expectEqual(@as(?i32, 12345), if (formation_info.formations[0].roles[0]) |role| role.role_id else null);
+    try std.testing.expect(formation_info.formations[0].roles[1] == null);
+    try std.testing.expect(formation_info.formations[0].roles[2] == null);
 }
 
 fn rouletteSkillIds(arena: std.mem.Allocator, ids: []const i32) !std.ArrayList(i32) {
@@ -318,6 +367,7 @@ pub fn onInitialSceneJoin(
     player_id: PlayerID,
     assets: *const Assets,
     scene_comp: *PlayerSceneComponent,
+    basic_comp: *PlayerBasicComponent,
     role_comp: *PlayerRoleComponent,
     weapon_comp: *PlayerWeaponComponent,
     cur_scene: *?Scene,
@@ -461,6 +511,19 @@ pub fn onInitialSceneJoin(
         };
 
         next_scene.explore_tools_info.motorcycle_roulette = try alloc.gpa.dupe(i32, &[_]i32{ 6001, 6003, 6007, 6011, 6012, 6020, 0, 0 });
+
+        // A brand-new player has no persisted formation. Seed it from the
+        // player's selected gender and the loaded main-role data before the
+        // common formation validator runs.
+        try ensureInitialPlayerFormation(
+            &next_scene.formation_info,
+            basic_comp,
+            role_comp,
+            weapon_comp,
+            fs,
+            assets,
+            alloc,
+        );
     }
 
     try ensureValidFormation(&next_scene.formation_info, role_comp, weapon_comp);
