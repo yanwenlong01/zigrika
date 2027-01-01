@@ -24,6 +24,7 @@ pub fn init(gpa: Allocator, fs: *FileSystem, assets: *const Assets, player_id: i
         "player/{}/{s}",
         .{ player_id, CosmeticInfo.data_path },
     ) orelse CosmeticInfo{};
+    errdefer info.deinit(gpa);
 
     if (info.isEmpty()) {
         try info.addDefaults(gpa, assets);
