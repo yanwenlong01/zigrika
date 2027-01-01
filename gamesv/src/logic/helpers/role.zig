@@ -1280,8 +1280,11 @@ const RoleResetFormationSnapshot = struct {
 
     fn restore(snapshot: RoleResetFormationSnapshot, formation: *FormationInfo.Formation) void {
         for (snapshot.slot_indices[0..snapshot.count], snapshot.entity_ids[0..snapshot.count]) |slot_index, entity_id| {
-            const role = &(formation.roles[slot_index] orelse continue);
-            role.entity_id = entity_id;
+            if (formation.roles[slot_index]) |role_value| {
+                var restored_role = role_value;
+                restored_role.entity_id = entity_id;
+                formation.roles[slot_index] = restored_role;
+            }
         }
     }
 };
