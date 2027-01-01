@@ -5,7 +5,6 @@ const DataTables = @import("../data/DataTables.zig");
 const incr = @import("incr.zig");
 const file_util = @import("file_util.zig");
 
-const Io = std.Io;
 const Allocator = std.mem.Allocator;
 const FileSystem = common.FileSystem;
 
@@ -18,26 +17,63 @@ const LoginAccount = struct {
     sex: i32 = 0,
 };
 
-pub fn loadOrCreate(arena: Allocator, fs: *FileSystem, name: []const u8) !Account {
+/// Validate an account identifier before using it as a state path component.
+/// Login IDs are opaque, but must never be able to escape account/ or account/link/.
+fn isSafeAccountId(user_id: []const u8) bool {
+    if (user_id.len == 0 or user_id.len > 128) return false;
+    if (std.mem.eql(u8, user_id, ".") or std.mem.eql(u8, user_id, "..")) return false;
+
+    for (user_id) |c| {
+        const alphanumeric = (c >= 'a' and c <= 'z') or
+            (c >= 'A' and c <= 'Z') or
+            (c >= '0' and c <= '9');
+        if (!alphanumeric and c != '-' and c != '_' and c != '.' and c != '@') return false;
+    }
+    return true;
+}
+
+fn loginIdentityMatches(account: LoginAccount, user_id: []const u8, token: []const u8) bool {
+    return isSafeAccountId(user_id) and
+        token.len != 0 and
+        std.mem.eql(u8, account.user_id, user_id) and
+        std.mem.eql(u8, account.token, token);
+}
+
+/// Resolve a game player only after validating the account/token issued by loginsv.
+/// The previous implementation created a player link for any arbitrary Account string
+/// and ignored LoginRequest.Token, allowing a client to claim another account name.
+pub fn loadOrCreate(arena: Allocator, fs: *FileSystem, name: []const u8, token: []const u8) !Account {
     const log = std.log.scoped(.account_load);
+    if (!isSafeAccountId(name)) return error.InvalidAccountId;
+
+    const login_account = (try file_util.loadZon(
+        LoginAccount,
+        arena,
+        arena,
+        fs,
+        "account/{s}",
+        .{name},
+    )) orelse return error.LoginAccountNotFound;
+
+    if (!loginIdentityMatches(login_account, name, token)) {
+        log.warn("login rejected: account identity or token mismatch", .{});
+        return error.InvalidCredentials;
+    }
 
     const account_file_path = try std.fmt.allocPrint(arena, "account/link/{s}", .{name});
     if (try fs.readFile(arena, account_file_path)) |account_data| {
         const account = file_util.parseZon(Account, arena, account_data, account_file_path) catch {
-            log.err("account '{s}': data is corrupted", .{name});
+            log.err("account link for '{s}' is corrupted", .{name});
             return error.Corrupted;
         };
-
-        return account;
-    } else {
-        const player_id = try incr.nextStartingAt(i32, fs, "player/next", DataTables.Config.default_uid);
-        const account: Account = .{ .player_id = player_id };
-
-        const data = try file_util.serializeZon(arena, account);
-        try fs.writeFile(account_file_path, data);
-
         return account;
     }
+
+    const player_id = try incr.nextStartingAt(i32, fs, "player/next", DataTables.Config.default_uid);
+    const account: Account = .{ .player_id = player_id };
+    const data = try file_util.serializeZon(arena, account);
+    try fs.writeFile(account_file_path, data);
+    return account;
 }
 
 pub fn syncLoginSexForPlayer(arena: Allocator, fs: *FileSystem, player_id: i32, sex: i32) !void {
@@ -57,4 +93,30 @@ pub fn syncLoginSexForPlayer(arena: Allocator, fs: *FileSystem, player_id: i32, 
         try fs.writeFile(account_path, try file_util.serializeZon(arena, login_account));
         return;
     }
+}
+
+test "account IDs cannot escape their state directory" {
+    try std.testing.expect(isSafeAccountId("player-01"));
+    try std.testing.expect(isSafeAccountId("local_user.2@example"));
+    try std.testing.expect(!isSafeAccountId(""));
+    try std.testing.expect(!isSafeAccountId("."));
+    try std.testing.expect(!isSafeAccountId(".."));
+    try std.testing.expect(!isSafeAccountId("../other"));
+    try std.testing.expect(!isSafeAccountId("user/other"));
+    try std.testing.expect(!isSafeAccountId("user\\other"));
+    try std.testing.expect(!isSafeAccountId("user?token"));
+    try std.testing.expect(!isSafeAccountId("a" ** 129));
+}
+
+test "game login requires matching login-service identity and token" {
+    const account: LoginAccount = .{
+        .user_id = "account-a",
+        .user_name = "Account A",
+        .token = "opaque-session-token",
+    };
+
+    try std.testing.expect(loginIdentityMatches(account, "account-a", "opaque-session-token"));
+    try std.testing.expect(!loginIdentityMatches(account, "account-b", "opaque-session-token"));
+    try std.testing.expect(!loginIdentityMatches(account, "account-a", "wrong-token"));
+    try std.testing.expect(!loginIdentityMatches(account, "account-a", ""));
 }
