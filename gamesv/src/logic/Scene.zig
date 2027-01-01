@@ -1110,6 +1110,10 @@ pub const RemoveManyBatch = struct {
                 const index = scene.net_id_map.get(pending_id) orelse continue;
                 scene.removeEntityState(batch.gpa, index, pending_id, &batch.plans[i]);
             }
+            // Retry once immediately after the committed in-memory retirement.
+            // A transient delete failure can then be cleared without waiting
+            // for another gameplay save; persistent failures remain queued.
+            scene.retryPendingEntityCleanup(fs);
             if (file_result.restore_failed) {
                 std.log.err(
                     "batch entity removal for player({d}) failed at entity {d} ({t}) and file restoration was incomplete; queued cleanup for {d} entities",
