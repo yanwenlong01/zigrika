@@ -1089,7 +1089,12 @@ pub fn transferMainRoleState(
             );
             const basic_snapshot = try snapshotRoleWeaponFile(alloc.arena, fs, basic_info_path);
             saveBasicInfo(fs, alloc.arena, basic_comp) catch |err| {
-                rollbackRoleWeaponFiles(fs, &.{}, &.{basic_snapshot});
+                if (!rollbackRoleWeaponFiles(fs, &.{}, &.{basic_snapshot})) {
+                    std.log.err(
+                        "player({d}) basic-info rollback was incomplete after save failure",
+                        .{basic_comp.player_id},
+                    );
+                }
                 basic_comp.info.selected_main_role_id = original_selected_role_id;
                 basic_comp.info.attributes.sex = original_gender;
                 return err;
@@ -1164,11 +1169,16 @@ pub fn transferMainRoleState(
 
     var transfer_committed = false;
     errdefer if (!transfer_committed) {
-        rollbackRoleWeaponFiles(
+        if (!rollbackRoleWeaponFiles(
             fs,
             &.{ weapon_directory, echo_directory },
             file_snapshots.items,
-        );
+        )) {
+            log.err(
+                "player({d}) role/weapon/echo rollback was incomplete; persisted profile may require recovery",
+                .{basic_comp.player_id},
+            );
+        }
 
         restoreRoleWeaponMemory(
             target_role,
