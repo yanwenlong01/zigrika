@@ -35,6 +35,14 @@ fn identityMatches(account: Account, user_id: []const u8, token: []const u8) boo
         std.mem.eql(u8, account.token, token);
 }
 
+fn resolveAccountSex(existing_sex: i32, requested_sex: ?i32) i32 {
+    // A zero value represents an account created before the user selected a
+    // protagonist. Accept the first explicit selection, but never overwrite
+    // a previously stored non-zero value on subsequent login requests.
+    if (existing_sex == 0) return requested_sex orelse existing_sex;
+    return existing_sex;
+}
+
 pub fn loadOrCreate(
     arena: Allocator,
     fs: *FileSystem,
@@ -57,12 +65,20 @@ pub fn loadOrCreate(
     if (try fs.readFile(arena, path)) |account_data| {
         var diagnostics: zon.parse.Diagnostics = .{};
 
-        const account = zon.parse.fromSliceAlloc(Account, arena, account_data, &diagnostics, .{}) catch {
+        var account = zon.parse.fromSliceAlloc(Account, arena, account_data, &diagnostics, .{}) catch {
             log.err("failed to parse account file:\n{s}:{f}", .{ path, diagnostics });
             return error.ParseFailed;
         };
 
         if (!identityMatches(account, user_id, token)) return error.TokenMismatch;
+
+        const resolved_sex = resolveAccountSex(account.sex, sex);
+        if (resolved_sex != account.sex) {
+            account.sex = resolved_sex;
+            var allocating = std.Io.Writer.Allocating.init(arena);
+            try zon.stringify.serialize(account, .{}, &allocating.writer);
+            try fs.writeFile(path, allocating.written());
+        }
         return account;
     } else {
         const account: Account = .{
@@ -78,6 +94,12 @@ pub fn loadOrCreate(
 
         return account;
     }
+}
+
+test "first explicit protagonist selection fills a legacy zero account sex only once" {
+    try std.testing.expectEqual(@as(i32, 23), resolveAccountSex(0, 23));
+    try std.testing.expectEqual(@as(i32, 17), resolveAccountSex(17, 23));
+    try std.testing.expectEqual(@as(i32, 0), resolveAccountSex(0, null));
 }
 
 test "login account IDs cannot escape the account state directory" {
