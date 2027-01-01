@@ -53,7 +53,7 @@ pub fn ensureAtLeast(comptime T: type, fs: *FileSystem, counter_file: []const u8
         };
 
         if (current_id < next_id) {
-            try lock.unlock(std.fmt.bufPrint(fmt_buf[0..], "{}\n", .{next_id}));
+            try lock.unlock(std.fmt.bufPrint(fmt_buf[0..], "{}\n", .{next_id}) catch unreachable);
         } else {
             try lock.unlock(null);
         }
