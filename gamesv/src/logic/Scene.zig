@@ -1190,7 +1190,13 @@ const EntityCleanupContext = struct {
 };
 
 fn deletePendingEntityDirectory(context: *EntityCleanupContext, entity_id: i64) !void {
-    try delete(context.fs, context.scene.player_id, context.scene.instance_id, entity_id);
+    delete(context.fs, context.scene.player_id, context.scene.instance_id, entity_id) catch |err| {
+        std.log.warn(
+            "deferred cleanup of entity {d} for player({d}) remains pending: {t}",
+            .{ entity_id, context.scene.player_id, err },
+        );
+        return err;
+    };
 }
 
 fn retryPendingEntityCleanup(scene: *Scene, fs: *FileSystem) void {
