@@ -575,6 +575,29 @@ fn restoreRoleWeaponMemory(
     }
 }
 
+fn roleWeaponNeedsChange(
+    role_comp: *PlayerRoleComponent,
+    weapon_comp: *PlayerWeaponComponent,
+    role_id: i32,
+) !bool {
+    const role_info = role_comp.role_map.getPtr(role_id) orelse return error.RoleNotFound;
+    const keep_weapon_id = if (role_info.weapon != 0 and weapon_comp.weapon_map.contains(role_info.weapon))
+        role_info.weapon
+    else
+        firstOwnedWeaponId(weapon_comp, role_id) orelse return true;
+
+    if (role_info.weapon != keep_weapon_id) return true;
+    const keep_weapon = weapon_comp.weapon_map.get(keep_weapon_id) orelse return true;
+    if (keep_weapon.role_id == null or keep_weapon.role_id.? != role_id) return true;
+
+    var iterator = weapon_comp.weapon_map.iterator();
+    while (iterator.next()) |entry| {
+        if (entry.key_ptr.* == keep_weapon_id) continue;
+        if (entry.value_ptr.role_id != null and entry.value_ptr.role_id.? == role_id) return true;
+    }
+    return false;
+}
+
 fn ensureRoleWeaponMemory(
     alloc: mem.Alloc,
     fs: *FileSystem,
@@ -664,6 +687,7 @@ pub fn ensureRoleWeapon(
     role_id: i32,
 ) !bool {
     const role_info = role_comp.role_map.getPtr(role_id) orelse return error.RoleNotFound;
+    if (!try roleWeaponNeedsChange(role_comp, weapon_comp, role_id)) return false;
     const original_role_weapon = role_info.weapon;
 
     // Snapshot every weapon record because saveAll serializes the complete map.
