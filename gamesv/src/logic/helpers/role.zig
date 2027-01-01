@@ -69,14 +69,15 @@ pub fn ensureMainRoleRecord(
         if (role_comp.role_map.fetchSwapRemove(role_id)) |removed| {
             removed.value.deinit(alloc.gpa);
         }
-        const path = std.fmt.allocPrint(
+        if (std.fmt.allocPrint(
             alloc.arena,
             "player/{}/{s}/{}",
             .{ role_comp.player_id, RoleInfo.data_dir, role_id },
-        ) catch return;
-        fs.deleteFile(path) catch |rollback_err| {
-            std.log.err("failed to roll back lazily-created main role file {s}: {t}", .{ path, rollback_err });
-        };
+        ) catch null) |path| {
+            fs.deleteFile(path) catch |rollback_err| {
+                std.log.err("failed to roll back lazily-created main role file {s}: {t}", .{ path, rollback_err });
+            };
+        }
     }
 
     try saveRoleInfo(fs, alloc.arena, role_comp, role_id);
