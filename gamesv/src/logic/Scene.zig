@@ -698,6 +698,28 @@ test "scene pending updates wake only for pending work" {
     try std.testing.expectEqual(@as(?i64, 0), pendingUpdateWakeDelay(true, 1));
 }
 
+fn registerEntityId(
+    map: *std.array_hash_map.Auto(i64, usize),
+    gpa: Allocator,
+    net_id: i64,
+    entity_index: usize,
+) !void {
+    if (map.contains(net_id)) return error.EntityIdAlreadyExists;
+    try map.put(gpa, net_id, entity_index);
+}
+
+test "entity ID registration never replaces an existing entity index" {
+    const allocator = std.testing.allocator;
+    var map: std.array_hash_map.Auto(i64, usize) = .empty;
+    defer map.deinit(allocator);
+
+    try registerEntityId(&map, allocator, 77, 3);
+    try std.testing.expectError(error.EntityIdAlreadyExists, registerEntityId(&map, allocator, 77, 9));
+    try std.testing.expectEqual(@as(usize, 3), map.get(77).?);
+    try registerEntityId(&map, allocator, 78, 4);
+    try std.testing.expectEqual(@as(usize, 4), map.get(78).?);
+}
+
 fn spawnWithOptionalNetId(scene: *Scene, gpa: Allocator, fs: *FileSystem, components: anytype, requested_net_id: ?i64) !Entity {
     const log = std.log.scoped(.entity_spawn);
     var storage: EntityComponentStorage = undefined;
@@ -802,7 +824,7 @@ fn spawnWithOptionalNetId(scene: *Scene, gpa: Allocator, fs: *FileSystem, compon
         try fsm.initRuntime(gpa, std.Io.Clock.awake.now(fs.io).toMilliseconds());
     }
 
-    try scene.net_id_map.put(gpa, id, scene.entities.len);
+    try registerEntityId(&scene.net_id_map, gpa, id, scene.entities.len);
     id_registered = true;
     try scene.entities.append(gpa, storage);
     entity_appended = true;
