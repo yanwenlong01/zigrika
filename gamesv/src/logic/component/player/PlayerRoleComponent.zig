@@ -12,6 +12,20 @@ const PlayerEchoComponent = @import("PlayerEchoComponent.zig");
 const Allocator = std.mem.Allocator;
 const FileSystem = common.FileSystem;
 
+const RoleDirectoryState = enum { seed_new, load_existing };
+
+fn classifyRoleDirectory(directory_exists: bool, role_count: usize) !RoleDirectoryState {
+    if (!directory_exists) return .seed_new;
+    if (role_count == 0) return error.EmptyExistingRoleDirectory;
+    return .load_existing;
+}
+
+test "role directory recovery never treats an existing empty directory as a new player" {
+    try std.testing.expectEqual(RoleDirectoryState.seed_new, try classifyRoleDirectory(false, 0));
+    try std.testing.expectEqual(RoleDirectoryState.load_existing, try classifyRoleDirectory(true, 1));
+    try std.testing.expectError(error.EmptyExistingRoleDirectory, classifyRoleDirectory(true, 0));
+}
+
 player_id: i32,
 role_map: std.array_hash_map.Auto(i32, RoleInfo),
 equipment_map: std.array_hash_map.Auto(i32, RoleEquipment),
@@ -31,7 +45,8 @@ pub fn init(
     errdefer comp_util.freeMap(gpa, &role_map);
 
     const data_dir_path = try std.fmt.allocPrint(arena, "player/{}/{s}", .{ player_id, RoleInfo.data_dir });
-    if (try fs.readDir(data_dir_path)) |dir| {
+    const role_dir = try fs.readDir(data_dir_path);
+    if (role_dir) |dir| {
         defer dir.deinit();
 
         for (dir.entries) |entry| {
@@ -44,7 +59,7 @@ pub fn init(
                 fs,
                 "player/{}/{s}/{}",
                 .{ player_id, RoleInfo.data_dir, role_id },
-            )) orelse continue;
+            )) orelse return error.RoleRecordDisappeared;
 
             role_map.put(gpa, role_id, role) catch |err| {
                 role.deinit(gpa);
@@ -53,9 +68,8 @@ pub fn init(
         }
     }
 
-    // An empty role directory can be left behind by an interrupted first-time
-    // initialization. Treat it like an unseeded player and make seeding retryable.
-    if (role_map.count() == 0) {
+    const directory_state = try classifyRoleDirectory(role_dir != null, role_map.count());
+    if (directory_state == .seed_new) {
         var seeding_started = true;
         errdefer if (seeding_started) {
             var seeded = role_map.iterator();
