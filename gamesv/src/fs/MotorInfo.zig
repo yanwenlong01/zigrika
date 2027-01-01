@@ -88,11 +88,17 @@ fn zeroList(gpa: Allocator, count: usize) ![]i32 {
 
 pub fn addDefaults(info: *MotorInfo, gpa: Allocator, assets: *const Assets) !void {
     var tech_nodes: std.ArrayListUnmanaged(TechNode) = .empty;
+    errdefer tech_nodes.deinit(gpa);
     var task_nodes: std.ArrayListUnmanaged(TaskNode) = .empty;
+    errdefer task_nodes.deinit(gpa);
     var owned_skins: std.ArrayListUnmanaged(i32) = .empty;
+    errdefer owned_skins.deinit(gpa);
     var owned_stickers: std.ArrayListUnmanaged(i32) = .empty;
+    errdefer owned_stickers.deinit(gpa);
     var owned_decorations: std.ArrayListUnmanaged(i32) = .empty;
+    errdefer owned_decorations.deinit(gpa);
     var owned_frames: std.ArrayListUnmanaged(i32) = .empty;
+    errdefer owned_frames.deinit(gpa);
 
     for (assets.tables.motor_lvl.items) |lvl| {
         if (lvl.Level > info.level) {
