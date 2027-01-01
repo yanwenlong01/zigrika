@@ -196,6 +196,21 @@ fn key(entity_id: i64, fsm_id: i32, kind: Kind) u128 {
         @intFromEnum(kind);
 }
 
+test "reserved dirty capacity accepts queued entity removals without allocation" {
+    var scheduler: FsmWakeScheduler = .{};
+    defer scheduler.deinit(std.testing.allocator);
+
+    try scheduler.ensureDirtyCapacity(std.testing.allocator, 3);
+    try scheduler.markDirty(std.testing.allocator, 11);
+    try scheduler.markDirty(std.testing.allocator, 12);
+    try scheduler.markDirty(std.testing.allocator, 13);
+
+    try std.testing.expectEqual(@as(?i64, 11), scheduler.popDirty());
+    try std.testing.expectEqual(@as(?i64, 12), scheduler.popDirty());
+    try std.testing.expectEqual(@as(?i64, 13), scheduler.popDirty());
+    try std.testing.expect(scheduler.popDirty() == null);
+}
+
 test "wake delay follows dirty work and the earliest deadline" {
     var scheduler: FsmWakeScheduler = .{};
     defer scheduler.deinit(std.testing.allocator);
