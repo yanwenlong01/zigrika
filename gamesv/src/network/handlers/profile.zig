@@ -105,6 +105,19 @@ pub fn onChangePlayerTitleRequest(
     txn.respond(.{ .ErrorCode = .Success });
 }
 
+fn normalizedPlayerName(name: []const u8) ?[]const u8 {
+    const trimmed = std.mem.trim(u8, name, " \\t\\r\\n");
+    if (trimmed.len == 0 or !std.unicode.utf8ValidateSlice(trimmed)) return null;
+    return trimmed;
+}
+
+test "player nickname rejects blank and invalid UTF-8 input" {
+    try std.testing.expect(normalizedPlayerName("") == null);
+    try std.testing.expect(normalizedPlayerName(" \\t\\r\\n") == null);
+    try std.testing.expect(normalizedPlayerName(&.{ 0xff }) == null);
+    try std.testing.expectEqualStrings("漂泊者-01", normalizedPlayerName(" 漂泊者-01 ") orelse unreachable);
+}
+
 pub fn onModifyNameRequest(
     txn: *Transaction(pb.ModifyNameRequest),
     io: Io,
@@ -121,7 +134,7 @@ pub fn onModifyNameRequest(
             .ModifyNameTime = "",
         });
         return;
-    }
+    };
 
     const last_modify_name_time = adjustedModifyNameTime(io);
     const name = try alloc.gpa.dupe(u8, trimmed_name);
