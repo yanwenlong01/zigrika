@@ -271,6 +271,71 @@ const SceneDataState = enum {
     existing,
 };
 
+const InitialSceneMarker = struct {
+    state: enum { in_progress, ready },
+    instance_id: i32,
+};
+
+fn initialSceneMarkerPath(arena: std.mem.Allocator, player_id: i32) ![]const u8 {
+    return try std.fmt.allocPrint(arena, "player/{d}/initial_scene_state", .{player_id});
+}
+
+fn writeInitialSceneMarker(
+    fs: *FileSystem,
+    arena: std.mem.Allocator,
+    player_id: i32,
+    marker: InitialSceneMarker,
+) !void {
+    const path = try initialSceneMarkerPath(arena, player_id);
+    try fs.writeFile(path, try file_util.serializeZon(arena, marker));
+}
+
+fn deleteDirectoryFiles(fs: *FileSystem, directory: []const u8) !void {
+    const dir = try fs.readDir(directory) orelse return;
+    defer dir.deinit();
+    for (dir.entries) |entry| {
+        if (entry.kind != .file) continue;
+        try fs.deleteFile(entry.path);
+    }
+}
+
+fn recoverInterruptedInitialScene(
+    fs: *FileSystem,
+    arena: std.mem.Allocator,
+    player_id: i32,
+) !?InitialSceneMarker {
+    const marker_path = try initialSceneMarkerPath(arena, player_id);
+    const marker = try file_util.loadZon(InitialSceneMarker, arena, arena, fs, "{s}", .{marker_path}) orelse return null;
+
+    switch (marker.state) {
+        .ready => return marker,
+        .in_progress => {
+            const scene_dir = try std.fmt.allocPrint(arena, "player/{d}/scene/{d}", .{ player_id, marker.instance_id });
+            const formation_path = try std.fmt.allocPrint(arena, "player/{d}/formation_info", .{player_id});
+            const explore_path = try std.fmt.allocPrint(arena, "player/{d}/explore_tools_info", .{player_id});
+            try deleteDirectoryFiles(fs, scene_dir);
+            try fs.deleteFile(formation_path);
+            try fs.deleteFile(explore_path);
+            try fs.deleteFile(marker_path);
+            return null;
+        },
+    }
+}
+
+fn validateInitialSceneMarker(marker: ?InitialSceneMarker, scene_state: SceneDataState) !void {
+    if (marker) |value| {
+        if (value.state == .ready and scene_state != .existing) return error.ReadyMarkerWithoutCompleteScene;
+    }
+}
+
+test "initial scene marker requires a complete persisted scene once ready" {
+    const ready: InitialSceneMarker = .{ .state = .ready, .instance_id = 8 };
+    try validateInitialSceneMarker(ready, .existing);
+    try std.testing.expectError(error.ReadyMarkerWithoutCompleteScene, validateInitialSceneMarker(ready, .new_player));
+    try std.testing.expectError(error.ReadyMarkerWithoutCompleteScene, validateInitialSceneMarker(ready, .new_instance));
+    try validateInitialSceneMarker(null, .new_player);
+}
+
 fn classifySceneData(
     instance_present: bool,
     formation_present: bool,
