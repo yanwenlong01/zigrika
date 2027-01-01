@@ -258,13 +258,13 @@ pub fn init(
 
     // Ownership has moved to scene. On failure, release memory only: deinit()
     // also removes the entity directory, which must not happen on init failure.
-    errdefer scene.deinitComponents(gpa);
+    errdefer scene.deinitMemory(gpa);
 
     try scene.clear_entities(&arena, fs);
     return scene;
 }
 
-fn deinitComponents(scene: *Scene, gpa: Allocator) void {
+pub fn deinitMemory(scene: *Scene, gpa: Allocator) void {
     scene.instance.deinit(gpa);
     scene.formation_info.deinit(gpa);
     scene.explore_tools_info.deinit(gpa);
@@ -286,7 +286,7 @@ fn deinitComponents(scene: *Scene, gpa: Allocator) void {
 }
 
 pub fn deinit(scene: *Scene, gpa: Allocator, fs: *FileSystem) void {
-    scene.deinitComponents(gpa);
+    scene.deinitMemory(gpa);
 
     var arena = std.heap.ArenaAllocator.init(gpa);
     defer arena.deinit();
