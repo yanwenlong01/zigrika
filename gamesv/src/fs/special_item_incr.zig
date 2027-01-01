@@ -38,36 +38,9 @@ pub fn next(gpa: Allocator, fs: *FileSystem, player_id: i32) !i32 {
 }
 
 pub fn ensureAtLeast(gpa: Allocator, fs: *FileSystem, player_id: i32, next_id: i32) !void {
-    if (next_id <= 1) return;
-
-    // Serialize the read/compare/write sequence with incr.next().
-    try fs.counter_lock.lock(fs.io);
-    defer fs.counter_lock.unlock(fs.io);
-
     const path = try counterPath(gpa, player_id);
     defer gpa.free(path);
-
-    var buf: [32]u8 = undefined;
-    if (try fs.lockFile(path)) |lock_value| {
-        var lock = lock_value;
-        var tokens = std.mem.tokenizeAny(u8, lock.content, " \r\n");
-        const current_id = std.fmt.parseInt(i32, tokens.next() orelse {
-            try lock.unlock(null);
-            return error.InvalidCounterFile;
-        }, 10) catch {
-            try lock.unlock(null);
-            return error.InvalidCounterFile;
-        };
-
-        if (current_id < next_id) {
-            try lock.unlock(try std.fmt.bufPrint(&buf, "{}\n", .{next_id}));
-        } else {
-            try lock.unlock(null);
-        }
-        return;
-    }
-
-    try fs.writeFile(path, try std.fmt.bufPrint(&buf, "{}\n", .{next_id}));
+    try incr.ensureAtLeast(i32, fs, path, next_id);
 }
 
 pub fn nextAfterMap(map: anytype) i32 {
