@@ -1390,14 +1390,62 @@ fn deleteSceneFileIfPresent(fs: *FileSystem, path: []const u8) !void {
     };
 }
 
-fn restoreSceneSaveFiles(fs: *FileSystem, snapshot: SceneSaveSnapshot) bool {
+fn restoreSceneFileSnapshots(context: anytype, snapshots: []const SceneFileSnapshot, restore_fn: anytype) bool {
     var restore_failed = false;
-    for (snapshot.files) |file| {
-        fs.writeFile(file.path, file.content) catch |err| {
+    for (snapshots) |file| {
+        restore_fn(context, file) catch {
             restore_failed = true;
-            std.log.err("failed to restore scene file {s} after save failure: {t}", .{ file.path, err });
         };
     }
+    return !restore_failed;
+}
+
+fn restoreSceneFileSnapshot(fs: *FileSystem, file: SceneFileSnapshot) !void {
+    fs.writeFile(file.path, file.content) catch |err| {
+        std.log.err("failed to restore scene file {s} after save failure: {t}", .{ file.path, err });
+        return err;
+    };
+}
+
+const SceneFileRestoreTestContext = struct {
+    allocator: Allocator,
+    fail_path: ?[]const u8 = null,
+    attempted_paths: std.ArrayList([]const u8) = .empty,
+
+    fn deinit(context: *SceneFileRestoreTestContext) void {
+        context.attempted_paths.deinit(context.allocator);
+    }
+};
+
+fn testRestoreSceneFile(context: *SceneFileRestoreTestContext, file: SceneFileSnapshot) !void {
+    try context.attempted_paths.append(context.allocator, file.path);
+    if (context.fail_path) |path| {
+        if (std.mem.eql(u8, path, file.path)) return error.InjectedSceneFileRestoreFailure;
+    }
+}
+
+test "scene save rollback attempts every file after an earlier restore failure" {
+    const allocator = std.testing.allocator;
+    var context: SceneFileRestoreTestContext = .{
+        .allocator = allocator,
+        .fail_path = "player/1/scene/2/entity/10/role",
+    };
+    defer context.deinit();
+
+    const snapshots = [_]SceneFileSnapshot{
+        .{ .path = "player/1/scene/2/instance", .content = "instance-before" },
+        .{ .path = "player/1/scene/2/entity/10/role", .content = "role-before" },
+        .{ .path = "player/1/formation_info", .content = "formation-before" },
+    };
+    try std.testing.expect(!restoreSceneFileSnapshots(&context, &snapshots, testRestoreSceneFile));
+    try std.testing.expectEqual(@as(usize, 3), context.attempted_paths.items.len);
+    for (snapshots, 0..) |snapshot, index| {
+        try std.testing.expectEqualStrings(snapshot.path, context.attempted_paths.items[index]);
+    }
+}
+
+fn restoreSceneSaveFiles(fs: *FileSystem, snapshot: SceneSaveSnapshot) bool {
+    var restore_failed = !restoreSceneFileSnapshots(fs, snapshot.files, restoreSceneFileSnapshot);
     for (snapshot.missing_metadata_paths) |path| {
         deleteSceneFileIfPresent(fs, path) catch |err| {
             restore_failed = true;
