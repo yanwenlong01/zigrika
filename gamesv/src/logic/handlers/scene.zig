@@ -215,15 +215,28 @@ pub fn exploreSkillNotify(alloc: mem.Alloc, scene: *Scene, conn: *Connection, io
     try conn.push(alloc.gpa, io, vision_explore_notify);
 }
 
-fn has_scene_data(fs: *FileSystem, arena: std.mem.Allocator, player_id: i32) bool {
-    const path = std.fmt.allocPrint(arena, "state/player/{d}/scene", .{player_id}) catch return false;
-    const dir = std.Io.Dir.cwd().openDir(fs.io, path, .{ .iterate = true }) catch return false;
-    defer dir.close(fs.io);
-    var it = dir.iterate();
-    while (it.next(fs.io) catch return false) |entry| {
-        if (entry.kind == .directory) return true;
+fn has_scene_data(
+    fs: *FileSystem,
+    arena: std.mem.Allocator,
+    player_id: i32,
+    instance_id: i32,
+) !bool {
+    const paths = [_][]const u8{
+        try std.fmt.allocPrint(arena, "player/{d}/scene/{d}/instance", .{ player_id, instance_id }),
+        try std.fmt.allocPrint(arena, "player/{d}/formation_info", .{player_id}),
+        try std.fmt.allocPrint(arena, "player/{d}/explore_tools_info", .{player_id}),
+    };
+
+    var present_count: usize = 0;
+    for (paths) |path| {
+        const content = try fs.readFile(arena, path) orelse continue;
+        if (content.len == 0) return error.EmptySceneDataFile;
+        present_count += 1;
     }
-    return false;
+
+    if (present_count == 0) return false;
+    if (present_count != paths.len) return error.IncompleteSceneData;
+    return true;
 }
 
 pub fn onInitialSceneJoin(
@@ -242,7 +255,7 @@ pub fn onInitialSceneJoin(
     io: Io,
 ) !void {
     const log = std.log.scoped(.initial_scene_join);
-    const no_scene_data = !has_scene_data(fs, alloc.arena, scene_comp.player_id);
+    const no_scene_data = !try has_scene_data(fs, alloc.arena, scene_comp.player_id, scene_comp.last_scene_info.instance_id);
     const now_ms = (Io.Clock.awake).now(io).toMilliseconds();
 
     if (cur_scene.*) |*active_scene| {
