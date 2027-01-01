@@ -112,7 +112,7 @@ pub fn onModifyNameRequest(
     alloc: mem.Alloc,
     basic_comp: *PlayerBasicComponent,
 ) !void {
-    const trimmed_name = std.mem.trim(u8, txn.message.Name, " \\t\\r\\n");
+    const trimmed_name = std.mem.trim(u8, txn.message.Name, " \t\r\n");
     if (trimmed_name.len == 0 or !std.unicode.utf8ValidateSlice(trimmed_name)) {
         txn.respond(.{
             .Name = basic_comp.info.attributes.name,
