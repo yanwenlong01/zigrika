@@ -463,7 +463,130 @@ fn createDefaultWeapon(
     return incr_id;
 }
 
-pub fn ensureRoleWeapon(
+const RoleWeaponFileSnapshot = struct {
+    path: []const u8,
+    content: ?[]const u8,
+};
+
+const WeaponMemorySnapshot = struct {
+    incr_id: i32,
+    item: WeaponItem,
+};
+
+fn snapshotRoleWeaponFile(arena: std.mem.Allocator, fs: *FileSystem, path: []const u8) !RoleWeaponFileSnapshot {
+    return .{
+        .path = path,
+        .content = try fs.readFile(arena, path),
+    };
+}
+
+fn snapshotRoleWeaponDirectory(
+    arena: std.mem.Allocator,
+    fs: *FileSystem,
+    directory: []const u8,
+    snapshots: *std.ArrayList(RoleWeaponFileSnapshot),
+) !void {
+    const dir = try fs.readDir(directory) orelse return;
+    defer dir.deinit();
+
+    for (dir.entries) |entry| {
+        if (entry.kind != .file) continue;
+        try snapshots.append(arena, try snapshotRoleWeaponFile(arena, fs, entry.path));
+    }
+}
+
+fn hasRoleWeaponFileSnapshot(snapshots: []const RoleWeaponFileSnapshot, path: []const u8) bool {
+    for (snapshots) |snapshot| {
+        if (std.mem.eql(u8, snapshot.path, path)) return true;
+    }
+    return false;
+}
+
+fn rollbackRoleWeaponFiles(
+    fs: *FileSystem,
+    weapon_directory: []const u8,
+    snapshots: []const RoleWeaponFileSnapshot,
+) void {
+    const log = std.log.scoped(.role_weapon_rollback);
+    const dir = fs.readDir(weapon_directory) catch |err| {
+        log.err("failed to enumerate weapon directory {s} during rollback: {t}", .{ weapon_directory, err });
+        return;
+    } orelse {
+        // The directory may not have existed before the transaction. Restore
+        // individual snapshots below (including the role file).
+        for (snapshots) |snapshot| {
+            if (snapshot.content) |content| {
+                fs.writeFile(snapshot.path, content) catch |err| {
+                    log.err("failed to restore role/weapon file {s}: {t}", .{ snapshot.path, err });
+                };
+            } else {
+                fs.deleteFile(snapshot.path) catch |err| {
+                    log.err("failed to remove new role/weapon file {s}: {t}", .{ snapshot.path, err });
+                };
+            }
+        }
+        return;
+    };
+    defer dir.deinit();
+
+    for (dir.entries) |entry| {
+        if (entry.kind != .file or hasRoleWeaponFileSnapshot(snapshots, entry.path)) continue;
+        fs.deleteFile(entry.path) catch |err| {
+            log.err("failed to remove newly-created weapon file {s}: {t}", .{ entry.path, err });
+        };
+    }
+
+    for (snapshots) |snapshot| {
+        if (snapshot.content) |content| {
+            fs.writeFile(snapshot.path, content) catch |err| {
+                log.err("failed to restore role/weapon file {s}: {t}", .{ snapshot.path, err });
+            };
+        } else {
+            fs.deleteFile(snapshot.path) catch |err| {
+                log.err("failed to remove new role/weapon file {s}: {t}", .{ snapshot.path, err });
+            };
+        }
+    }
+}
+
+fn containsWeaponMemorySnapshot(snapshots: []const WeaponMemorySnapshot, incr_id: i32) bool {
+    for (snapshots) |snapshot| {
+        if (snapshot.incr_id == incr_id) return true;
+    }
+    return false;
+}
+
+fn restoreRoleWeaponMemory(
+    role_info: *RoleInfo,
+    weapon_comp: *PlayerWeaponComponent,
+    original_role_weapon: i32,
+    snapshots: []const WeaponMemorySnapshot,
+    current_keys: []i32,
+) void {
+    role_info.weapon = original_role_weapon;
+
+    var key_count: usize = 0;
+    var iterator = weapon_comp.weapon_map.iterator();
+    while (iterator.next()) |entry| {
+        if (key_count >= current_keys.len) break;
+        current_keys[key_count] = entry.key_ptr.*;
+        key_count += 1;
+    }
+
+    for (current_keys[0..key_count]) |incr_id| {
+        if (!containsWeaponMemorySnapshot(snapshots, incr_id)) {
+            _ = weapon_comp.weapon_map.fetchSwapRemove(incr_id);
+        }
+    }
+
+    for (snapshots) |snapshot| {
+        if (weapon_comp.weapon_map.getPtr(snapshot.incr_id)) |item| {
+            item.* = snapshot.item;
+        }
+    }
+}
+
+fn ensureRoleWeaponMemory(
     alloc: mem.Alloc,
     fs: *FileSystem,
     assets: *const Assets,
@@ -482,11 +605,6 @@ pub fn ensureRoleWeapon(
                 weapon_changed = true;
             }
             if (clearWeaponOwnersExcept(weapon_comp, role_id, role_info.weapon)) weapon_changed = true;
-
-            if (weapon_changed) {
-                try PlayerWeaponComponent.saveAll(alloc.gpa, fs, weapon_comp.player_id, weapon_comp.weapon_map);
-                removeEquipmentCache(role_comp, alloc.gpa, role_id);
-            }
             return weapon_changed;
         }
     }
@@ -501,15 +619,104 @@ pub fn ensureRoleWeapon(
         weapon_changed = true;
     }
 
-    if (role_changed) try saveRoleInfo(fs, alloc.arena, role_comp, role_id);
-    if (weapon_changed) {
-        try PlayerWeaponComponent.saveAll(alloc.gpa, fs, weapon_comp.player_id, weapon_comp.weapon_map);
-        removeEquipmentCache(role_comp, alloc.gpa, role_id);
-    }
-
     return role_changed or weapon_changed;
 }
 
+test "weapon memory snapshot membership is exact" {
+    const snapshots = [_]WeaponMemorySnapshot{
+        .{ .incr_id = 11, .item = .{ .id = 101 } },
+        .{ .incr_id = 22, .item = .{ .id = 202 } },
+    };
+    try std.testing.expect(containsWeaponMemorySnapshot(&snapshots, 11));
+    try std.testing.expect(containsWeaponMemorySnapshot(&snapshots, 22));
+    try std.testing.expect(!containsWeaponMemorySnapshot(&snapshots, 33));
+}
+
+pub fn ensureRoleWeapon(
+    alloc: mem.Alloc,
+    fs: *FileSystem,
+    assets: *const Assets,
+    role_comp: *PlayerRoleComponent,
+    weapon_comp: *PlayerWeaponComponent,
+    role_id: i32,
+) !bool {
+    const role_info = role_comp.role_map.getPtr(role_id) orelse return error.RoleNotFound;
+    const original_role_weapon = role_info.weapon;
+
+    // Snapshot every weapon record because saveAll serializes the complete map.
+    // The counter is deliberately excluded: failed transactions may leave an ID
+    // gap, but must never move the monotonic allocator backwards.
+    const weapon_snapshots = try alloc.arena.alloc(WeaponMemorySnapshot, weapon_comp.weapon_map.count());
+    var snapshot_count: usize = 0;
+    var weapon_iterator = weapon_comp.weapon_map.iterator();
+    while (weapon_iterator.next()) |entry| {
+        weapon_snapshots[snapshot_count] = .{
+            .incr_id = entry.key_ptr.*,
+            .item = entry.value_ptr.*,
+        };
+        snapshot_count += 1;
+    }
+
+    const current_keys = try alloc.arena.alloc(i32, weapon_snapshots.len + 1);
+    const role_path = try std.fmt.allocPrint(
+        alloc.arena,
+        "player/{}/{s}/{}",
+        .{ role_comp.player_id, RoleInfo.data_dir, role_id },
+    );
+    const weapon_directory = try std.fmt.allocPrint(
+        alloc.arena,
+        "player/{}/{s}",
+        .{ weapon_comp.player_id, WeaponItem.data_dir },
+    );
+
+    var file_snapshots: std.ArrayList(RoleWeaponFileSnapshot) = .empty;
+    try file_snapshots.append(
+        alloc.arena,
+        try snapshotRoleWeaponFile(alloc.arena, fs, role_path),
+    );
+    try snapshotRoleWeaponDirectory(alloc.arena, fs, weapon_directory, &file_snapshots);
+
+    const changed = try ensureRoleWeaponMemory(
+        alloc,
+        fs,
+        assets,
+        role_comp,
+        weapon_comp,
+        role_id,
+    );
+    if (!changed) return false;
+
+    // Commit role and weapon files as one recoverable runtime transaction.
+    // The filesystem API writes individual files, so this is rollback-on-error,
+    // not crash/power-loss atomicity.
+    saveRoleInfo(fs, alloc.arena, role_comp, role_id) catch |err| {
+        rollbackRoleWeaponFiles(fs, weapon_directory, file_snapshots.items);
+        restoreRoleWeaponMemory(
+            role_info,
+            weapon_comp,
+            original_role_weapon,
+            weapon_snapshots,
+            current_keys,
+        );
+        return err;
+    };
+    PlayerWeaponComponent.saveAll(alloc.gpa, fs, weapon_comp.player_id, weapon_comp.weapon_map) catch |err| {
+        rollbackRoleWeaponFiles(fs, weapon_directory, file_snapshots.items);
+        restoreRoleWeaponMemory(
+            role_info,
+            weapon_comp,
+            original_role_weapon,
+            weapon_snapshots,
+            current_keys,
+        );
+        return err;
+    };
+
+    // Cached equipment is invalidated only after the durable role/weapon pair
+    // has been committed successfully.
+    removeEquipmentCache(role_comp, alloc.gpa, role_id);
+    return true;
+}
 fn moveSelectedWeapon(
     role_comp: *PlayerRoleComponent,
     weapon_comp: *PlayerWeaponComponent,
