@@ -958,7 +958,9 @@ pub fn ensureRoleWeapon(
     // The filesystem API writes individual files, so this is rollback-on-error,
     // not crash/power-loss atomicity.
     saveRoleInfo(fs, alloc.arena, role_comp, role_id) catch |err| {
-        rollbackRoleWeaponFiles(fs, &.{weapon_directory}, file_snapshots.items);
+        if (!rollbackRoleWeaponFiles(fs, &.{weapon_directory}, file_snapshots.items)) {
+            std.log.err("player({d}) weapon initialization rollback was incomplete", .{weapon_comp.player_id});
+        }
         restoreRoleWeaponMemory(
             role_info,
             weapon_comp,
@@ -969,7 +971,9 @@ pub fn ensureRoleWeapon(
         return err;
     };
     PlayerWeaponComponent.saveAll(alloc.gpa, fs, weapon_comp.player_id, weapon_comp.weapon_map) catch |err| {
-        rollbackRoleWeaponFiles(fs, &.{weapon_directory}, file_snapshots.items);
+        if (!rollbackRoleWeaponFiles(fs, &.{weapon_directory}, file_snapshots.items)) {
+            std.log.err("player({d}) weapon initialization rollback was incomplete", .{weapon_comp.player_id});
+        }
         restoreRoleWeaponMemory(
             role_info,
             weapon_comp,
