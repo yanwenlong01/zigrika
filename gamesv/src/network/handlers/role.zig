@@ -182,25 +182,15 @@ pub fn onRoleSexChangeRequest(
         source_role_id,
         target_role_id,
         target_gender,
+        .{
+            .conn = txn.conn,
+            .buff_timers = buff_timers,
+            .now_ms = now_ms,
+            .io = io,
+        },
     );
 
     if (transfer.formation_changed) {
-        try RoleHelper.resetRoles(
-            scene,
-            fs,
-            assets,
-            role_comp,
-            weapon_comp,
-            echo_comp,
-            txn.conn,
-            alloc,
-            &.{target_role_id},
-            buff_timers,
-            now_ms,
-            io,
-        );
-        // resetRoles persists the rebuilt scene before publishing its
-        // entity and formation notifications.
         try events.enqueue(.update_formations, .{});
     }
 
@@ -287,25 +277,15 @@ pub fn onRoleElementChangeRequest(
         source_role_id,
         target_role_id,
         null,
+        .{
+            .conn = txn.conn,
+            .buff_timers = buff_timers,
+            .now_ms = now_ms,
+            .io = io,
+        },
     );
 
     if (transfer.formation_changed) {
-        try RoleHelper.resetRoles(
-            scene,
-            fs,
-            assets,
-            role_comp,
-            weapon_comp,
-            echo_comp,
-            txn.conn,
-            alloc,
-            &.{target_role_id},
-            buff_timers,
-            now_ms,
-            io,
-        );
-        // resetRoles persists the rebuilt scene before publishing its
-        // entity and formation notifications.
         try events.enqueue(.update_formations, .{});
     }
 
