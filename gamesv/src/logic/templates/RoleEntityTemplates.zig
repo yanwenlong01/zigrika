@@ -422,6 +422,12 @@ pub fn createRoleEntity(
     var concomitants: std.ArrayList(Entity) = .empty;
     defer concomitants.deinit(alloc.gpa);
 
+    // FsmComponent owns runtime allocations. Keep ownership locally until the
+    // complete component bundle is built and handed to Scene.spawn.
+    var role_fsm_component = try Entity.FsmComponent.fromStateMachineId(be_hit_state_machine, assets);
+    var role_fsm_component_owned_by_caller = true;
+    errdefer if (role_fsm_component_owned_by_caller) role_fsm_component.deinit(alloc.gpa);
+
     // Build the full bundle before transferring ornament_ids ownership.
     // A fallible component constructor can fail while evaluating this tuple,
     // before Scene.spawn has had a chance to take ownership.
@@ -456,7 +462,7 @@ pub fn createRoleEntity(
         try Entity.AttributeComponent.createWithIncrements(role_snapshot.base_props, role_snapshot.add_props),
         Entity.ConcomitantComponent{},
         Entity.PassiveGaSkillComponent{},
-        try Entity.FsmComponent.fromStateMachineId(be_hit_state_machine, assets),
+        role_fsm_component,
         Entity.VisionSkillComponent{
             .vision_skills = &.{},
         },
@@ -486,6 +492,7 @@ pub fn createRoleEntity(
         },
     };
     ornament_ids_owned_by_caller = false;
+    role_fsm_component_owned_by_caller = false;
     const entity = try scene.spawn(alloc.gpa, fs, role_components);
 
     var role_vision_entity_id: i64 = 0;
