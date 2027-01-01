@@ -1334,11 +1334,6 @@ pub fn resetRoles(
         .CurrentGroupType = 1,
     });
 
-    // All replacement entities and every notification payload are ready.
-    // If anything above failed, errdefer removed the new entities and restored
-    // the old formation's entity IDs while its original entities were intact.
-    replacement_entities_ready = true;
-
     // Build the complete removal payload before deleting anything. No
     // notification-list allocation should fail after retirement has begun.
     for (removed_entity_ids.items) |entity_id| {
@@ -1355,6 +1350,11 @@ pub fn resetRoles(
         try remove_infos.append(alloc.gpa, .{ .EntityId = entity_id });
     }
     remove_notify.RemoveInfos = remove_infos;
+
+    // Every fallible replacement and notification-payload preparation step
+    // has completed. If preparation failed earlier, errdefer can still remove
+    // the replacements and restore the original formation entity IDs.
+    replacement_entities_ready = true;
 
     // Retire old entities only after all replacement entities and all
     // notification payloads have been prepared.
