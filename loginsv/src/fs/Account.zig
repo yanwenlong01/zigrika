@@ -36,11 +36,10 @@ fn identityMatches(account: Account, user_id: []const u8, token: []const u8) boo
 }
 
 fn resolveAccountSex(existing_sex: i32, requested_sex: ?i32) i32 {
-    // A zero value represents an account created before the user selected a
-    // protagonist. Accept the first explicit selection, but never overwrite
-    // a previously stored non-zero value on subsequent login requests.
-    if (existing_sex == 0) return requested_sex orelse existing_sex;
-    return existing_sex;
+    // The login service stores the latest explicit selection until the game
+    // profile exists. Once a profile is persisted, gamesv treats its gender as
+    // authoritative and reconciles it through the player/account link.
+    return requested_sex orelse existing_sex;
 }
 
 pub fn loadOrCreate(
@@ -96,10 +95,10 @@ pub fn loadOrCreate(
     }
 }
 
-test "first explicit protagonist selection fills a legacy zero account sex only once" {
+test "explicit protagonist selection refreshes the pre-profile account value" {
     try std.testing.expectEqual(@as(i32, 23), resolveAccountSex(0, 23));
-    try std.testing.expectEqual(@as(i32, 17), resolveAccountSex(17, 23));
-    try std.testing.expectEqual(@as(i32, 0), resolveAccountSex(0, null));
+    try std.testing.expectEqual(@as(i32, 23), resolveAccountSex(17, 23));
+    try std.testing.expectEqual(@as(i32, 17), resolveAccountSex(17, null));
 }
 
 test "login account IDs cannot escape the account state directory" {
