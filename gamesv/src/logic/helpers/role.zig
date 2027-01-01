@@ -1270,32 +1270,6 @@ pub fn resetRoles(
         }
     };
 
-    // All replacement entities and their client payloads now exist. From
-    // this point onward the old entities may be retired.
-    replacement_entities_ready = true;
-
-    // Keep the old formation entities alive until every replacement role
-    // and concomitant entity has been created and its protobuf payload built.
-    // If preparation fails, the previous formation remains present server-side.
-    for (removed_entity_ids.items) |entity_id| {
-        const entity_index = scene.net_id_map.get(entity_id) orelse continue;
-        const storage = scene.entities.get(entity_index);
-        if (storage.concomitant) |concomitant| {
-            for (concomitant.vision_entity_id) |concom_id| {
-                try scene.remove(alloc.gpa, fs, concom_id);
-                try remove_infos.append(alloc.gpa, .{ .EntityId = concom_id });
-            }
-            for (concomitant.custom_entity_ids) |concom_id| {
-                try scene.remove(alloc.gpa, fs, concom_id);
-                try remove_infos.append(alloc.gpa, .{ .EntityId = concom_id });
-            }
-        }
-
-        try scene.remove(alloc.gpa, fs, entity_id);
-        try remove_infos.append(alloc.gpa, .{ .EntityId = entity_id });
-    }
-    remove_notify.RemoveInfos = remove_infos;
-
     // Prepare every formation notification before sending the first one.
     // This prevents a later allocation/build failure from leaving the client
     // with only a prefix of the replacement-formation update.
@@ -1332,6 +1306,31 @@ pub fn resetRoles(
         .FightRoleInfos = fight_role_infos_wrapper,
         .CurrentGroupType = 1,
     });
+
+    // All replacement entities and every notification payload are ready.
+    // If anything above failed, errdefer removed the new entities and restored
+    // the old formation's entity IDs while its original entities were intact.
+    replacement_entities_ready = true;
+
+    // Retire old entities only after all fallible replacement/payload building.
+    for (removed_entity_ids.items) |entity_id| {
+        const entity_index = scene.net_id_map.get(entity_id) orelse continue;
+        const storage = scene.entities.get(entity_index);
+        if (storage.concomitant) |concomitant| {
+            for (concomitant.vision_entity_id) |concom_id| {
+                try scene.remove(alloc.gpa, fs, concom_id);
+                try remove_infos.append(alloc.gpa, .{ .EntityId = concom_id });
+            }
+            for (concomitant.custom_entity_ids) |concom_id| {
+                try scene.remove(alloc.gpa, fs, concom_id);
+                try remove_infos.append(alloc.gpa, .{ .EntityId = concom_id });
+            }
+        }
+
+        try scene.remove(alloc.gpa, fs, entity_id);
+        try remove_infos.append(alloc.gpa, .{ .EntityId = entity_id });
+    }
+    remove_notify.RemoveInfos = remove_infos;
 
     // Do not tell the client that the old formation entities are gone until
     // every replacement entity and every notification payload is ready.
