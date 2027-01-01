@@ -2,6 +2,7 @@ const std = @import("std");
 const FileSystem = @import("common").FileSystem;
 const Assets = @import("../../data/Assets.zig");
 const file_util = @import("../../fs/file_util.zig");
+const incr = @import("../../fs/incr.zig");
 const Allocator = std.mem.Allocator;
 const ArenaAllocator = std.heap.ArenaAllocator;
 
@@ -75,8 +76,7 @@ pub fn loadItems(
         if (store_type == .by_incr_id and !@hasDecl(Item, "shared_incr_id")) {
             const counter_path = try std.fmt.allocPrint(arena, "player/{}/{s}/next", .{ player_id, Item.data_dir });
 
-            var print_buf: [32]u8 = undefined;
-            try fs.writeFile(counter_path, try std.fmt.bufPrint(print_buf[0..], "{}", .{highest_id + 1}));
+            try incr.ensureAtLeast(i32, fs, counter_path, highest_id + 1);
         }
     }
 
