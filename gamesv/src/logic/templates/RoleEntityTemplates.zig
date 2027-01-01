@@ -726,6 +726,7 @@ pub fn createRoleEntity(
     slice.items(.passive_ga_skill)[entity.index].?.skill_component_pb = try passive_skills.toOwnedSlice(alloc.gpa);
     slice.items(.concomitant)[entity.index].?.custom_entity_ids = blk: {
         var ids = try std.ArrayListUnmanaged(i64).initCapacity(alloc.gpa, concomitants.items.len);
+        defer ids.deinit(alloc.gpa);
         for (concomitants.items) |e| ids.appendAssumeCapacity(e.net_id);
         break :blk try ids.toOwnedSlice(alloc.gpa);
     };
