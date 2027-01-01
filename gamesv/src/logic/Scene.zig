@@ -723,28 +723,56 @@ fn spawnWithOptionalNetId(scene: *Scene, gpa: Allocator, fs: *FileSystem, compon
     var id: i64 = 0;
     var id_allocated = false;
     var entity_appended = false;
+    var rollback_plan: EntityRemovalPlan = .{};
+    var rollback_plan_prepared = false;
     errdefer {
         if (entity_appended) {
-            scene.rollbackSpawn(gpa, fs, id) catch |rollback_err| {
-                log.err("failed to roll back entity spawn {d}: {t}", .{ id, rollback_err });
+            // The removal plan and all bookkeeping capacity were prepared
+            // before insertion. Rollback therefore does not need to allocate
+            // after the entity has become visible in the live scene.
+            const delete_error: ?anyerror = blk: {
+                delete(fs, scene.player_id, scene.instance_id, id) catch |err| break :blk err;
+                break :blk null;
             };
+            const index = scene.net_id_map.get(id) orelse {
+                log.err("spawned entity {d} disappeared before rollback", .{id});
+                if (delete_error) |err| {
+                    log.err("failed to delete partially-created entity {d}: {t}", .{ id, err });
+                }
+                break :errdefer;
+            };
+            scene.removeEntityState(gpa, index, id, &rollback_plan);
+            if (delete_error) |err| {
+                scene.pending_entity_cleanup.appendAssumeCapacity(id);
+                log.err(
+                    "failed to delete partially-created entity {d}; deferred cleanup queued: {t}",
+                    .{ id, err },
+                );
+            }
         } else {
             if (id_allocated) _ = scene.net_id_map.swapRemove(id);
             storage.deinit(gpa);
         }
+        if (rollback_plan_prepared) rollback_plan.deinit(gpa);
     }
 
-    // Reserve the bookkeeping capacity needed to undo a partially-created
-    // entity before it becomes visible in the scene. In particular, a failure
-    // while saving the new entity must not be followed by an allocation failure
-    // in rollbackSpawn that leaves an unreachable live entity behind.
-    try scene.net_id_map.ensureUnusedCapacity(gpa, 1);
+    // Reserve all rollback resources before the new entity can become visible.
     try scene.pending_entity_cleanup.ensureUnusedCapacity(gpa, 1);
-    try scene.fsm_wakes.ensureDirtyCapacity(gpa, scene.entities.len + 1);
 
     id = requested_net_id orelse try scene.nextEntityId(fs, gpa);
     id_allocated = true;
     if (requested_net_id != null) try scene.ensureNextEntityIdAtLeast(fs, gpa, id + 1);
+
+    rollback_plan = try scene.prepareEntityRemoval(gpa, id);
+    rollback_plan_prepared = true;
+    // One slot is consumed by insertion; keep another available for the
+    // swap-remove index repair performed by the rollback path.
+    try scene.net_id_map.ensureUnusedCapacity(gpa, 2);
+    // Both spawn-time relationship refresh and rollback-time reference cleanup
+    // may dirty existing FSMs. Reserve for both passes, plus the new entity.
+    const rollback_fsm_capacity = std.math.mul(usize, scene.entities.len + 1, 2) catch
+        return error.EntityRollbackCapacityOverflow;
+    try scene.fsm_wakes.ensureDirtyCapacity(gpa, rollback_fsm_capacity);
 
     storage.entity_id = .{ .net_id = id };
     if (storage.motor_da_ctx) |*comp| {
