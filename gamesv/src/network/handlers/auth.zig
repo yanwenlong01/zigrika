@@ -157,13 +157,18 @@ pub fn handleLoginRequest(ac: AuthContext(pb.LoginRequest), arena: Allocator, fs
     log.debug("login request: account_present: {}", .{ac.request.Account.len != 0});
 
     const account = try Account.loadOrCreate(arena, fs, ac.request.Account, ac.request.Token);
-    ac.player_id.* = account.player_id;
 
     // Materialize the initial profile only when no profile exists. This carries
     // the local login account's stored gender into first-time role seeding and
     // never overwrites an existing player's saved profile.
     const basic_info_path = try std.fmt.allocPrint(arena, "player/{}/basic_info", .{account.player_id});
-    if (try fs.readFile(arena, basic_info_path) == null) {
+    const existing_basic_info = fs.readFile(arena, basic_info_path) catch |err| {
+        Account.rollbackNewLink(arena, fs, ac.request.Account, account) catch |rollback_err| {
+            log.err("failed to roll back new account link after basic-info read failure: {t}", .{rollback_err});
+        };
+        return err;
+    };
+    if (existing_basic_info == null) {
         const has_persisted_data = playerHasPersistedFiles(fs, arena, account.player_id) catch |err| {
             Account.rollbackNewLink(arena, fs, ac.request.Account, account) catch |rollback_err| {
                 log.err("failed to roll back new account link after player-state inspection failure: {t}", .{rollback_err});
@@ -192,8 +197,10 @@ pub fn handleLoginRequest(ac: AuthContext(pb.LoginRequest), arena: Allocator, fs
         };
     }
 
+    const reconnect_token = try issueReconnectToken(arena, fs, account.player_id);
+    ac.player_id.* = account.player_id;
     try ac.respond(gpa, io, pb.LoginResponse{
-        .ReconnectToken = try issueReconnectToken(arena, fs, account.player_id),
+        .ReconnectToken = reconnect_token,
         .Timestamp = Io.Clock.real.now(fs.io).toMilliseconds(),
     });
 }
