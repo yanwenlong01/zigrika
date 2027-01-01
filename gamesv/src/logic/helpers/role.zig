@@ -1372,6 +1372,13 @@ pub fn resetRoles(
         try scene.remove(alloc.gpa, fs, entity_id);
     }
 
+    // Persist the rebuilt scene before publishing any entity/formation
+    // notifications. The caller must not expose a replacement that has not
+    // crossed the scene-save boundary.
+    try buff_timers.ensureAllRegistered(alloc.gpa, scene, assets, now_ms);
+    buff_timers.syncAllLeftDurations(scene, now_ms);
+    try scene.save(fs, alloc.gpa);
+
     // Do not tell the client that the old formation entities are gone until
     // every replacement entity and every notification payload is ready.
     try conn.push(alloc.gpa, io, remove_notify);
