@@ -185,7 +185,15 @@ pub fn onRoleSexChangeRequest(
     );
     try events.enqueue(.role_info_modified, .{ .role_id = target_role_id });
 
-    try Account.syncLoginSexForPlayer(alloc.arena, fs, basic_comp.player_id, target_gender);
+    Account.syncLoginSexForPlayer(alloc.arena, fs, basic_comp.player_id, target_gender) catch |err| {
+        // The committed player profile is authoritative on subsequent logins.
+        // Keep the successful in-game gender change successful if the
+        // secondary login-account hint cannot be synchronized.
+        std.log.err(
+            "player({d}) gender was saved but login-account gender sync failed: {t}",
+            .{ basic_comp.player_id, err },
+        );
+    };
 
     if (transfer.formation_changed) {
         try RoleHelper.resetRoles(
