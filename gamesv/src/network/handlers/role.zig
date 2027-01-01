@@ -342,6 +342,10 @@ pub fn SwitchRoleRequest(
         txn.respond(.{ .ErrorCode = .RequestParamError, .RoleId = request.RoleId });
         return;
     }
+    if (formation.cur_role == request.RoleId) {
+        txn.respond(.{ .ErrorCode = .Success, .RoleId = request.RoleId });
+        return;
+    }
 
     const previous_role = formation.cur_role;
     formation.cur_role = request.RoleId;
