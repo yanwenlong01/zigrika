@@ -1409,9 +1409,9 @@ test "role reset attempts every notification after an earlier push fails" {
         publishRoleResetNotifications(
             failSelectedRoleResetPush,
             &context,
-            .default,
-            .default,
-            .default,
+            .{ .IsRemove = true },
+            .{ .RemoveTagIds = false },
+            .{ .RemoveTagIds = false },
             .{ .GroupFormation = group_formations },
         ),
     );
