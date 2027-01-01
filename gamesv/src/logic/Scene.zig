@@ -30,6 +30,7 @@ pending_combine_detaches: std.ArrayListUnmanaged(CombineDetach) = .empty,
 debug_spawn_routes: std.AutoHashMapUnmanaged(i64, DebugSpawnRoute) = .empty,
 debug_spawn_route_owners: std.AutoHashMapUnmanaged(i64, i64) = .empty,
 fsm_wakes: FsmWakeScheduler = .{},
+pending_entity_cleanup: std.ArrayList(i64) = .empty,
 player_in_battle: bool = false,
 battle_state_notified: bool = false,
 battle_state_dirty: bool = false,
@@ -283,6 +284,7 @@ pub fn deinitMemory(scene: *Scene, gpa: Allocator) void {
     scene.debug_spawn_routes.deinit(gpa);
     scene.debug_spawn_route_owners.deinit(gpa);
     scene.fsm_wakes.deinit(gpa);
+    scene.pending_entity_cleanup.deinit(gpa);
 }
 
 pub fn deinit(scene: *Scene, gpa: Allocator, fs: *FileSystem) void {
@@ -825,8 +827,13 @@ const EntityFileSnapshot = struct {
     content: []const u8,
 };
 
-pub fn removeMany(scene: *Scene, gpa: Allocator, fs: *FileSystem, entity_ids: []const i64) !void {
-    if (entity_ids.len == 0) return;
+pub const RemoveManyResult = enum {
+    removed,
+    deferred_cleanup,
+};
+
+pub fn removeMany(scene: *Scene, gpa: Allocator, fs: *FileSystem, entity_ids: []const i64) !RemoveManyResult {
+    if (entity_ids.len == 0) return .removed;
 
     var snapshot_arena = std.heap.ArenaAllocator.init(gpa);
     defer snapshot_arena.deinit();
@@ -838,7 +845,7 @@ pub fn removeMany(scene: *Scene, gpa: Allocator, fs: *FileSystem, entity_ids: []
         if (std.mem.indexOfScalar(i64, unique_ids.items, entity_id) != null) continue;
         try unique_ids.append(arena, entity_id);
     }
-    if (unique_ids.items.len == 0) return;
+    if (unique_ids.items.len == 0) return .removed;
 
     // Prepare every in-memory removal and all scheduler/index capacity before
     // touching disk. A preparation failure leaves both representations intact.
@@ -857,6 +864,7 @@ pub fn removeMany(scene: *Scene, gpa: Allocator, fs: *FileSystem, entity_ids: []
     try scene.net_id_map.ensureUnusedCapacity(gpa, unique_ids.items.len);
     try scene.pending_combine_detaches.ensureUnusedCapacity(gpa, total_detaches);
     try scene.fsm_wakes.ensureDirtyCapacity(gpa, scene.entities.len);
+    try scene.pending_entity_cleanup.ensureUnusedCapacity(gpa, unique_ids.items.len);
 
     // Snapshot every persisted file under all target entity directories.
     // This lets us restore already-deleted directories if a later delete fails.
@@ -896,8 +904,28 @@ pub fn removeMany(scene: *Scene, gpa: Allocator, fs: *FileSystem, entity_ids: []
                     );
                 };
             }
-            if (restore_failed) return error.EntityRemovalRollbackFailed;
-            return delete_err;
+
+            // The replacement formation has already been persisted by the
+            // caller. Retire old entities from the live scene so runtime and
+            // client state can converge, and queue their directories for
+            // best-effort deletion after subsequent successful scene saves.
+            for (unique_ids.items, 0..) |pending_id, i| {
+                scene.pending_entity_cleanup.appendAssumeCapacity(pending_id);
+                const index = scene.net_id_map.get(pending_id) orelse continue;
+                scene.removeEntityState(gpa, index, pending_id, &plans[i]);
+            }
+            if (restore_failed) {
+                std.log.err(
+                    "batch entity removal for player({d}) failed ({t}) and file restoration was incomplete; queued cleanup for {d} entities",
+                    .{ scene.player_id, delete_err, unique_ids.items.len },
+                );
+            } else {
+                std.log.warn(
+                    "batch entity removal for player({d}) deferred after {t}; queued cleanup for {d} entities",
+                    .{ scene.player_id, delete_err, unique_ids.items.len },
+                );
+            }
+            return .deferred_cleanup;
         };
     }
 
@@ -906,6 +934,23 @@ pub fn removeMany(scene: *Scene, gpa: Allocator, fs: *FileSystem, entity_ids: []
     for (unique_ids.items, 0..) |entity_id, i| {
         const index = scene.net_id_map.get(entity_id) orelse continue;
         scene.removeEntityState(gpa, index, entity_id, &plans[i]);
+    }
+    return .removed;
+}
+
+fn retryPendingEntityCleanup(scene: *Scene, fs: *FileSystem) void {
+    var index: usize = 0;
+    while (index < scene.pending_entity_cleanup.items.len) {
+        const entity_id = scene.pending_entity_cleanup.items[index];
+        delete(fs, scene.player_id, scene.instance_id, entity_id) catch |err| {
+            std.log.warn(
+                "deferred cleanup of entity {d} for player({d}) remains pending: {t}",
+                .{ entity_id, scene.player_id, err },
+            );
+            index += 1;
+            continue;
+        };
+        _ = scene.pending_entity_cleanup.swapRemove(index);
     }
 }
 
@@ -1101,6 +1146,11 @@ pub fn save(scene: *Scene, fs: *FileSystem, gpa: Allocator) !void {
         if (!restoreSceneSaveFiles(fs, snapshot)) return error.SceneSaveRollbackFailed;
         return save_err;
     };
+
+    // Pending entity-directory cleanup is retried only after the current scene
+    // state has been durably saved, so a transient deletion failure cannot
+    // roll back or block an otherwise successful gameplay save.
+    scene.retryPendingEntityCleanup(fs);
 }
 
 pub fn saveLastScene(scene: *Scene, scene_comp: *PlayerSceneComponent, fs: *FileSystem, gpa: Allocator) !void {
