@@ -84,6 +84,7 @@ fn ensureGenderMainRoleRecords(
     gender: i32,
     player_id: i32,
 ) !void {
+    const log = std.log.scoped(.player_role_init);
     var seeded_ids: std.ArrayList(i32) = .empty;
     errdefer {
         for (seeded_ids.items) |role_id| {
@@ -102,7 +103,7 @@ fn ensureGenderMainRoleRecords(
         // cannot be materialized or sent to the client. Ignore that broken
         // cross-table reference and require at least one usable role below.
         if (assets.tables.role_info.getDataById(main_role.Id) == null) {
-            std.log.warn("skipping protagonist config {} without role_info for gender {}", .{ main_role.Id, gender });
+            log.warn("skipping protagonist config {} without role_info for gender {}", .{ main_role.Id, gender });
             continue;
         }
         found_gender_role = true;
