@@ -845,10 +845,10 @@ pub const RemoveManyResult = enum {
 pub const RemoveManyBatch = struct {
     arena_state: std.heap.ArenaAllocator,
     gpa: Allocator,
-    entity_ids: []i64 = &.{},
-    plans: []EntityRemovalPlan = &.{},
+    entity_ids: []const i64 = &.{},
+    plans: []EntityRemovalPlan = @constCast(&[_]EntityRemovalPlan{}),
     prepared: usize = 0,
-    file_snapshots: []EntityFileSnapshot = &.{},
+    file_snapshots: []const EntityFileSnapshot = &.{},
     committed: bool = false,
 
     pub fn deinit(batch: *RemoveManyBatch) void {
