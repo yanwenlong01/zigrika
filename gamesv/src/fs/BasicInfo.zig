@@ -84,3 +84,18 @@ fn toPascalCase(comptime snake_case: []const u8) []const u8 {
 
     return result;
 }
+
+test "new player profile contains no developer test grants" {
+    const info = BasicInfo.default;
+    try std.testing.expectEqual(@as(i32, 1), info.attributes.level);
+    try std.testing.expectEqual(@as(i32, 0), info.attributes.exp);
+    try std.testing.expectEqual(@as(i32, 0), info.attributes.coin);
+    try std.testing.expectEqual(@as(i32, 0), info.attributes.rare_coin);
+    try std.testing.expectEqual(@as(i32, 0), info.attributes.cash_coin);
+    try std.testing.expectEqualStrings("漂泊者", info.attributes.name);
+    try std.testing.expectEqualStrings("", info.attributes.sign);
+    try std.testing.expectEqual(@as(i32, 1), info.attributes.origin_world_level);
+    try std.testing.expectEqual(@as(i32, 1), info.attributes.cur_world_level);
+    try std.testing.expectEqual(@as(i32, 0), info.birthday);
+    try std.testing.expect(!info.display_birthday);
+}
