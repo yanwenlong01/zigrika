@@ -353,43 +353,39 @@ pub fn lockFile(fs: *FileSystem, path: []const u8) !?FileLock {
 
     if (fs.map.getPtr(path)) |cached| {
         try cached.file_lock.lock(fs.io);
+        var lock_transferred = false;
+        defer if (!lock_transferred) cached.file_lock.unlock(fs.io);
 
-        if (fs.root_dir.statFile(fs.io, path, .{})) |stat| {
-            if (stat.mtime.toSeconds() > cached.mtime) {
-                const content = (try readEntireFileAlloc(fs.io, fs.root_dir, path, fs.gpa)) orelse return null;
-                errdefer fs.gpa.free(content);
-
-                if (cached.content) |old_content|
-                    fs.gpa.free(old_content);
-
-                cached.mtime = stat.mtime.toSeconds();
-                cached.content = content;
-                return .{
-                    .fs = fs,
-                    .path = path,
-                    .content = cached.content.?,
-                    .mutex = &cached.file_lock,
-                };
-            } else return if (cached.content) |content| {
-                return .{
-                    .fs = fs,
-                    .path = path,
-                    .content = content,
-                    .mutex = &cached.file_lock,
-                };
-            } else {
-                cached.file_lock.unlock(fs.io);
+        const stat = fs.root_dir.statFile(fs.io, path, .{}) catch |err| switch (err) {
+            error.FileNotFound => {
+                if (cached.content) |content| {
+                    fs.gpa.free(content);
+                    cached.content = null;
+                }
                 return null;
-            };
-        } else |_| {
-            if (cached.content) |content| {
-                fs.gpa.free(content);
-                cached.file_lock.unlock(fs.io);
-                cached.content = null;
-            }
+            },
+            else => return err,
+        };
 
-            return null;
+        if (stat.mtime.toSeconds() > cached.mtime) {
+            const content = (try readEntireFileAlloc(fs.io, fs.root_dir, path, fs.gpa)) orelse return null;
+            errdefer fs.gpa.free(content);
+
+            if (cached.content) |old_content| fs.gpa.free(old_content);
+            cached.mtime = stat.mtime.toSeconds();
+            cached.content = content;
         }
+
+        if (cached.content) |content| {
+            lock_transferred = true;
+            return .{
+                .fs = fs,
+                .path = path,
+                .content = content,
+                .mutex = &cached.file_lock,
+            };
+        }
+        return null;
     } else {
         const stat = fs.root_dir.statFile(fs.io, path, .{}) catch |err| switch (err) {
             error.FileNotFound => return null,
@@ -397,12 +393,19 @@ pub fn lockFile(fs: *FileSystem, path: []const u8) !?FileLock {
         };
 
         const content = (try readEntireFileAlloc(fs.io, fs.root_dir, path, fs.gpa)) orelse return null;
-        errdefer fs.gpa.free(content);
+        var content_transferred = false;
+        errdefer if (!content_transferred) fs.gpa.free(content);
 
-        try fs.map.put(fs.gpa, try fs.gpa.dupe(u8, path), .{
+        const path_copy = try fs.gpa.dupe(u8, path);
+        var path_transferred = false;
+        errdefer if (!path_transferred) fs.gpa.free(path_copy);
+
+        try fs.map.put(fs.gpa, path_copy, .{
             .content = content,
             .mtime = stat.mtime.toSeconds(),
         });
+        content_transferred = true;
+        path_transferred = true;
 
         const cached = fs.map.getPtr(path).?;
         try cached.file_lock.lock(fs.io);
