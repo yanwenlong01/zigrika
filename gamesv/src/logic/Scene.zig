@@ -820,6 +820,90 @@ pub fn rollbackSpawn(scene: *Scene, gpa: Allocator, fs: *FileSystem, net_id: i64
     if (delete_error) |err| return err;
 }
 
+const EntityFileSnapshot = struct {
+    path: []const u8,
+    content: []const u8,
+};
+
+pub fn removeMany(scene: *Scene, gpa: Allocator, fs: *FileSystem, entity_ids: []const i64) !void {
+    if (entity_ids.len == 0) return;
+
+    var snapshot_arena = std.heap.ArenaAllocator.init(gpa);
+    defer snapshot_arena.deinit();
+    const arena = snapshot_arena.allocator();
+
+    var unique_ids: std.ArrayList(i64) = .empty;
+    for (entity_ids) |entity_id| {
+        if (!scene.net_id_map.contains(entity_id)) continue;
+        if (std.mem.indexOfScalar(i64, unique_ids.items, entity_id) != null) continue;
+        try unique_ids.append(arena, entity_id);
+    }
+    if (unique_ids.items.len == 0) return;
+
+    // Prepare every in-memory removal and all scheduler/index capacity before
+    // touching disk. A preparation failure leaves both representations intact.
+    const plans = try arena.alloc(EntityRemovalPlan, unique_ids.items.len);
+    var prepared: usize = 0;
+    defer for (plans[0..prepared]) |*plan| plan.deinit(gpa);
+
+    var total_detaches: usize = 0;
+    for (unique_ids.items, 0..) |entity_id, i| {
+        plans[i] = try scene.prepareEntityRemoval(gpa, entity_id);
+        prepared += 1;
+        total_detaches += plans[i].detach_count;
+    }
+    try scene.net_id_map.ensureUnusedCapacity(gpa, unique_ids.items.len);
+    try scene.pending_combine_detaches.ensureUnusedCapacity(gpa, total_detaches);
+    try scene.fsm_wakes.ensureDirtyCapacity(gpa, scene.entities.len);
+
+    // Snapshot every persisted file under all target entity directories.
+    // This lets us restore already-deleted directories if a later delete fails.
+    var file_snapshots: std.ArrayList(EntityFileSnapshot) = .empty;
+    for (unique_ids.items) |entity_id| {
+        const entity_path = try std.fmt.allocPrint(
+            arena,
+            "player/{d}/scene/{d}/entity/{d}",
+            .{ scene.player_id, scene.instance_id, entity_id },
+        );
+        var entries = (try fs.readDir(entity_path)) orelse continue;
+        defer entries.deinit();
+
+        for (entries.entries) |entry| {
+            if (entry.kind != .file) continue;
+            const file_content = (try fs.readFile(arena, entry.path)) orelse
+                return error.EntityFileDisappearedDuringRemoval;
+            try file_snapshots.append(arena, .{
+                .path = try arena.dupe(u8, entry.path),
+                .content = try arena.dupe(u8, file_content),
+            });
+        }
+    }
+
+    // Delete all entity directories while the in-memory entities remain live.
+    // If any deletion fails (including a partially completed deleteTree), put
+    // every captured file back before returning the original filesystem error.
+    for (unique_ids.items) |entity_id| {
+        delete(fs, scene.player_id, scene.instance_id, entity_id) catch |delete_err| {
+            for (file_snapshots.items) |snapshot| {
+                fs.writeFile(snapshot.path, snapshot.content) catch |restore_err| {
+                    std.log.err(
+                        "failed to restore entity file {s} after batch removal error {t}: {t}",
+                        .{ snapshot.path, delete_err, restore_err },
+                    );
+                };
+            }
+            return delete_err;
+        };
+    }
+
+    // Disk removal succeeded for the complete batch. The reserved capacities
+    // make these in-memory removals allocation-free under the current scene.
+    for (unique_ids.items, 0..) |entity_id, i| {
+        const index = scene.net_id_map.get(entity_id) orelse continue;
+        try scene.removeEntityState(gpa, index, entity_id, &plans[i]);
+    }
+}
+
 fn prepareEntityRemoval(scene: *Scene, gpa: Allocator, net_id: i64) !EntityRemovalPlan {
     var plan: EntityRemovalPlan = .{};
     errdefer plan.deinit(gpa);
