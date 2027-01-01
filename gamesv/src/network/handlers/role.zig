@@ -157,6 +157,8 @@ pub fn onRoleSexChangeRequest(
         return;
     };
 
+    try RoleHelper.ensureMainRoleRecord(alloc, fs, assets, role_comp, target_role_id);
+
     const transfer = try RoleHelper.transferMainRoleState(
         alloc,
         fs,
