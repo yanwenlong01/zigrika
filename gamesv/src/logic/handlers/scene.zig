@@ -27,28 +27,62 @@ const Entity = Scene.Entity;
 const Io = std.Io;
 const lahai_roi_dungeon_id = 906;
 const roulette_slot_count = 8;
-const default_formation_roles = [_]i32{ 1506, 1512, 1108 };
+fn ensureValidFormation(
+    formation_info: *FormationInfo,
+    role_comp: *PlayerRoleComponent,
+    weapon_comp: *PlayerWeaponComponent,
+) !void {
+    if (formation_info.formations.len == 0) return error.NoFormationSlots;
 
-fn ensureValidFormation(formation_info: *FormationInfo) void {
-    const first = &formation_info.formations[0];
-    const is_empty = for (first.roles) |maybe_role| {
+    var formation_index = std.math.cast(usize, formation_info.cur_formation) orelse 0;
+    if (formation_index >= formation_info.formations.len) formation_index = 0;
+
+    const is_empty = for (formation_info.formations[formation_index].roles) |maybe_role| {
         if (maybe_role != null) break false;
     } else true;
 
     if (is_empty) {
-        first.cur_role = default_formation_roles[0];
-        for (default_formation_roles, 0..) |role_id, i| {
-            first.roles[i] = .{
-                .role_id = role_id,
-                .entity_id = -1,
-                .on_stage_without_control = false,
-            };
+        var found_formation = false;
+        for (formation_info.formations, 0..) |candidate, index| {
+            const candidate_is_empty = for (candidate.roles) |maybe_role| {
+                if (maybe_role != null) break false;
+            } else true;
+            if (!candidate_is_empty) {
+                formation_index = index;
+                found_formation = true;
+                break;
+            }
         }
-        formation_info.cur_formation = 0;
-    } else if (formation_info.cur_formation < 0 or
-        formation_info.cur_formation >= 20)
-    {
-        formation_info.cur_formation = 0;
+        if (!found_formation) return error.EmptyFormation;
+    }
+
+    formation_info.cur_formation = @intCast(formation_index);
+    const formation = &formation_info.formations[formation_index];
+    var first_role_id: ?i32 = null;
+    var current_role_found = false;
+
+    for (formation.roles, 0..) |maybe_role, index| {
+        const role = maybe_role orelse continue;
+        for (formation.roles[0..index]) |previous_maybe_role| {
+            if (previous_maybe_role) |previous_role| {
+                if (previous_role.role_id == role.role_id) return error.DuplicateFormationRole;
+            }
+        }
+
+        const role_info = role_comp.role_map.getPtr(role.role_id) orelse
+            return error.FormationRoleNotFound;
+        _ = weapon_comp.weapon_map.get(role_info.weapon) orelse
+            return error.FormationWeaponNotFound;
+
+        if (first_role_id == null) first_role_id = role.role_id;
+        if (role.role_id == formation.cur_role) current_role_found = true;
+    }
+
+    const fallback_role_id = first_role_id orelse return error.EmptyFormation;
+    if (!current_role_found) formation.cur_role = fallback_role_id;
+
+    for (&formation.roles) |*maybe_role| {
+        if (maybe_role.*) |*role| role.entity_id = -1;
     }
 }
 
@@ -316,7 +350,7 @@ pub fn onInitialSceneJoin(
         scene.explore_tools_info.motorcycle_roulette = try alloc.gpa.dupe(i32, &[_]i32{ 6001, 6003, 6007, 6011, 6012, 6020, 0, 0 });
     }
 
-    ensureValidFormation(&scene.formation_info);
+    try ensureValidFormation(&scene.formation_info, role_comp, weapon_comp);
 
     const new_scene_now_ms = (Io.Clock.awake).now(io).toMilliseconds();
     try buff_timers.ensureAllRegistered(alloc.gpa, &scene, assets, new_scene_now_ms);
