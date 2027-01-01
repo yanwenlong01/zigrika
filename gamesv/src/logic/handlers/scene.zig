@@ -276,53 +276,37 @@ test "scene data classification distinguishes new players from new instances" {
     try std.testing.expectError(error.IncompleteSceneData, classifySceneData(false, false, true));
 }
 
-fn rollbackNewSceneData(
+const SceneFileSnapshot = struct {
+    path: []const u8,
+    content: ?[]const u8,
+};
+
+fn snapshotSceneFile(
+    arena: std.mem.Allocator,
     fs: *FileSystem,
-    player_id: i32,
-    instance_id: i32,
-    state: SceneDataState,
+    path: []const u8,
+) !SceneFileSnapshot {
+    return .{
+        .path = path,
+        .content = try fs.readFile(arena, path),
+    };
+}
+
+fn rollbackSceneFiles(
+    fs: *FileSystem,
+    snapshots: []const SceneFileSnapshot,
 ) void {
-    if (state == .existing) return;
-
     const log = std.log.scoped(.scene_init_rollback);
-    var path_buf: [128]u8 = undefined;
-
-    const instance_path = std.fmt.bufPrint(
-        path_buf[0..],
-        "player/{d}/scene/{d}/instance",
-        .{ player_id, instance_id },
-    ) catch {
-        log.err("failed to format new instance path during rollback", .{});
-        return;
-    };
-    fs.deleteFile(instance_path) catch |err| {
-        log.err("failed to remove newly created scene instance {s}: {t}", .{ instance_path, err });
-    };
-
-    if (state == .new_player) {
-        const formation_path = std.fmt.bufPrint(
-            path_buf[0..],
-            "player/{d}/formation_info",
-            .{player_id},
-        ) catch {
-            log.err("failed to format new formation path during rollback", .{});
-            return;
-        };
-        fs.deleteFile(formation_path) catch |err| {
-            log.err("failed to remove newly created formation data {s}: {t}", .{ formation_path, err });
-        };
-
-        const explore_tools_path = std.fmt.bufPrint(
-            path_buf[0..],
-            "player/{d}/explore_tools_info",
-            .{player_id},
-        ) catch {
-            log.err("failed to format new explore-tools path during rollback", .{});
-            return;
-        };
-        fs.deleteFile(explore_tools_path) catch |err| {
-            log.err("failed to remove newly created explore-tools data {s}: {t}", .{ explore_tools_path, err });
-        };
+    for (snapshots) |snapshot| {
+        if (snapshot.content) |content| {
+            fs.writeFile(snapshot.path, content) catch |err| {
+                log.err("failed to restore scene file {s}: {t}", .{ snapshot.path, err });
+            };
+        } else {
+            fs.deleteFile(snapshot.path) catch |err| {
+                log.err("failed to remove newly created scene file {s}: {t}", .{ snapshot.path, err });
+            };
+        }
     }
 }
 
@@ -344,13 +328,32 @@ pub fn onInitialSceneJoin(
     const log = std.log.scoped(.initial_scene_join);
     const target_instance_id = scene_comp.last_scene_info.instance_id;
     const scene_data_state = try inspect_scene_data(fs, alloc.arena, scene_comp.player_id, target_instance_id);
-    var scene_data_committed = false;
-    errdefer if (!scene_data_committed) rollbackNewSceneData(
-        fs,
-        scene_comp.player_id,
-        target_instance_id,
-        scene_data_state,
+
+    // Snapshot every scene file that Scene.init() may create and Scene.save()
+    // may replace. If preparation or event enqueue fails, restore the exact
+    // prior state, including the distinction between absent and existing files.
+    const instance_path = try std.fmt.allocPrint(
+        alloc.arena,
+        "player/{d}/scene/{d}/instance",
+        .{ scene_comp.player_id, target_instance_id },
     );
+    const formation_path = try std.fmt.allocPrint(
+        alloc.arena,
+        "player/{d}/formation_info",
+        .{scene_comp.player_id},
+    );
+    const explore_tools_path = try std.fmt.allocPrint(
+        alloc.arena,
+        "player/{d}/explore_tools_info",
+        .{scene_comp.player_id},
+    );
+    const scene_file_snapshots = [_]SceneFileSnapshot{
+        try snapshotSceneFile(alloc.arena, fs, instance_path),
+        try snapshotSceneFile(alloc.arena, fs, formation_path),
+        try snapshotSceneFile(alloc.arena, fs, explore_tools_path),
+    };
+    var scene_data_committed = false;
+    errdefer if (!scene_data_committed) rollbackSceneFiles(fs, &scene_file_snapshots);
     const now_ms = (Io.Clock.awake).now(io).toMilliseconds();
 
     // Persist the active scene before preparing its replacement. Keep the
@@ -477,9 +480,8 @@ pub fn onInitialSceneJoin(
 
     if (cur_scene.*) |*active_scene| {
         if (active_scene.instance_id == next_scene.instance_id) {
-            // Scene.init clears the shared transient entity directory for this
-            // instance. Do not let old-scene teardown delete the candidate's
-            // newly saved entity files a second time.
+            // The replacement owns the shared entity directory after commit.
+            // Release the old scene's memory without deleting that directory.
             active_scene.deinitMemory(alloc.gpa);
         } else {
             active_scene.deinit(alloc.gpa, fs);
