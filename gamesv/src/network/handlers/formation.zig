@@ -376,8 +376,10 @@ pub fn onRenameFormationRequest(
     fs: *FileSystem,
     scene: *Scene,
 ) !void {
-    const idx: usize = @intCast(txn.message.FormationId - 1);
-    if (idx >= 20) return error.FormationIndexOutOfBounds;
+    if (txn.message.FormationId <= 0) return error.InvalidFormationId;
+    const idx = std.math.cast(usize, txn.message.FormationId - 1) orelse
+        return error.InvalidFormationId;
+    if (idx >= scene.formation_info.formations.len) return error.FormationIndexOutOfBounds;
     scene.formation_info.formations[idx].name = try alloc.gpa.dupe(u8, txn.message.Name);
     try scene.save(fs, alloc.gpa);
     try events.enqueue(.update_formations, .{});
