@@ -862,7 +862,14 @@ pub fn transferMainRoleState(
             }
         }
         if (result.basic_changed) {
+            const basic_info_path = try std.fmt.allocPrint(
+                alloc.arena,
+                "player/{d}/basic_info",
+                .{basic_comp.player_id},
+            );
+            const basic_snapshot = try snapshotRoleWeaponFile(alloc.arena, fs, basic_info_path);
             saveBasicInfo(fs, alloc.arena, basic_comp) catch |err| {
+                rollbackRoleWeaponFiles(fs, &.{}, &.{basic_snapshot});
                 basic_comp.info.selected_main_role_id = original_selected_role_id;
                 basic_comp.info.attributes.sex = original_gender;
                 return err;
@@ -1016,7 +1023,9 @@ pub fn transferMainRoleState(
         try saveBasicInfo(fs, alloc.arena, basic_comp);
     }
     if (result.formation_changed) {
-        try comp_util.saveStruct(fs, scene.?.formation_info, formation_info_path, alloc.arena);
+        if (scene) |scene_ptr| {
+            try comp_util.saveStruct(fs, scene_ptr.formation_info, formation_info_path, alloc.arena);
+        }
     }
 
     transfer_committed = true;
