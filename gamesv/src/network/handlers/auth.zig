@@ -169,7 +169,18 @@ pub fn handleLoginRequest(ac: AuthContext(pb.LoginRequest), arena: Allocator, fs
         }
 
         const basic_info = BasicInfo.newPlayer(account.sex);
-        try fs.writeFile(basic_info_path, try file_util.serializeZon(arena, basic_info));
+        const serialized = file_util.serializeZon(arena, basic_info) catch |err| {
+            Account.rollbackNewLink(arena, fs, ac.request.Account, account) catch |rollback_err| {
+                log.err("failed to roll back new account link after profile serialization failure: {t}", .{rollback_err});
+            };
+            return err;
+        };
+        fs.writeFile(basic_info_path, serialized) catch |err| {
+            Account.rollbackNewLink(arena, fs, ac.request.Account, account) catch |rollback_err| {
+                log.err("failed to roll back new account link after profile write failure: {t}", .{rollback_err});
+            };
+            return err;
+        };
     }
 
     try ac.respond(gpa, io, pb.LoginResponse{
