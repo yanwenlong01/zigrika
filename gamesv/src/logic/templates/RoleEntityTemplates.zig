@@ -283,6 +283,10 @@ pub fn createProjectorVisionEntity(
     if (net_id <= 0) return error.InvalidEntityId;
     if (scene.net_id_map.contains(net_id)) return error.EntityIdAlreadyExists;
 
+    // Every component is fully constructed before entering spawn. Once
+    // spawn receives this bundle it owns the slice, including on its own
+    // failure paths where it deinitializes the partially-created storage.
+    passive_skill_owned = true;
     const entity = try scene.spawnWithNetId(alloc.gpa, fs, net_id, .{
         Entity.ConfigComponent{
             .camp = 0,
@@ -326,9 +330,6 @@ pub fn createProjectorVisionEntity(
         Entity.VisionSkillComponent{},
         Entity.PassiveGaSkillComponent{ .skill_component_pb = passive_skill_slice },
     });
-    // Ownership transfers only after spawn succeeds. If spawn itself fails,
-    // the caller still owns and must free the passive-skill slice.
-    passive_skill_owned = true;
 
     // The entity is already present in the live scene and on disk. Any later
     // allocation or buff-construction failure must retire it before returning
