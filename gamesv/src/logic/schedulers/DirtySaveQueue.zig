@@ -89,15 +89,6 @@ pub fn flush(
         return;
     }
 
-    if (scene == null and
-        (queue.scene_instance_dirty or
-            queue.position_entity_ids.items.len != 0 or
-            queue.buff_entity_ids.items.len != 0))
-    {
-        queue.scheduleRetry(now_ms);
-        return error.SceneUnavailableForDirtySave;
-    }
-
     queue.flushPending(gpa, fs, role_comp, weapon_comp, scene, buff_timers, assets, now_ms) catch |err| {
         queue.scheduleRetry(now_ms);
         return err;
@@ -130,6 +121,13 @@ fn flushPending(
         const weapon_info = weapon_comp.weapon_map.getPtr(weapon_id) orelse continue;
         const path = try std.fmt.allocPrint(arena, "player/{}/weapon/{}", .{ weapon_comp.player_id, weapon_id });
         try comp_util.saveStruct(fs, weapon_info, path, arena);
+    }
+
+    // Player-component saves are independent of scene availability. Persist
+    // them first, then retain the complete queue if scene-specific work cannot
+    // be completed; repeated component writes are idempotent.
+    if (scene == null and queue.hasScenePending()) {
+        return error.SceneUnavailableForDirtySave;
     }
 
     if (scene) |scene_ref| {
@@ -194,12 +192,16 @@ pub fn saveAllBuffs(
     }
 }
 
-fn hasPending(queue: *const DirtySaveQueue) bool {
+fn hasScenePending(queue: *const DirtySaveQueue) bool {
     return queue.scene_instance_dirty or
-        queue.role_ids.items.len != 0 or
-        queue.weapon_ids.items.len != 0 or
         queue.position_entity_ids.items.len != 0 or
         queue.buff_entity_ids.items.len != 0;
+}
+
+fn hasPending(queue: *const DirtySaveQueue) bool {
+    return queue.hasScenePending() or
+        queue.role_ids.items.len != 0 or
+        queue.weapon_ids.items.len != 0;
 }
 
 fn clearRetainingCapacity(queue: *DirtySaveQueue) void {
@@ -272,6 +274,19 @@ test "all dirty paths arm one deadline and successful completion clears it" {
     queue.clearRetainingCapacity();
     try std.testing.expect(!queue.hasPending());
     try std.testing.expect(queue.flush_due_ms == null);
+}
+
+test "scene-specific pending state is distinguished from player-component saves" {
+    var queue: DirtySaveQueue = .{};
+    defer queue.deinit(std.testing.allocator);
+
+    try std.testing.expect(!queue.hasScenePending());
+    try queue.markRole(std.testing.allocator, 1, 100);
+    try queue.markWeapon(std.testing.allocator, 2, 100);
+    try std.testing.expect(!queue.hasScenePending());
+
+    try queue.markMovement(std.testing.allocator, .{ .index = 0, .net_id = 10 }, 100);
+    try std.testing.expect(queue.hasScenePending());
 }
 
 test "failed completion retains dirty state and schedules a stable retry" {
