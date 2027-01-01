@@ -77,7 +77,7 @@ const AuthMessageType = blk: {
     for (std.meta.declarations(@This())) |decl| {
         switch (@typeInfo(@TypeOf(@field(@This(), decl.name)))) {
             .@"fn" => |f| {
-                if (f.params.len != 5) continue;
+                if (f.params.len != 6) continue;
                 const Context = f.params[0].type.?;
 
                 if (!@hasDecl(Context, "Request")) continue;
