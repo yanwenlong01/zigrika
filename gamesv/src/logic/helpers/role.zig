@@ -109,15 +109,40 @@ pub fn ensureMainRoleRecord(
     try saveRoleInfo(fs, alloc.arena, role_comp, role_id);
 }
 
+fn findOwnedMainRoleId(configs: anytype, role_map: anytype, gender: i32) ?i32 {
+    for (configs) |config| {
+        if (config.Gender == gender and role_map.contains(config.Id)) return config.Id;
+    }
+    return null;
+}
+
+test "main-role selection never falls back to an owned role of another gender" {
+    const Config = struct {
+        Id: i32,
+        Gender: i32,
+    };
+    const configs = [_]Config{
+        .{ .Id = 1501, .Gender = 17 },
+        .{ .Id = 1502, .Gender = 23 },
+    };
+    var role_map: std.array_hash_map.Auto(i32, void) = .empty;
+    defer role_map.deinit(std.testing.allocator);
+    try role_map.put(std.testing.allocator, 1502, {});
+
+    try std.testing.expectEqual(@as(?i32, 1502), findOwnedMainRoleId(&configs, &role_map, 23));
+    try std.testing.expectEqual(@as(?i32, null), findOwnedMainRoleId(&configs, &role_map, 17));
+    try std.testing.expectEqual(@as(?i32, null), findOwnedMainRoleId(&configs, &role_map, 99));
+}
+
 fn currentMainRoleId(assets: *const Assets, role_comp: *PlayerRoleComponent, gender: i32) ?i32 {
     // Never substitute a protagonist from another gender when the selected
     // gender has no persisted role record. Such a fallback can silently put a
     // newly-created account into the wrong protagonist path.
-    for (assets.tables.main_role_config.items) |config| {
-        if (config.Gender == gender and role_comp.role_map.contains(config.Id)) return config.Id;
-    }
-
-    return null;
+    return findOwnedMainRoleId(
+        assets.tables.main_role_config.items,
+        &role_comp.role_map,
+        gender,
+    );
 }
 
 pub fn selectedMainRoleId(
