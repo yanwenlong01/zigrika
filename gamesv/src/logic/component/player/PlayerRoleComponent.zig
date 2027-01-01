@@ -126,7 +126,10 @@ pub fn init(
         defer dir.deinit();
 
         for (dir.entries) |entry| {
-            if (entry.kind != .file) continue;
+            // Role records are flat files named by role ID. Silently skipping
+            // nested directories or links can make a damaged existing save
+            // look like an empty first-login role directory.
+            if (entry.kind != .file) return error.InvalidRoleRecordEntry;
             const role_id = std.fmt.parseInt(i32, entry.basename(), 10) catch return error.InvalidRoleRecordFilename;
             const role = (try file_util.loadZon(
                 RoleInfo,
