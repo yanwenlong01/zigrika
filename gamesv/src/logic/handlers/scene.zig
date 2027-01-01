@@ -271,126 +271,6 @@ const SceneDataState = enum {
     existing,
 };
 
-const InitialSceneMarker = struct {
-    state: enum { in_progress, ready },
-    instance_id: i32,
-};
-
-fn initialSceneMarkerPath(arena: std.mem.Allocator, player_id: i32) ![]const u8 {
-    return try std.fmt.allocPrint(arena, "player/{d}/initial_scene_state", .{player_id});
-}
-
-fn writeInitialSceneMarker(
-    fs: *FileSystem,
-    arena: std.mem.Allocator,
-    player_id: i32,
-    marker: InitialSceneMarker,
-) !void {
-    const path = try initialSceneMarkerPath(arena, player_id);
-    try fs.writeFile(path, try file_util.serializeZon(arena, marker));
-}
-
-fn deleteDirectoryFiles(fs: *FileSystem, directory: []const u8) !void {
-    const dir = try fs.readDir(directory) orelse return;
-    defer dir.deinit();
-    for (dir.entries) |entry| {
-        if (entry.kind != .file) continue;
-        try fs.deleteFile(entry.path);
-    }
-}
-
-fn recoverInterruptedInitialScene(
-    fs: *FileSystem,
-    arena: std.mem.Allocator,
-    player_id: i32,
-) !?InitialSceneMarker {
-    const marker_path = try initialSceneMarkerPath(arena, player_id);
-    const marker = try file_util.loadZon(InitialSceneMarker, arena, arena, fs, "{s}", .{marker_path}) orelse return null;
-
-    switch (marker.state) {
-        .ready => return marker,
-        .in_progress => {
-            const scene_dir = try std.fmt.allocPrint(arena, "player/{d}/scene/{d}", .{ player_id, marker.instance_id });
-            const formation_path = try std.fmt.allocPrint(arena, "player/{d}/formation_info", .{player_id});
-            const explore_path = try std.fmt.allocPrint(arena, "player/{d}/explore_tools_info", .{player_id});
-            try deleteDirectoryFiles(fs, scene_dir);
-            try fs.deleteFile(formation_path);
-            try fs.deleteFile(explore_path);
-            try fs.deleteFile(marker_path);
-            return null;
-        },
-    }
-}
-
-fn validateInitialSceneMarker(marker: ?InitialSceneMarker, scene_state: SceneDataState) !void {
-    if (marker) |value| {
-        if (value.state == .ready and scene_state != .existing) return error.ReadyMarkerWithoutCompleteScene;
-    }
-}
-
-test "initial scene marker requires a complete persisted scene once ready" {
-    const ready: InitialSceneMarker = .{ .state = .ready, .instance_id = 8 };
-    try validateInitialSceneMarker(ready, .existing);
-    try std.testing.expectError(error.ReadyMarkerWithoutCompleteScene, validateInitialSceneMarker(ready, .new_player));
-    try std.testing.expectError(error.ReadyMarkerWithoutCompleteScene, validateInitialSceneMarker(ready, .new_instance));
-    try validateInitialSceneMarker(null, .new_player);
-}
-
-fn classifySceneData(
-    instance_present: bool,
-    formation_present: bool,
-    explore_tools_present: bool,
-) !SceneDataState {
-    if (formation_present != explore_tools_present) return error.IncompleteSceneData;
-
-    if (!formation_present) {
-        if (instance_present) return error.IncompleteSceneData;
-        return .new_player;
-    }
-
-    return if (instance_present) .existing else .new_instance;
-}
-
-fn inspect_scene_data(
-    fs: *FileSystem,
-    arena: std.mem.Allocator,
-    player_id: i32,
-    instance_id: i32,
-) !SceneDataState {
-    const instance_path = try std.fmt.allocPrint(arena, "player/{d}/scene/{d}/instance", .{ player_id, instance_id });
-    const formation_path = try std.fmt.allocPrint(arena, "player/{d}/formation_info", .{player_id});
-    const explore_tools_path = try std.fmt.allocPrint(arena, "player/{d}/explore_tools_info", .{player_id});
-
-    const instance_content = try fs.readFile(arena, instance_path);
-    const formation_content = try fs.readFile(arena, formation_path);
-    const explore_tools_content = try fs.readFile(arena, explore_tools_path);
-
-    if (instance_content) |content| {
-        if (content.len == 0) return error.EmptySceneDataFile;
-    }
-    if (formation_content) |content| {
-        if (content.len == 0) return error.EmptySceneDataFile;
-    }
-    if (explore_tools_content) |content| {
-        if (content.len == 0) return error.EmptySceneDataFile;
-    }
-
-    return try classifySceneData(
-        instance_content != null,
-        formation_content != null,
-        explore_tools_content != null,
-    );
-}
-
-test "scene data classification distinguishes new players from new instances" {
-    try std.testing.expectEqual(SceneDataState.new_player, try classifySceneData(false, false, false));
-    try std.testing.expectEqual(SceneDataState.new_instance, try classifySceneData(false, true, true));
-    try std.testing.expectEqual(SceneDataState.existing, try classifySceneData(true, true, true));
-    try std.testing.expectError(error.IncompleteSceneData, classifySceneData(true, false, false));
-    try std.testing.expectError(error.IncompleteSceneData, classifySceneData(false, true, false));
-    try std.testing.expectError(error.IncompleteSceneData, classifySceneData(false, false, true));
-}
-
 const SceneFileSnapshot = struct {
     path: []const u8,
     content: ?[]const u8,
@@ -491,9 +371,7 @@ pub fn onInitialSceneJoin(
 ) !void {
     const log = std.log.scoped(.initial_scene_join);
     const target_instance_id = scene_comp.last_scene_info.instance_id;
-    const previous_marker = try recoverInterruptedInitialScene(fs, alloc.arena, scene_comp.player_id);
     const scene_data_state = try inspect_scene_data(fs, alloc.arena, scene_comp.player_id, target_instance_id);
-    try validateInitialSceneMarker(previous_marker, scene_data_state);
     const is_first_scene = scene_data_state == .new_player;
 
     const now_ms = (Io.Clock.awake).now(io).toMilliseconds();
@@ -542,24 +420,15 @@ pub fn onInitialSceneJoin(
     const scene_dir_path = try std.fmt.allocPrint(alloc.arena, "{s}/scene/{d}", .{ player_root, target_instance_id });
 
     var scene_file_snapshots: std.ArrayList(SceneFileSnapshot) = .empty;
-    const marker_path = try initialSceneMarkerPath(alloc.arena, scene_comp.player_id);
     try scene_file_snapshots.append(alloc.arena, try snapshotSceneFile(alloc.arena, fs, basic_info_path));
     try scene_file_snapshots.append(alloc.arena, try snapshotSceneFile(alloc.arena, fs, formation_path));
     try scene_file_snapshots.append(alloc.arena, try snapshotSceneFile(alloc.arena, fs, explore_tools_path));
-    try scene_file_snapshots.append(alloc.arena, try snapshotSceneFile(alloc.arena, fs, marker_path));
     try snapshotDirectoryFiles(alloc.arena, fs, role_dir_path, &scene_file_snapshots);
     try snapshotDirectoryFiles(alloc.arena, fs, weapon_dir_path, &scene_file_snapshots);
     try snapshotDirectoryFiles(alloc.arena, fs, scene_dir_path, &scene_file_snapshots);
 
     var scene_data_committed = false;
     errdefer if (!scene_data_committed) rollbackDirectoryToSnapshot(fs, scene_dir_path, scene_file_snapshots.items);
-
-    if (is_first_scene) {
-        try writeInitialSceneMarker(fs, alloc.arena, scene_comp.player_id, .{
-            .state = .in_progress,
-            .instance_id = target_instance_id,
-        });
-    }
 
     var next_scene = try Scene.init(alloc.gpa, fs, player_id.id, instance_dungeon.Id);
     // A candidate scene does not own the persisted entity directory until the
@@ -656,16 +525,6 @@ pub fn onInitialSceneJoin(
     try next_buff_timers.ensureAllRegistered(alloc.gpa, &next_scene, assets, new_scene_now_ms);
     next_buff_timers.syncAllLeftDurations(&next_scene, new_scene_now_ms);
     try next_scene.save(fs, alloc.gpa);
-
-    // The ready marker is persisted only after all initial scene/profile files
-    // have been saved. A crash before this write leaves an in-progress marker
-    // that is safely recovered on the next login.
-    if (is_first_scene) {
-        try writeInitialSceneMarker(fs, alloc.arena, scene_comp.player_id, .{
-            .state = .ready,
-            .instance_id = target_instance_id,
-        });
-    }
 
     // Enqueue before the no-fail ownership swap. If enqueue fails, the old
     // scene remains active and the candidate is discarded by errdefer.
