@@ -1339,25 +1339,38 @@ pub fn resetRoles(
     // the old formation's entity IDs while its original entities were intact.
     replacement_entities_ready = true;
 
-    // Retire old entities only after all fallible replacement/payload building.
+    // Build the complete removal payload before deleting anything. No
+    // notification-list allocation should fail after retirement has begun.
+    for (removed_entity_ids.items) |entity_id| {
+        const entity_index = scene.net_id_map.get(entity_id) orelse continue;
+        const storage = scene.entities.get(entity_index);
+        if (storage.concomitant) |concomitant| {
+            for (concomitant.vision_entity_id) |concom_id| {
+                try remove_infos.append(alloc.gpa, .{ .EntityId = concom_id });
+            }
+            for (concomitant.custom_entity_ids) |concom_id| {
+                try remove_infos.append(alloc.gpa, .{ .EntityId = concom_id });
+            }
+        }
+        try remove_infos.append(alloc.gpa, .{ .EntityId = entity_id });
+    }
+    remove_notify.RemoveInfos = remove_infos;
+
+    // Retire old entities only after all replacement entities and all
+    // notification payloads have been prepared.
     for (removed_entity_ids.items) |entity_id| {
         const entity_index = scene.net_id_map.get(entity_id) orelse continue;
         const storage = scene.entities.get(entity_index);
         if (storage.concomitant) |concomitant| {
             for (concomitant.vision_entity_id) |concom_id| {
                 try scene.remove(alloc.gpa, fs, concom_id);
-                try remove_infos.append(alloc.gpa, .{ .EntityId = concom_id });
             }
             for (concomitant.custom_entity_ids) |concom_id| {
                 try scene.remove(alloc.gpa, fs, concom_id);
-                try remove_infos.append(alloc.gpa, .{ .EntityId = concom_id });
             }
         }
-
         try scene.remove(alloc.gpa, fs, entity_id);
-        try remove_infos.append(alloc.gpa, .{ .EntityId = entity_id });
     }
-    remove_notify.RemoveInfos = remove_infos;
 
     // Do not tell the client that the old formation entities are gone until
     // every replacement entity and every notification payload is ready.
