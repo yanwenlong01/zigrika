@@ -292,16 +292,21 @@ pub const Header = struct {
     };
 };
 
-test "login parameters accept an optional initial gender" {
+test "login parameters accept an optional unmodified gender value" {
     const with_gender = try parseQuery(
         LoginParameters,
-        "loginType=0&userId=local-a&userName=Local%20A&token=token-a&userData=0&sex=1",
+        "loginType=0&userId=local-a&userName=LocalA&token=token-a&userData=0&sex=23",
     );
-    try std.testing.expectEqual(@as(?i32, 1), with_gender.sex);
+    try std.testing.expectEqual(@as(?i32, 23), with_gender.sex);
 
     const without_gender = try parseQuery(
         LoginParameters,
         "loginType=0&userId=local-b&userName=LocalB&token=token-b&userData=0",
     );
     try std.testing.expectEqual(@as(?i32, null), without_gender.sex);
+
+    try std.testing.expectError(error.InvalidParameter, parseQuery(
+        LoginParameters,
+        "loginType=0&userId=local-c&userName=LocalC&token=token-c&userData=0&sex=invalid",
+    ));
 }
