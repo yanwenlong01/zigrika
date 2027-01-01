@@ -790,7 +790,7 @@ pub fn delete(
     }
 }
 
-const EntityRemovalPlan = struct {
+pub const EntityRemovalPlan = struct {
     affected_combine_ids: std.ArrayList(i64) = .empty,
     detach_count: usize = 0,
 
@@ -832,7 +832,7 @@ pub fn rollbackSpawn(scene: *Scene, gpa: Allocator, fs: *FileSystem, net_id: i64
     }
 }
 
-const EntityFileSnapshot = struct {
+pub const EntityFileSnapshot = struct {
     path: []const u8,
     content: []const u8,
 };
