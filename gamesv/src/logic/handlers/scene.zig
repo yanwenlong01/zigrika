@@ -354,6 +354,57 @@ fn containsWeaponSnapshot(snapshots: []const WeaponMemorySnapshot, incr_id: i32)
     return false;
 }
 
+test "first scene rollback restores selected role and weapon ownership in memory" {
+    var role_map: std.array_hash_map.Auto(i32, RoleInfo) = .empty;
+    defer role_map.deinit(std.testing.allocator);
+    try role_map.put(std.testing.allocator, 1501, .{ .weapon = 7 });
+
+    var weapon_map: std.array_hash_map.Auto(i32, WeaponItem) = .empty;
+    defer weapon_map.deinit(std.testing.allocator);
+    try weapon_map.put(std.testing.allocator, 7, .{ .id = 2101, .role_id = 1501 });
+
+    var basic_comp: PlayerBasicComponent = .{ .player_id = 1, .info = .{} };
+    basic_comp.info.selected_main_role_id = 1501;
+
+    var role_comp: PlayerRoleComponent = .{
+        .player_id = 1,
+        .role_map = role_map,
+        .equipment_map = .empty,
+    };
+    var weapon_comp: PlayerWeaponComponent = .{
+        .player_id = 1,
+        .weapon_map = weapon_map,
+    };
+
+    role_comp.role_map.getPtr(1501).?.weapon = 8;
+    weapon_comp.weapon_map.getPtr(7).?.role_id = null;
+    try weapon_comp.weapon_map.put(std.testing.allocator, 8, .{ .id = 2102, .role_id = 1501 });
+    basic_comp.info.selected_main_role_id = 1502;
+
+    const role_snapshots = [_]RoleWeaponMemorySnapshot{.{ .role_id = 1501, .weapon_id = 7 }};
+    const weapon_snapshots = [_]WeaponMemorySnapshot{.{
+        .incr_id = 7,
+        .item = .{ .id = 2101, .role_id = 1501 },
+    }};
+    var scratch_keys: [2]i32 = undefined;
+
+    restoreFirstSceneMemory(
+        &basic_comp,
+        &role_comp,
+        &weapon_comp,
+        1501,
+        &role_snapshots,
+        &weapon_snapshots,
+        &scratch_keys,
+    );
+
+    try std.testing.expectEqual(@as(i32, 1501), basic_comp.info.selected_main_role_id);
+    try std.testing.expectEqual(@as(i32, 7), role_comp.role_map.get(1501).?.weapon);
+    try std.testing.expectEqual(@as(usize, 1), weapon_comp.weapon_map.count());
+    try std.testing.expectEqual(@as(?i32, 1501), weapon_comp.weapon_map.get(7).?.role_id);
+    try std.testing.expect(!weapon_comp.weapon_map.contains(8));
+}
+
 fn restoreFirstSceneMemory(
     basic_comp: *PlayerBasicComponent,
     role_comp: *PlayerRoleComponent,
