@@ -13,7 +13,7 @@ const Allocator = std.mem.Allocator;
 const FileSystem = common.FileSystem;
 
 entity_id: struct { net_id: i64 },
-config: @import("ConfigComponent.zig"),
+config: ConfigComponent,
 position: ?@import("PositionComponent.zig") = null,
 player_id: ?@import("PlayerIDComponent.zig") = null,
 visible: ?@import("VisibleMarker.zig") = null,
