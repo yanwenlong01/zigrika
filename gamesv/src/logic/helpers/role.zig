@@ -1484,7 +1484,7 @@ const RoleEntityRollbackContext = struct {
     fs: *FileSystem,
 };
 
-fn rollbackRoleSceneEntity(context: *RoleEntityRollbackContext, entity_id: i64) !void {
+fn rollbackRoleSceneEntity(context: *const RoleEntityRollbackContext, entity_id: i64) !void {
     try context.scene.rollbackSpawn(context.gpa, context.fs, entity_id);
 }
 
@@ -1654,7 +1654,7 @@ pub fn resetRoles(
     var new_entity_ids: [3]i64 = undefined;
     var new_entity_count: usize = 0;
     var replacement_entities_ready = false;
-    var rollback_context = RoleEntityRollbackContext{
+    const rollback_context = RoleEntityRollbackContext{
         .scene = scene,
         .gpa = alloc.gpa,
         .fs = fs,
