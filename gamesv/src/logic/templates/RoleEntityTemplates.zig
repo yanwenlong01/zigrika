@@ -411,7 +411,11 @@ pub fn createRoleEntity(
     var ornament_born_buff_ids_owned_by_caller = true;
     errdefer if (ornament_born_buff_ids_owned_by_caller) alloc.gpa.free(ornament_born_buff_ids);
 
-    const formation = scene.formation_info.formations[@intCast(scene.formation_info.cur_formation)];
+    const formation_index = std.math.cast(usize, scene.formation_info.cur_formation) orelse
+        return error.InvalidCurrentFormation;
+    if (formation_index >= scene.formation_info.formations.len) return error.InvalidCurrentFormation;
+    if (scene.instance.players.len == 0) return error.ScenePlayerSpawnPositionMissing;
+    const formation = scene.formation_info.formations[formation_index];
     const is_cur_role = formation.cur_role == role;
     const be_hit_state_machine = Assets.DataTables.RoleBeHitMap.stateMachineName(
         assets.tables.role_be_hit_map.getDataById(role),
