@@ -232,11 +232,64 @@ fn isPathWithinTree(path: []const u8, tree_path: []const u8) bool {
     return path[tree_path.len] == '/';
 }
 
+fn removeCachedTreeEntries(
+    gpa: Allocator,
+    map: *std.StringArrayHashMapUnmanaged(FileEntry),
+    tree_path: []const u8,
+) void {
+    var index: usize = 0;
+    while (index < map.count()) {
+        const key = map.keys()[index];
+        if (!isPathWithinTree(key, tree_path)) {
+            index += 1;
+            continue;
+        }
+
+        const removed = map.fetchSwapRemove(key) orelse unreachable;
+        gpa.free(removed.key);
+        if (removed.value.content) |content| gpa.free(content);
+    }
+}
+
 test "filesystem tree membership requires a path boundary" {
     try std.testing.expect(isPathWithinTree("player/1/scene/2/entity/3/role", "player/1/scene/2/entity/3"));
     try std.testing.expect(isPathWithinTree("player/1/scene/2/entity/3", "player/1/scene/2/entity/3"));
     try std.testing.expect(!isPathWithinTree("player/1/scene/2/entity/30/role", "player/1/scene/2/entity/3"));
     try std.testing.expect(!isPathWithinTree("player/1/scene/2/entity", "player/1/scene/2/entity/3"));
+}
+
+test "filesystem tree deletion invalidates descendants but preserves sibling cache entries" {
+    const allocator = std.testing.allocator;
+    var map: std.StringArrayHashMapUnmanaged(FileEntry) = .empty;
+    defer {
+        var iterator = map.iterator();
+        while (iterator.next()) |entry| {
+            allocator.free(entry.key_ptr.*);
+            if (entry.value_ptr.content) |content| allocator.free(content);
+        }
+        map.deinit(allocator);
+    }
+
+    const entries = [_][]const u8{
+        "player/1/scene/2/entity/3/role",
+        "player/1/scene/2/entity/3/weapon",
+        "player/1/scene/2/entity/30/role",
+        "player/1/scene/2/formation_info",
+    };
+    for (entries) |path| {
+        try map.put(allocator, try allocator.dupe(u8, path), .{
+            .content = try allocator.dupe(u8, "cached"),
+            .mtime = 0,
+        });
+    }
+
+    removeCachedTreeEntries(allocator, &map, "player/1/scene/2/entity/3");
+
+    try std.testing.expectEqual(@as(usize, 2), map.count());
+    try std.testing.expect(map.contains("player/1/scene/2/entity/30/role"));
+    try std.testing.expect(map.contains("player/1/scene/2/formation_info"));
+    try std.testing.expect(!map.contains("player/1/scene/2/entity/3/role"));
+    try std.testing.expect(!map.contains("player/1/scene/2/entity/3/weapon"));
 }
 
 /// Delete a directory tree and invalidate every cached file below it.
@@ -251,18 +304,7 @@ pub fn deleteTree(fs: *FileSystem, path: []const u8) !void {
         else => return err,
     };
 
-    var index: usize = 0;
-    while (index < fs.map.count()) {
-        const key = fs.map.keys()[index];
-        if (!isPathWithinTree(key, path)) {
-            index += 1;
-            continue;
-        }
-
-        const removed = fs.map.fetchSwapRemove(key) orelse unreachable;
-        fs.gpa.free(removed.key);
-        if (removed.value.content) |content| fs.gpa.free(content);
-    }
+    removeCachedTreeEntries(fs.gpa, &fs.map, path);
 }
 
 pub const Changes = struct {
