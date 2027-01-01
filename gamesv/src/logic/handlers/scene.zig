@@ -329,31 +329,6 @@ pub fn onInitialSceneJoin(
     const target_instance_id = scene_comp.last_scene_info.instance_id;
     const scene_data_state = try inspect_scene_data(fs, alloc.arena, scene_comp.player_id, target_instance_id);
 
-    // Snapshot every scene file that Scene.init() may create and Scene.save()
-    // may replace. If preparation or event enqueue fails, restore the exact
-    // prior state, including the distinction between absent and existing files.
-    const instance_path = try std.fmt.allocPrint(
-        alloc.arena,
-        "player/{d}/scene/{d}/instance",
-        .{ scene_comp.player_id, target_instance_id },
-    );
-    const formation_path = try std.fmt.allocPrint(
-        alloc.arena,
-        "player/{d}/formation_info",
-        .{scene_comp.player_id},
-    );
-    const explore_tools_path = try std.fmt.allocPrint(
-        alloc.arena,
-        "player/{d}/explore_tools_info",
-        .{scene_comp.player_id},
-    );
-    const scene_file_snapshots = [_]SceneFileSnapshot{
-        try snapshotSceneFile(alloc.arena, fs, instance_path),
-        try snapshotSceneFile(alloc.arena, fs, formation_path),
-        try snapshotSceneFile(alloc.arena, fs, explore_tools_path),
-    };
-    var scene_data_committed = false;
-    errdefer if (!scene_data_committed) rollbackSceneFiles(fs, &scene_file_snapshots);
     const now_ms = (Io.Clock.awake).now(io).toMilliseconds();
 
     // Persist the active scene before preparing its replacement. Keep the
@@ -388,6 +363,31 @@ pub fn onInitialSceneJoin(
         );
         return error.InstanceDungeonNotFound;
     };
+
+    // Snapshot after flushing the active scene: rollback must preserve those
+    // legitimate saves while undoing only candidate-scene writes.
+    const instance_path = try std.fmt.allocPrint(
+        alloc.arena,
+        "player/{d}/scene/{d}/instance",
+        .{ scene_comp.player_id, target_instance_id },
+    );
+    const formation_path = try std.fmt.allocPrint(
+        alloc.arena,
+        "player/{d}/formation_info",
+        .{scene_comp.player_id},
+    );
+    const explore_tools_path = try std.fmt.allocPrint(
+        alloc.arena,
+        "player/{d}/explore_tools_info",
+        .{scene_comp.player_id},
+    );
+    const scene_file_snapshots = [_]SceneFileSnapshot{
+        try snapshotSceneFile(alloc.arena, fs, instance_path),
+        try snapshotSceneFile(alloc.arena, fs, formation_path),
+        try snapshotSceneFile(alloc.arena, fs, explore_tools_path),
+    };
+    var scene_data_committed = false;
+    errdefer if (!scene_data_committed) rollbackSceneFiles(fs, &scene_file_snapshots);
 
     var next_scene = try Scene.init(alloc.gpa, fs, player_id.id, instance_dungeon.Id);
     // A candidate scene does not own the persisted entity directory until the
