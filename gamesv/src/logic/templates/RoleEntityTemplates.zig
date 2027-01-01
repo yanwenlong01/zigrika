@@ -591,8 +591,10 @@ pub fn createRoleEntity(
         for (summon_cfg.BornBuffId) |buff_id| {
             try concomitant_buff_ids.put(alloc.gpa, buff_id, {});
         }
-        for (0..Assets.DataTables.SummonCfg.getConcomCount(role) orelse 1) |_| {
-            try concomitants.append(alloc.gpa, try createConcomitantEntity(
+        const concomitant_count = Assets.DataTables.SummonCfg.getConcomCount(role) orelse 1;
+        try concomitants.ensureUnusedCapacity(alloc.gpa, concomitant_count);
+        for (0..concomitant_count) |_| {
+            const concomitant = try createConcomitantEntity(
                 fs,
                 scene,
                 alloc,
@@ -603,7 +605,8 @@ pub fn createRoleEntity(
                 template_config,
                 role,
                 entity.net_id,
-            ));
+            );
+            concomitants.appendAssumeCapacity(concomitant);
         }
     }
 
