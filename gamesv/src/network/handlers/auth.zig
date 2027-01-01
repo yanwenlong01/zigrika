@@ -141,20 +141,6 @@ fn playerHasPersistedFiles(fs: *FileSystem, arena: Allocator, player_id: i32) !b
     return false;
 }
 
-test "new player directory detection distinguishes empty accounts from existing progress" {
-    // The helper's file predicate is exercised by integration tests against an
-    // isolated FileSystem; this unit test locks down the empty-directory rule.
-    try std.testing.expect(!hasPlayerFilesInEntries(&.{}));
-    try std.testing.expect(hasPlayerFilesInEntries(&.{.file}));
-}
-
-fn hasPlayerFilesInEntries(kinds: []const std.fs.File.Kind) bool {
-    for (kinds) |kind| {
-        if (kind == .file) return true;
-    }
-    return false;
-}
-
 pub fn handleLoginRequest(ac: AuthContext(pb.LoginRequest), arena: Allocator, fs: *FileSystem, gpa: Allocator, io: Io) !void {
     const log = std.log.scoped(.login);
     log.debug("login request: account_present: {}", .{ac.request.Account.len != 0});
