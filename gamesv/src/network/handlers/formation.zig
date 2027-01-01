@@ -115,7 +115,7 @@ pub fn onUpdateFormationRequest(
             _ = weapon_comp.weapon_map.get(role_info.weapon) orelse return error.FormationWeaponNotFound;
         }
     }
-    if (current_formation_count != 1) return error.InvalidCurrentFormationCount;
+    if (current_formation_count > 1) return error.MultipleCurrentFormations;
 
     const old_formation_index = std.math.cast(usize, scene.formation_info.cur_formation) orelse
         return error.InvalidCurrentFormation;
