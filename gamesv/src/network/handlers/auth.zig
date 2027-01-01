@@ -254,13 +254,32 @@ pub fn handleReconnectRequest(ac: AuthContext(pb.ReconnectRequest), arena: Alloc
     };
 }
 
-pub fn handleEnterGameRequest(ac: AuthContext(pb.EnterGameRequest), _: Allocator, fs: *FileSystem, gpa: Allocator, io: Io) !void {
+fn hasAuthenticatedPlayer(player_id: ?i32) bool {
+    return if (player_id) |id| id > 0 else false;
+}
+
+test "enter-game transition requires an authenticated positive player ID" {
+    try std.testing.expect(!hasAuthenticatedPlayer(null));
+    try std.testing.expect(!hasAuthenticatedPlayer(0));
+    try std.testing.expect(!hasAuthenticatedPlayer(-1));
+    try std.testing.expect(hasAuthenticatedPlayer(12345));
+}
+
+pub fn handleEnterGameRequest(ac: AuthContext(pb.EnterGameRequest), _: Allocator, _: *FileSystem, gpa: Allocator, io: Io) !void {
     const log = std.log.scoped(.enter_game);
     log.debug("request: {}", .{ac.request});
 
-    _ = fs;
+    if (!hasAuthenticatedPlayer(ac.player_id.*)) {
+        try ac.respond(gpa, io, pb.EnterGameResponse{
+            .ErrorCode = .InvalidUserId,
+        });
+        return;
+    }
+
     ac.enter.* = true; // switch state
-    try ac.respond(gpa, io, pb.EnterGameResponse{});
+    try ac.respond(gpa, io, pb.EnterGameResponse{
+        .ErrorCode = .Success,
+    });
 }
 
 fn issueReconnectToken(arena: Allocator, fs: *FileSystem, player_id: i32) ![]const u8 {
