@@ -774,7 +774,10 @@ pub fn delete(
         "player/{d}/scene/{d}/entity/{d}",
         .{ player_id, scene_id, net_id },
     );
-    try fs.root_dir.deleteTree(fs.io, path);
+    fs.root_dir.deleteTree(fs.io, path) catch |err| switch (err) {
+        error.FileNotFound => {},
+        else => return err,
+    };
 
     try fs.map_lock.lock(fs.io);
     defer fs.map_lock.unlock(fs.io);
