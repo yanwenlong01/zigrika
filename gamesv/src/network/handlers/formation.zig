@@ -120,6 +120,13 @@ pub fn onUpdateFormationRequest(
     const old_formation_index = std.math.cast(usize, scene.formation_info.cur_formation) orelse
         return error.InvalidCurrentFormation;
     if (old_formation_index >= scene.formation_info.formations.len) return error.InvalidCurrentFormation;
+    if (current_formation_count == 0) {
+        for (txn.message.Formations.items) |fight_formation| {
+            const idx = std.math.cast(usize, fight_formation.FormationId - 1) orelse
+                return error.InvalidFormationId;
+            if (idx == old_formation_index) return error.CurrentFormationCannotBeMarkedInactive;
+        }
+    }
 
     for (txn.message.Formations.items) |fight_formation| {
         const idx: usize = @intCast(fight_formation.FormationId - 1);
