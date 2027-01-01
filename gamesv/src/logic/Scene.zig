@@ -199,11 +199,11 @@ pub fn Query(comptime types: []const type) type {
 pub fn clear_entities(scene: *Scene, arena: *std.heap.ArenaAllocator, fs: *FileSystem) !void {
     const entity_dir = try std.fmt.allocPrint(
         arena.allocator(),
-        "state/player/{d}/scene/{d}/entity",
+        "player/{d}/scene/{d}/entity",
         .{ scene.player_id, scene.instance_id },
     );
 
-    try std.Io.Dir.cwd().deleteTree(fs.io, entity_dir);
+    try fs.deleteTree(entity_dir);
 }
 
 pub fn init(
