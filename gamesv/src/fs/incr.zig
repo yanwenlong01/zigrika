@@ -33,3 +33,32 @@ pub fn nextStartingAt(comptime T: type, fs: *FileSystem, counter_file: []const u
     try lock.unlock(std.fmt.bufPrint(fmt_buf[0..], "{}\n", .{id + 1}) catch unreachable);
     return id;
 }
+
+pub fn ensureAtLeast(comptime T: type, fs: *FileSystem, counter_file: []const u8, next_id: T) !void {
+    if (next_id <= 1) return;
+
+    try fs.counter_lock.lock(fs.io);
+    defer fs.counter_lock.unlock(fs.io);
+
+    var fmt_buf: [64]u8 = undefined;
+    if (try fs.lockFile(counter_file)) |lock_value| {
+        var lock = lock_value;
+        var tokens = std.mem.tokenizeAny(u8, lock.content, " \r\n");
+        const current_id = std.fmt.parseInt(T, tokens.next() orelse {
+            try lock.unlock(null);
+            return error.InvalidCounterFile;
+        }, 10) catch {
+            try lock.unlock(null);
+            return error.InvalidCounterFile;
+        };
+
+        if (current_id < next_id) {
+            try lock.unlock(std.fmt.bufPrint(fmt_buf[0..], "{}\n", .{next_id}));
+        } else {
+            try lock.unlock(null);
+        }
+        return;
+    }
+
+    try fs.writeFile(counter_file, std.fmt.bufPrint(fmt_buf[0..], "{}\n", .{next_id}) catch unreachable);
+}
