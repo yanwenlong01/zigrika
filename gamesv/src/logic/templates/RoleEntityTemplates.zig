@@ -387,6 +387,8 @@ pub fn createRoleEntity(
         role_info.role_skin_id,
         alloc.gpa,
     );
+    var ornament_ids_owned_by_caller = true;
+    errdefer if (ornament_ids_owned_by_caller) alloc.gpa.free(ornament_ids);
 
     // ornaments!!!!
     var ornament_buffs = try CosmeticsHelper.buildOrnamentBuffsForIds(assets, ornament_ids, alloc.gpa);
@@ -405,6 +407,8 @@ pub fn createRoleEntity(
     }
 
     const ornament_born_buff_ids = try CosmeticsHelper.buildOrnamentBornBuffIdsForIds(assets, ornament_ids, alloc.gpa);
+    var ornament_born_buff_ids_owned_by_caller = true;
+    errdefer if (ornament_born_buff_ids_owned_by_caller) alloc.gpa.free(ornament_born_buff_ids);
 
     const formation = scene.formation_info.formations[@intCast(scene.formation_info.cur_formation)];
     const is_cur_role = formation.cur_role == role;
@@ -418,6 +422,10 @@ pub fn createRoleEntity(
     var concomitants: std.ArrayList(Entity) = .empty;
     defer concomitants.deinit(alloc.gpa);
 
+    // Ownership of ornament_ids transfers to the component storage as soon
+    // as spawn receives the component bundle. Scene.spawn deinitializes that
+    // storage itself if its insertion or persistence phase fails.
+    ornament_ids_owned_by_caller = false;
     const entity = try scene.spawn(alloc.gpa, fs, .{
         Entity.PlayerBattleBinder{
             .player_entity_id = 1,
@@ -640,6 +648,8 @@ pub fn createRoleEntity(
     }
     alloc.gpa.free(fight_buff_infos);
     const fight_buff_infos_filtered = try filtered.toOwnedSlice(alloc.gpa);
+    var fight_buff_infos_filtered_owned_by_caller = true;
+    errdefer if (fight_buff_infos_filtered_owned_by_caller) alloc.gpa.free(fight_buff_infos_filtered);
 
     const vision_skills = try echo_comp.buildVisionSkills(
         alloc.gpa,
@@ -697,7 +707,9 @@ pub fn createRoleEntity(
     vision_skills_owned_by_caller = false;
 
     slice.items(.buffs)[entity.index].?.fight_buff_infos = fight_buff_infos_filtered;
+    fight_buff_infos_filtered_owned_by_caller = false;
     slice.items(.buffs)[entity.index].?.born_buff_ids = ornament_born_buff_ids;
+    ornament_born_buff_ids_owned_by_caller = false;
     slice.items(.buffs)[entity.index].?.born_message_id = entity.net_id;
     slice.items(.passive_ga_skill)[entity.index].?.skill_component_pb = try passive_skills.toOwnedSlice(alloc.gpa);
     slice.items(.concomitant)[entity.index].?.custom_entity_ids = blk: {
