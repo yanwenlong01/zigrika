@@ -1317,6 +1317,24 @@ test "formation snapshot restores only selected slots after replacement preparat
     try std.testing.expectEqual(@as(i64, 9303), formation.roles[2].?.entity_id);
 }
 
+test "formation rollback does not apply an old entity ID to a different role in the same slot" {
+    const original: FormationInfo.Formation = .{
+        .roles = .{
+            .{ .role_id = 101, .entity_id = 9001 },
+            null,
+            null,
+        },
+    };
+    const snapshot = RoleResetFormationSnapshot.capture(&original, null);
+    var changed = original;
+    changed.roles[0] = .{ .role_id = 202, .entity_id = 9202 };
+
+    snapshot.restore(&changed);
+
+    try std.testing.expectEqual(@as(i32, 202), changed.roles[0].?.role_id);
+    try std.testing.expectEqual(@as(i64, 9202), changed.roles[0].?.entity_id);
+}
+
 test "formation snapshot captures every occupied slot when no role filter is supplied" {
     const formation: FormationInfo.Formation = .{
         .roles = .{
