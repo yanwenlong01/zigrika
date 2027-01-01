@@ -342,16 +342,20 @@ pub fn onInitialSceneJoin(
     io: Io,
 ) !void {
     const log = std.log.scoped(.initial_scene_join);
-    const scene_data_state = try inspect_scene_data(fs, alloc.arena, scene_comp.player_id, scene_comp.last_scene_info.instance_id);
+    const target_instance_id = scene_comp.last_scene_info.instance_id;
+    const scene_data_state = try inspect_scene_data(fs, alloc.arena, scene_comp.player_id, target_instance_id);
     var scene_data_committed = false;
     errdefer if (!scene_data_committed) rollbackNewSceneData(
         fs,
         scene_comp.player_id,
-        scene_comp.last_scene_info.instance_id,
+        target_instance_id,
         scene_data_state,
     );
     const now_ms = (Io.Clock.awake).now(io).toMilliseconds();
 
+    // Persist the active scene before preparing its replacement. Keep the
+    // current in-memory scene and its timer scheduler alive until the candidate
+    // scene has been fully initialized, saved, and queued for transition.
     if (cur_scene.*) |*active_scene| {
         try DirtySaveQueue.saveAllBuffs(
             alloc.gpa,
@@ -374,27 +378,20 @@ pub fn onInitialSceneJoin(
         now_ms,
     );
 
-    if (cur_scene.*) |*scene| {
-        scene.deinit(alloc.gpa, fs);
-        cur_scene.* = null;
-    }
-    buff_timers.reset(alloc.gpa);
-
-    const instance_dungeon = assets.tables.instance_dungeon.getDataById(scene_comp.last_scene_info.instance_id) orelse {
-        // TODO: fallback to default instance id?
+    const instance_dungeon = assets.tables.instance_dungeon.getDataById(target_instance_id) orelse {
         log.err(
             "player({d}) last scene instance id {d} doesn't exist",
-            .{ player_id.id, scene_comp.last_scene_info.instance_id },
+            .{ player_id.id, target_instance_id },
         );
-        return;
+        return error.InstanceDungeonNotFound;
     };
 
-    var scene = try Scene.init(alloc.gpa, fs, player_id.id, instance_dungeon.Id);
-    errdefer scene.deinit(alloc.gpa, fs);
+    var next_scene = try Scene.init(alloc.gpa, fs, player_id.id, instance_dungeon.Id);
+    errdefer next_scene.deinit(alloc.gpa, fs);
 
-    if (scene.instance.players.len == 0) {
-        scene.instance.players = try alloc.gpa.alloc(SceneInstance.Player, 1);
-        scene.instance.players[0] = .{
+    if (next_scene.instance.players.len == 0) {
+        next_scene.instance.players = try alloc.gpa.alloc(SceneInstance.Player, 1);
+        next_scene.instance.players[0] = .{
             .id = player_id.id,
             .location = event.data.location orelse .{
                 @floatFromInt(instance_dungeon.BornPosition[0]),
@@ -409,7 +406,7 @@ pub fn onInitialSceneJoin(
         };
     } else {
         var existing_player: ?*SceneInstance.Player = null;
-        for (scene.instance.players) |*scene_player| {
+        for (next_scene.instance.players) |*scene_player| {
             if (scene_player.id == player_id.id) {
                 existing_player = scene_player;
                 break;
@@ -429,8 +426,7 @@ pub fn onInitialSceneJoin(
 
     if (scene_data_state == .new_player) {
         // The first Scene. Basic data should be initialized.
-
-        scene.explore_tools_info.unlocked_explore_skills = blk: {
+        next_scene.explore_tools_info.unlocked_explore_skills = blk: {
             var list: std.ArrayList(i32) = .empty;
             for (assets.tables.explore_tools.items) |tool| {
                 if (tool.Authorization.map.entries.len == 0) {
@@ -440,7 +436,7 @@ pub fn onInitialSceneJoin(
             break :blk try list.toOwnedSlice(alloc.gpa);
         };
 
-        scene.explore_tools_info.roulette = blk: {
+        next_scene.explore_tools_info.roulette = blk: {
             const default_roulette: []const i32 = &.{ 6002, 1001, 1007 };
             const additional_roulette: []const i32 = &.{ 1015, 1029, 1009 };
 
@@ -459,22 +455,41 @@ pub fn onInitialSceneJoin(
             break :blk try list.toOwnedSlice(alloc.gpa);
         };
 
-        scene.explore_tools_info.motorcycle_roulette = try alloc.gpa.dupe(i32, &[_]i32{ 6001, 6003, 6007, 6011, 6012, 6020, 0, 0 });
+        next_scene.explore_tools_info.motorcycle_roulette = try alloc.gpa.dupe(i32, &[_]i32{ 6001, 6003, 6007, 6011, 6012, 6020, 0, 0 });
     }
 
-    try ensureValidFormation(&scene.formation_info, role_comp, weapon_comp);
+    try ensureValidFormation(&next_scene.formation_info, role_comp, weapon_comp);
 
+    var next_buff_timers: BuffTimerScheduler = .{};
+    errdefer next_buff_timers.deinit(alloc.gpa);
     const new_scene_now_ms = (Io.Clock.awake).now(io).toMilliseconds();
-    try buff_timers.ensureAllRegistered(alloc.gpa, &scene, assets, new_scene_now_ms);
-    buff_timers.syncAllLeftDurations(&scene, new_scene_now_ms);
-    try scene.save(fs, alloc.gpa);
+    try next_buff_timers.ensureAllRegistered(alloc.gpa, &next_scene, assets, new_scene_now_ms);
+    next_buff_timers.syncAllLeftDurations(&next_scene, new_scene_now_ms);
+    try next_scene.save(fs, alloc.gpa);
+
+    // Enqueue before the no-fail ownership swap. If enqueue fails, the old
+    // scene remains active and the candidate is discarded by errdefer.
     try events.enqueue(.scene_switch, .{
         .pending_flow = event.data.pending_flow,
     });
-    cur_scene.* = scene;
+
+    if (cur_scene.*) |*active_scene| {
+        if (active_scene.instance_id == next_scene.instance_id) {
+            // Scene.init clears the shared transient entity directory for this
+            // instance. Do not let old-scene teardown delete the candidate's
+            // newly saved entity files a second time.
+            active_scene.deinitMemory(alloc.gpa);
+        } else {
+            active_scene.deinit(alloc.gpa, fs);
+        }
+    }
+
+    buff_timers.reset(alloc.gpa);
+    buff_timers.* = next_buff_timers;
+    next_buff_timers = .{};
+    cur_scene.* = next_scene;
     scene_data_committed = true;
 }
-
 pub fn notifyJoinScene(
     event: EventQueue.Dequeue(.scene_switch),
     events: *EventQueue,
