@@ -51,29 +51,44 @@ pub fn init(
 pub fn deinit(s: *State, gpa: Allocator, io: Io, fs: *FileSystem) void {
     const now_ms = (Io.Clock.awake).now(io).toMilliseconds();
     if (s.scene) |*scene| {
-        DirtySaveQueue.saveAllBuffs(
+        var buff_save_attempt: usize = 0;
+        while (buff_save_attempt < 3) : (buff_save_attempt += 1) {
+            DirtySaveQueue.saveAllBuffs(
+                gpa,
+                fs,
+                scene,
+                &s.buff_timers,
+                s.assets,
+                now_ms,
+            ) catch |err| {
+                if (buff_save_attempt == 2) {
+                    log.err("failed to save buff durations after 3 cleanup attempts: {t}", .{err});
+                }
+                continue;
+            };
+            break;
+        }
+    }
+
+    var dirty_save_attempt: usize = 0;
+    while (dirty_save_attempt < 3) : (dirty_save_attempt += 1) {
+        s.dirty_saves.flush(
             gpa,
             fs,
-            scene,
+            &s.player_components.role,
+            &s.player_components.weapon,
+            if (s.scene) |*scene| scene else null,
             &s.buff_timers,
             s.assets,
             now_ms,
         ) catch |err| {
-            log.err("failed to save buff durations during session cleanup: {t}", .{err});
+            if (dirty_save_attempt == 2) {
+                log.err("failed to flush dirty saves after 3 cleanup attempts: {t}", .{err});
+            }
+            continue;
         };
+        break;
     }
-    s.dirty_saves.flush(
-        gpa,
-        fs,
-        &s.player_components.role,
-        &s.player_components.weapon,
-        if (s.scene) |*scene| scene else null,
-        &s.buff_timers,
-        s.assets,
-        now_ms,
-    ) catch |err| {
-        log.err("failed to flush dirty saves during session cleanup: {t}", .{err});
-    };
 
     s.dirty_saves.deinit(gpa);
     s.buff_timers.deinit(gpa);
