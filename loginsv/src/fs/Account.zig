@@ -36,9 +36,10 @@ fn identityMatches(account: Account, user_id: []const u8, token: []const u8) boo
 }
 
 fn resolveAccountSex(existing_sex: i32, requested_sex: ?i32) i32 {
-    // The login service stores the latest explicit selection until the game
-    // profile exists. Once a profile is persisted, gamesv treats its gender as
-    // authoritative and reconciles it through the player/account link.
+    // Keep the latest explicit selection available for first-profile
+    // creation and for correcting a rejected pre-profile selection. If a game
+    // profile already exists, gamesv treats that persisted gender as
+    // authoritative rather than trusting this login-service value.
     return requested_sex orelse existing_sex;
 }
 
