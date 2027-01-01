@@ -773,7 +773,7 @@ pub fn ensureRoleWeapon(
         return err;
     };
     PlayerWeaponComponent.saveAll(alloc.gpa, fs, weapon_comp.player_id, weapon_comp.weapon_map) catch |err| {
-        rollbackRoleWeaponFiles(fs, weapon_directory, file_snapshots.items);
+        rollbackRoleWeaponFiles(fs, &.{weapon_directory}, file_snapshots.items);
         restoreRoleWeaponMemory(
             role_info,
             weapon_comp,
