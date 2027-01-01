@@ -36,10 +36,10 @@ test "role directory recovery never treats existing or damaged player data as a 
 
 fn hasPersistedSceneProgress(fs: *FileSystem, arena: Allocator, player_id: i32) !bool {
     const formation_path = try std.fmt.allocPrint(arena, "player/{d}/formation_info", .{player_id});
-    if (try fs.readFile(arena, formation_path) != null) return true;
+    if ((try fs.readFile(arena, formation_path)) != null) return true;
 
     const explore_path = try std.fmt.allocPrint(arena, "player/{d}/explore_tools_info", .{player_id});
-    if (try fs.readFile(arena, explore_path) != null) return true;
+    if ((try fs.readFile(arena, explore_path)) != null) return true;
 
     const scene_path = try std.fmt.allocPrint(arena, "player/{d}/scene", .{player_id});
     if (try fs.readDir(scene_path)) |dir| {
