@@ -93,6 +93,16 @@ fn toPascalCase(comptime snake_case: []const u8) []const u8 {
     return result;
 }
 
+test "new player profile preserves the selected account gender" {
+    const masculine = BasicInfo.newPlayer(0);
+    const feminine = BasicInfo.newPlayer(1);
+
+    try std.testing.expectEqual(@as(i32, 0), masculine.attributes.sex);
+    try std.testing.expectEqual(@as(i32, 1), feminine.attributes.sex);
+    try std.testing.expectEqual(@as(i32, 1), feminine.attributes.level);
+    try std.testing.expectEqual(@as(i32, 0), feminine.attributes.coin);
+}
+
 test "new player profile contains no developer test grants" {
     const info = BasicInfo.default;
     try std.testing.expectEqual(@as(i32, 1), info.attributes.level);
