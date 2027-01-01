@@ -361,6 +361,7 @@ fn restoreFirstSceneMemory(
     selected_main_role_id: i32,
     role_snapshots: []const RoleWeaponMemorySnapshot,
     weapon_snapshots: []const WeaponMemorySnapshot,
+    scratch_keys: []i32,
 ) void {
     basic_comp.info.selected_main_role_id = selected_main_role_id;
 
@@ -370,10 +371,20 @@ fn restoreFirstSceneMemory(
         }
     }
 
+    var current_count: usize = 0;
     var iterator = weapon_comp.weapon_map.iterator();
     while (iterator.next()) |entry| {
-        if (!containsWeaponSnapshot(weapon_snapshots, entry.key_ptr.*)) {
-            _ = weapon_comp.weapon_map.fetchSwapRemove(entry.key_ptr.*);
+        if (current_count >= scratch_keys.len) {
+            std.log.err("weapon map grew beyond the reserved first-scene rollback capacity", .{});
+            break;
+        }
+        scratch_keys[current_count] = entry.key_ptr.*;
+        current_count += 1;
+    }
+
+    for (scratch_keys[0..current_count]) |incr_id| {
+        if (!containsWeaponSnapshot(weapon_snapshots, incr_id)) {
+            _ = weapon_comp.weapon_map.fetchSwapRemove(incr_id);
         }
     }
 
@@ -549,6 +560,7 @@ pub fn onInitialSceneJoin(
         });
     }
 
+    const weapon_restore_keys = try alloc.arena.alloc(i32, weapon_comp.weapon_map.count() + 1);
     var weapon_memory_snapshots: std.ArrayList(WeaponMemorySnapshot) = .empty;
     var weapon_iterator = weapon_comp.weapon_map.iterator();
     while (weapon_iterator.next()) |entry| {
@@ -565,6 +577,7 @@ pub fn onInitialSceneJoin(
         original_selected_main_role_id,
         role_memory_snapshots.items,
         weapon_memory_snapshots.items,
+        weapon_restore_keys,
     );
 
     var next_scene = try Scene.init(alloc.gpa, fs, player_id.id, instance_dungeon.Id);
