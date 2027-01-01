@@ -570,6 +570,30 @@ fn hasRoleWeaponFileSnapshot(snapshots: []const RoleWeaponFileSnapshot, path: []
     return false;
 }
 
+fn restoreRoleWeaponSnapshots(
+    context: anytype,
+    snapshots: []const RoleWeaponFileSnapshot,
+    restore_fn: anytype,
+) bool {
+    const log = std.log.scoped(.role_weapon_rollback);
+    var restore_failed = false;
+    for (snapshots) |snapshot| {
+        restore_fn(context, snapshot) catch |err| {
+            restore_failed = true;
+            log.err("failed to restore role/weapon transaction file {s}: {t}", .{ snapshot.path, err });
+        };
+    }
+    return !restore_failed;
+}
+
+fn restoreRoleWeaponSnapshotToFileSystem(fs: *FileSystem, snapshot: RoleWeaponFileSnapshot) !void {
+    if (snapshot.content) |content| {
+        try fs.writeFile(snapshot.path, content);
+    } else {
+        try fs.deleteFile(snapshot.path);
+    }
+}
+
 fn rollbackRoleWeaponFiles(
     fs: *FileSystem,
     directories: []const []const u8,
@@ -592,19 +616,80 @@ fn rollbackRoleWeaponFiles(
         }
     }
 
-    // Even if directory enumeration failed, still attempt to restore every
-    // file whose original bytes were captured before the transaction.
-    for (snapshots) |snapshot| {
-        if (snapshot.content) |content| {
-            fs.writeFile(snapshot.path, content) catch |err| {
-                log.err("failed to restore file {s}: {t}", .{ snapshot.path, err });
-            };
-        } else {
-            fs.deleteFile(snapshot.path) catch |err| {
-                log.err("failed to remove new file {s}: {t}", .{ snapshot.path, err });
-            };
-        }
+    // Even if directory enumeration failed, still attempt every captured
+    // file restoration. Return the aggregate result so tests and callers can
+    // distinguish a clean rollback from a partially-restored disk state.
+    if (!restoreRoleWeaponSnapshots(fs, snapshots, restoreRoleWeaponSnapshotToFileSystem)) {
+        log.err("role/weapon transaction rollback left one or more files unrestored", .{});
     }
+}
+
+const RoleWeaponRestoreTestContext = struct {
+    allocator: std.mem.Allocator,
+    fail_path: ?[]const u8 = null,
+    attempted_paths: std.ArrayList([]const u8) = .empty,
+
+    fn deinit(context: *RoleWeaponRestoreTestContext) void {
+        context.attempted_paths.deinit(context.allocator);
+    }
+};
+
+fn testRestoreRoleWeaponSnapshot(
+    context: *RoleWeaponRestoreTestContext,
+    snapshot: RoleWeaponFileSnapshot,
+) !void {
+    try context.attempted_paths.append(context.allocator, snapshot.path);
+    if (context.fail_path) |path| {
+        if (std.mem.eql(u8, path, snapshot.path)) return error.InjectedFileRestoreFailure;
+    }
+}
+
+test "role weapon rollback attempts every file after an earlier restore failure" {
+    const allocator = std.testing.allocator;
+    var context: RoleWeaponRestoreTestContext = .{
+        .allocator = allocator,
+        .fail_path = "player/1/weapon/2",
+    };
+    defer context.deinit();
+
+    const snapshots = [_]RoleWeaponFileSnapshot{
+        .{ .path = "player/1/role/100", .content = "role-before" },
+        .{ .path = "player/1/weapon/2", .content = "weapon-before" },
+        .{ .path = "player/1/echo/3", .content = null },
+        .{ .path = "player/1/basic_info", .content = "basic-before" },
+    };
+
+    const restored = restoreRoleWeaponSnapshots(
+        &context,
+        &snapshots,
+        testRestoreRoleWeaponSnapshot,
+    );
+
+    try std.testing.expect(!restored);
+    try std.testing.expectEqual(@as(usize, snapshots.len), context.attempted_paths.items.len);
+    for (snapshots, 0..) |snapshot, index| {
+        try std.testing.expectEqualStrings(snapshot.path, context.attempted_paths.items[index]);
+    }
+}
+
+test "role weapon rollback reports success only when every snapshot is restored" {
+    const allocator = std.testing.allocator;
+    var context: RoleWeaponRestoreTestContext = .{ .allocator = allocator };
+    defer context.deinit();
+
+    const snapshots = [_]RoleWeaponFileSnapshot{
+        .{ .path = "player/1/role/100", .content = "role-before" },
+        .{ .path = "player/1/weapon/2", .content = null },
+    };
+
+    const restored = restoreRoleWeaponSnapshots(
+        &context,
+        &snapshots,
+        testRestoreRoleWeaponSnapshot,
+    );
+
+    try std.testing.expect(restored);
+    try std.testing.expectEqual(@as(usize, snapshots.len), context.attempted_paths.items.len);
 }
 
 fn containsWeaponMemorySnapshot(snapshots: []const WeaponMemorySnapshot, incr_id: i32) bool {
