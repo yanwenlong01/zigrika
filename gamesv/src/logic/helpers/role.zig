@@ -7,6 +7,8 @@ const Connection = @import("../../network/Connection.zig");
 const mem = @import("../../mem.zig");
 const comp_util = @import("../../logic/component/comp_util.zig");
 const RoleInfo = @import("../../fs/RoleInfo.zig");
+const EchoInfo = @import("../../fs/EchoInfo.zig");
+const file_util = @import("../../fs/file_util.zig");
 const WeaponItem = @import("../../fs/WeaponItem.zig");
 const special_item_incr = @import("../../fs/special_item_incr.zig");
 const PlayerBasicComponent = @import("../../logic/component/player/PlayerBasicComponent.zig");
@@ -504,22 +506,23 @@ fn hasRoleWeaponFileSnapshot(snapshots: []const RoleWeaponFileSnapshot, path: []
 
 fn rollbackRoleWeaponFiles(
     fs: *FileSystem,
-    weapon_directory: []const u8,
+    directories: []const []const u8,
     snapshots: []const RoleWeaponFileSnapshot,
 ) void {
     const log = std.log.scoped(.role_weapon_rollback);
-    const maybe_dir = fs.readDir(weapon_directory) catch |err| blk: {
-        log.err("failed to enumerate weapon directory {s} during rollback: {t}", .{ weapon_directory, err });
-        break :blk null;
-    };
-
-    if (maybe_dir) |dir| {
-        defer dir.deinit();
-        for (dir.entries) |entry| {
-            if (entry.kind != .file or hasRoleWeaponFileSnapshot(snapshots, entry.path)) continue;
-            fs.deleteFile(entry.path) catch |err| {
-                log.err("failed to remove newly-created weapon file {s}: {t}", .{ entry.path, err });
-            };
+    for (directories) |directory| {
+        const maybe_dir = fs.readDir(directory) catch |err| blk: {
+            log.err("failed to enumerate directory {s} during rollback: {t}", .{ directory, err });
+            break :blk null;
+        };
+        if (maybe_dir) |dir| {
+            defer dir.deinit();
+            for (dir.entries) |entry| {
+                if (entry.kind != .file or hasRoleWeaponFileSnapshot(snapshots, entry.path)) continue;
+                fs.deleteFile(entry.path) catch |err| {
+                    log.err("failed to remove newly-created file {s}: {t}", .{ entry.path, err });
+                };
+            }
         }
     }
 
@@ -528,11 +531,11 @@ fn rollbackRoleWeaponFiles(
     for (snapshots) |snapshot| {
         if (snapshot.content) |content| {
             fs.writeFile(snapshot.path, content) catch |err| {
-                log.err("failed to restore role/weapon file {s}: {t}", .{ snapshot.path, err });
+                log.err("failed to restore file {s}: {t}", .{ snapshot.path, err });
             };
         } else {
             fs.deleteFile(snapshot.path) catch |err| {
-                log.err("failed to remove new role/weapon file {s}: {t}", .{ snapshot.path, err });
+                log.err("failed to remove new file {s}: {t}", .{ snapshot.path, err });
             };
         }
     }
@@ -737,7 +740,7 @@ pub fn ensureRoleWeapon(
     // The filesystem API writes individual files, so this is rollback-on-error,
     // not crash/power-loss atomicity.
     saveRoleInfo(fs, alloc.arena, role_comp, role_id) catch |err| {
-        rollbackRoleWeaponFiles(fs, weapon_directory, file_snapshots.items);
+        rollbackRoleWeaponFiles(fs, &.{weapon_directory}, file_snapshots.items);
         restoreRoleWeaponMemory(
             role_info,
             weapon_comp,
@@ -813,6 +816,22 @@ fn moveSelectedWeapon(
     return changed;
 }
 
+const EchoRoleMemorySnapshot = struct {
+    incr_id: i32,
+    role_id: ?i32,
+};
+
+fn restoreEchoRoleMemory(
+    echo_comp: *PlayerEchoComponent,
+    snapshots: []const EchoRoleMemorySnapshot,
+) void {
+    for (snapshots) |snapshot| {
+        if (echo_comp.echo_map.getPtr(snapshot.incr_id)) |echo| {
+            echo.role_id = snapshot.role_id;
+        }
+    }
+}
+
 pub fn transferMainRoleState(
     alloc: mem.Alloc,
     fs: *FileSystem,
@@ -826,48 +845,150 @@ pub fn transferMainRoleState(
     target_role_id: i32,
 ) !MainRoleTransferResult {
     var result: MainRoleTransferResult = .{};
-    var role_changed = false;
-    var weapon_changed = false;
-    var echo_changed = false;
-
     if (!isMainRole(assets, target_role_id)) return error.RoleNotFound;
-    if (role_comp.role_map.contains(source_role_id)) {
-        _ = try ensureRoleWeapon(alloc, fs, assets, role_comp, weapon_comp, source_role_id);
-    }
-    if (!role_comp.role_map.contains(target_role_id)) return error.RoleNotFound;
+
+    const source_role = role_comp.role_map.getPtr(source_role_id) orelse return error.RoleNotFound;
+    const target_role = role_comp.role_map.getPtr(target_role_id) orelse return error.RoleNotFound;
 
     if (source_role_id == target_role_id) {
         result.basic_changed = setSelectedMainRole(basic_comp, target_role_id);
         return result;
     }
 
-    result.basic_changed = setSelectedMainRole(basic_comp, target_role_id) or
-        replaceBasicShowRole(basic_comp, source_role_id, target_role_id);
-    echo_changed = replaceEchoRoleId(echo_comp, source_role_id, target_role_id);
-    if (scene) |scene_ptr| result.formation_changed = replaceFormationRole(scene_ptr, source_role_id, target_role_id);
+    // Clone the target role through its existing ZON representation. This is
+    // a deep copy of every dynamic progression/property slice, unlike a
+    // shallow struct assignment which would alias memory freed by normalization.
+    const target_role_serialized = try file_util.serializeZon(alloc.arena, target_role.*);
+    var target_role_snapshot = try file_util.parseZon(
+        RoleInfo,
+        alloc.gpa,
+        target_role_serialized,
+        "role transfer rollback snapshot",
+    );
+    var target_snapshot_owned = true;
+    defer if (target_snapshot_owned) target_role_snapshot.deinit(alloc.gpa);
 
-    const source_role = role_comp.role_map.getPtr(source_role_id) orelse return error.RoleNotFound;
-    const target_role = role_comp.role_map.getPtr(target_role_id) orelse return error.RoleNotFound;
-    try copyMainRoleProgression(alloc.gpa, assets, source_role_id, source_role, target_role_id, target_role);
-    try normalizeTargetRoleInfo(alloc.gpa, assets, target_role, target_role_id);
-    role_changed = true;
+    const weapon_snapshots = try alloc.arena.alloc(WeaponMemorySnapshot, weapon_comp.weapon_map.count());
+    var weapon_snapshot_count: usize = 0;
+    var weapon_iterator = weapon_comp.weapon_map.iterator();
+    while (weapon_iterator.next()) |entry| {
+        weapon_snapshots[weapon_snapshot_count] = .{
+            .incr_id = entry.key_ptr.*,
+            .item = entry.value_ptr.*,
+        };
+        weapon_snapshot_count += 1;
+    }
+    const current_weapon_keys = try alloc.arena.alloc(i32, weapon_snapshots.len + 2);
 
-    if (moveSelectedWeapon(role_comp, weapon_comp, source_role_id, target_role_id)) {
-        role_changed = true;
+    const echo_snapshots = try alloc.arena.alloc(EchoRoleMemorySnapshot, echo_comp.echo_map.count());
+    var echo_snapshot_count: usize = 0;
+    var echo_iterator = echo_comp.echo_map.iterator();
+    while (echo_iterator.next()) |entry| {
+        echo_snapshots[echo_snapshot_count] = .{
+            .incr_id = entry.key_ptr.*,
+            .role_id = entry.value_ptr.role_id,
+        };
+        echo_snapshot_count += 1;
+    }
+
+    const original_source_weapon = source_role.weapon;
+    const original_selected_main_role_id = basic_comp.info.selected_main_role_id;
+    const original_role_show_list = try alloc.arena.dupe(i32, basic_comp.info.role_show_list);
+    const original_formation_info = if (scene) |scene_ptr| scene_ptr.formation_info else null;
+
+    const player_root = try std.fmt.allocPrint(alloc.arena, "player/{d}", .{basic_comp.player_id});
+    const role_directory = try std.fmt.allocPrint(alloc.arena, "{s}/{s}", .{ player_root, RoleInfo.data_dir });
+    const weapon_directory = try std.fmt.allocPrint(alloc.arena, "{s}/{s}", .{ player_root, WeaponItem.data_dir });
+    const echo_directory = try std.fmt.allocPrint(alloc.arena, "{s}/{s}", .{ player_root, EchoInfo.data_dir });
+
+    var file_snapshots: std.ArrayList(RoleWeaponFileSnapshot) = .empty;
+    try snapshotRoleWeaponDirectory(alloc.arena, fs, role_directory, &file_snapshots);
+    try snapshotRoleWeaponDirectory(alloc.arena, fs, weapon_directory, &file_snapshots);
+    try snapshotRoleWeaponDirectory(alloc.arena, fs, echo_directory, &file_snapshots);
+
+    var transfer_committed = false;
+    errdefer if (!transfer_committed) {
+        rollbackRoleWeaponFiles(
+            fs,
+            &.{ role_directory, weapon_directory, echo_directory },
+            file_snapshots.items,
+        );
+
+        restoreRoleWeaponMemory(
+            target_role,
+            weapon_comp,
+            target_role_snapshot.weapon,
+            weapon_snapshots,
+            current_weapon_keys,
+        );
+        source_role.weapon = original_source_weapon;
+
+        target_role.deinit(alloc.gpa);
+        target_role.* = target_role_snapshot;
+        target_snapshot_owned = false;
+
+        restoreEchoRoleMemory(echo_comp, echo_snapshots);
+        basic_comp.info.selected_main_role_id = original_selected_main_role_id;
+        if (basic_comp.info.role_show_list.len == original_role_show_list.len) {
+            @memcpy(basic_comp.info.role_show_list, original_role_show_list);
+        }
+        if (scene) |scene_ptr| {
+            if (original_formation_info) |formation_info| {
+                scene_ptr.formation_info = formation_info;
+            }
+        }
+    };
+
+    var weapon_changed = false;
+    if (try ensureRoleWeaponMemory(alloc, fs, assets, role_comp, weapon_comp, source_role_id)) {
         weapon_changed = true;
     }
 
-    _ = try ensureRoleWeapon(alloc, fs, assets, role_comp, weapon_comp, target_role_id);
+    result.basic_changed = setSelectedMainRole(basic_comp, target_role_id) or
+        replaceBasicShowRole(basic_comp, source_role_id, target_role_id);
+    const echo_changed = replaceEchoRoleId(echo_comp, source_role_id, target_role_id);
+    if (scene) |scene_ptr| {
+        result.formation_changed = replaceFormationRole(scene_ptr, source_role_id, target_role_id);
+    }
 
+    try copyMainRoleProgression(
+        alloc.gpa,
+        assets,
+        source_role_id,
+        source_role,
+        target_role_id,
+        target_role,
+    );
+    try normalizeTargetRoleInfo(alloc.gpa, assets, target_role, target_role_id);
+
+    if (moveSelectedWeapon(role_comp, weapon_comp, source_role_id, target_role_id)) {
+        weapon_changed = true;
+    }
+    if (try ensureRoleWeaponMemory(alloc, fs, assets, role_comp, weapon_comp, target_role_id)) {
+        weapon_changed = true;
+    }
+
+    // Persist all role/weapon/echo records affected by this transfer as one
+    // rollback-capable unit. Individual writes remain non-atomic across crashes.
+    try saveRoleInfo(fs, alloc.arena, role_comp, target_role_id);
+    if (source_role.weapon != original_source_weapon) {
+        try saveRoleInfo(fs, alloc.arena, role_comp, source_role_id);
+    }
+    if (weapon_changed) {
+        try PlayerWeaponComponent.saveAll(alloc.gpa, fs, weapon_comp.player_id, weapon_comp.weapon_map);
+    }
+    if (echo_changed) {
+        try PlayerEchoComponent.saveAll(alloc.gpa, fs, echo_comp.player_id, echo_comp.echo_map);
+    }
+
+    transfer_committed = true;
+    target_role_snapshot.deinit(alloc.gpa);
+    target_snapshot_owned = false;
+
+    // The equipment cache is derived state. Invalidate only after all durable
+    // role/weapon/echo writes have succeeded; consumers rebuild it on demand.
     removeEquipmentCache(role_comp, alloc.gpa, source_role_id);
     removeEquipmentCache(role_comp, alloc.gpa, target_role_id);
-    _ = try role_comp.rebuildEquipment(alloc.gpa, assets, target_role_id, weapon_comp, echo_comp);
-
-    if (role_changed) try saveRoleInfo(fs, alloc.arena, role_comp, target_role_id);
-    if (role_comp.role_map.contains(source_role_id)) try saveRoleInfo(fs, alloc.arena, role_comp, source_role_id);
-    if (weapon_changed) try PlayerWeaponComponent.saveAll(alloc.gpa, fs, weapon_comp.player_id, weapon_comp.weapon_map);
-    if (echo_changed) try PlayerEchoComponent.saveAll(alloc.gpa, fs, echo_comp.player_id, echo_comp.echo_map);
-
     return result;
 }
 
