@@ -403,6 +403,7 @@ pub fn runGameplay(
                     ready_message,
                     &gameplay.connection,
                     fs,
+                    assets,
                     gpa,
                     io,
                     &player_id,
