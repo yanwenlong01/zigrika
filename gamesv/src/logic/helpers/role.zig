@@ -1545,12 +1545,27 @@ pub fn resetRoles(
         ),
     }
 
-    // Do not tell the client that the old formation entities are gone until
-    // every replacement entity and every notification payload is ready.
-    try conn.push(alloc.gpa, io, remove_notify);
-    try conn.push(alloc.gpa, io, role_entity_add_notify);
-    try conn.push(alloc.gpa, io, concom_entity_add_notify);
-    try conn.push(alloc.gpa, io, pb.UpdateGroupFormationNotify{
+    // The scene is already committed and cannot be rolled back because a
+    // transport write failed. Attempt every prepared update so one transient
+    // enqueue error does not suppress all later formation notifications.
+    var first_push_error: ?anyerror = null;
+    conn.push(alloc.gpa, io, remove_notify) catch |err| {
+        first_push_error = err;
+        log.err("failed to publish old-entity removal after role reset: {t}", .{err});
+    };
+    conn.push(alloc.gpa, io, role_entity_add_notify) catch |err| {
+        if (first_push_error == null) first_push_error = err;
+        log.err("failed to publish replacement role entities after role reset: {t}", .{err});
+    };
+    conn.push(alloc.gpa, io, concom_entity_add_notify) catch |err| {
+        if (first_push_error == null) first_push_error = err;
+        log.err("failed to publish concomitant entities after role reset: {t}", .{err});
+    };
+    conn.push(alloc.gpa, io, pb.UpdateGroupFormationNotify{
         .GroupFormation = group_formations,
-    });
+    }) catch |err| {
+        if (first_push_error == null) first_push_error = err;
+        log.err("failed to publish updated group formation after role reset: {t}", .{err});
+    };
+    if (first_push_error) |err| return err;
 }
