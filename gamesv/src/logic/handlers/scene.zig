@@ -276,6 +276,56 @@ test "scene data classification distinguishes new players from new instances" {
     try std.testing.expectError(error.IncompleteSceneData, classifySceneData(false, false, true));
 }
 
+fn rollbackNewSceneData(
+    fs: *FileSystem,
+    player_id: i32,
+    instance_id: i32,
+    state: SceneDataState,
+) void {
+    if (state == .existing) return;
+
+    const log = std.log.scoped(.scene_init_rollback);
+    var path_buf: [128]u8 = undefined;
+
+    const instance_path = std.fmt.bufPrint(
+        path_buf[0..],
+        "player/{d}/scene/{d}/instance",
+        .{ player_id, instance_id },
+    ) catch {
+        log.err("failed to format new instance path during rollback", .{});
+        return;
+    };
+    fs.deleteFile(instance_path) catch |err| {
+        log.err("failed to remove newly created scene instance {s}: {t}", .{ instance_path, err });
+    };
+
+    if (state == .new_player) {
+        const formation_path = std.fmt.bufPrint(
+            path_buf[0..],
+            "player/{d}/formation_info",
+            .{player_id},
+        ) catch {
+            log.err("failed to format new formation path during rollback", .{});
+            return;
+        };
+        fs.deleteFile(formation_path) catch |err| {
+            log.err("failed to remove newly created formation data {s}: {t}", .{ formation_path, err });
+        };
+
+        const explore_tools_path = std.fmt.bufPrint(
+            path_buf[0..],
+            "player/{d}/explore_tools_info",
+            .{player_id},
+        ) catch {
+            log.err("failed to format new explore-tools path during rollback", .{});
+            return;
+        };
+        fs.deleteFile(explore_tools_path) catch |err| {
+            log.err("failed to remove newly created explore-tools data {s}: {t}", .{ explore_tools_path, err });
+        };
+    }
+}
+
 pub fn onInitialSceneJoin(
     event: EventQueue.Dequeue(.initial_scene_join),
     events: *EventQueue,
@@ -293,6 +343,13 @@ pub fn onInitialSceneJoin(
 ) !void {
     const log = std.log.scoped(.initial_scene_join);
     const scene_data_state = try inspect_scene_data(fs, alloc.arena, scene_comp.player_id, scene_comp.last_scene_info.instance_id);
+    var scene_data_committed = false;
+    errdefer if (!scene_data_committed) rollbackNewSceneData(
+        fs,
+        scene_comp.player_id,
+        scene_comp.last_scene_info.instance_id,
+        scene_data_state,
+    );
     const now_ms = (Io.Clock.awake).now(io).toMilliseconds();
 
     if (cur_scene.*) |*active_scene| {
@@ -415,6 +472,7 @@ pub fn onInitialSceneJoin(
         .pending_flow = event.data.pending_flow,
     });
     cur_scene.* = scene;
+    scene_data_committed = true;
 }
 
 pub fn notifyJoinScene(
