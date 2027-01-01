@@ -132,7 +132,7 @@ pub fn handleLoginRequest(ac: AuthContext(pb.LoginRequest), arena: Allocator, fs
     const log = std.log.scoped(.login);
     log.debug("login request: account_present: {}", .{ac.request.Account.len != 0});
 
-    const account = try Account.loadOrCreate(arena, fs, ac.request.Account);
+    const account = try Account.loadOrCreate(arena, fs, ac.request.Account, ac.request.Token);
     ac.player_id.* = account.player_id;
 
     try ac.respond(gpa, io, pb.LoginResponse{
