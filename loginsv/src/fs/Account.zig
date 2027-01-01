@@ -41,6 +41,7 @@ pub fn loadOrCreate(
     user_id: []const u8,
     user_name: []const u8,
     token: []const u8,
+    sex: ?i32,
 ) !Account {
     const log = std.log.scoped(.account);
 
@@ -66,6 +67,7 @@ pub fn loadOrCreate(
             .user_id = user_id,
             .user_name = user_name,
             .token = token,
+            .sex = sex orelse 0,
         };
 
         var allocating = std.Io.Writer.Allocating.init(arena);
