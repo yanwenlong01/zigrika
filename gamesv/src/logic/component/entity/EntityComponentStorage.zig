@@ -7,6 +7,7 @@ const mem = @import("../../../mem.zig");
 const pb = @import("proto").pb;
 const BaseSkinComponent = @import("BaseSkinComponent.zig");
 const Assets = @import("../../../data/Assets.zig");
+const ConfigComponent = @import("ConfigComponent.zig");
 
 const Allocator = std.mem.Allocator;
 const FileSystem = common.FileSystem;
