@@ -33,18 +33,13 @@ pub fn defaultFuncValue(assets: *const Assets, item_id: i32) i32 {
     return if (isGold(assets, item_id)) 0 else 1;
 }
 
-pub fn addDefaults(gpa: Allocator, assets: *const Assets, map: *std.array_hash_map.Auto(i32, WeaponItem)) !void {
-    for (assets.tables.weapon_conf.items) |info| {
-        try map.put(gpa, @intCast(map.entries.len + 1), .{
-            .id = info.ItemId,
-            .func_value = defaultFuncValue(assets, info.ItemId),
-            .level = 1,
-            .exp = 0,
-            .breach = 0,
-            .reson_level = 1,
-        });
-    }
-}
+/// A new account starts without a blanket weapon grant. The selected protagonist's
+/// configured starter weapon is created and bound by RoleHelper.ensureRoleWeapon.
+pub fn addDefaults(
+    _: Allocator,
+    _: *const Assets,
+    _: *std.array_hash_map.Auto(i32, WeaponItem),
+) !void {}
 
 pub fn deinit(item: WeaponItem, gpa: Allocator) void {
     std.zon.parse.free(gpa, item);
