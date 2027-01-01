@@ -1174,7 +1174,7 @@ pub fn transferMainRoleState(
             &.{ weapon_directory, echo_directory },
             file_snapshots.items,
         )) {
-            log.err(
+            std.log.err(
                 "player({d}) role/weapon/echo rollback was incomplete; persisted profile may require recovery",
                 .{basic_comp.player_id},
             );
