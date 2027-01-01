@@ -98,6 +98,13 @@ fn ensureGenderMainRoleRecords(
     var found_gender_role = false;
     for (assets.tables.main_role_config.items) |main_role| {
         if (main_role.Gender != gender) continue;
+        // A main-role table entry without its corresponding role definition
+        // cannot be materialized or sent to the client. Ignore that broken
+        // cross-table reference and require at least one usable role below.
+        if (assets.tables.role_info.getDataById(main_role.Id) == null) {
+            std.log.warn("skipping protagonist config {} without role_info for gender {}", .{ main_role.Id, gender });
+            continue;
+        }
         found_gender_role = true;
         if (role_map.contains(main_role.Id)) continue;
 
