@@ -142,3 +142,25 @@ test "legacy account links remain readable after login gender propagation" {
     );
     try std.testing.expectEqual(@as(i32, 12345), link.player_id);
 }
+
+test "login account gender is preserved and legacy records default safely" {
+    var arena_state = std.heap.ArenaAllocator.init(std.testing.allocator);
+    defer arena_state.deinit();
+    const arena = arena_state.allocator();
+
+    const selected = try file_util.parseZon(
+        LoginAccount,
+        arena,
+        ".{ .user_id = \"account-a\", .user_name = \"Account A\", .token = \"token-a\", .sex = 23 }",
+        "login account with selected gender",
+    );
+    try std.testing.expectEqual(@as(i32, 23), selected.sex);
+
+    const legacy = try file_util.parseZon(
+        LoginAccount,
+        arena,
+        ".{ .user_id = \"account-b\", .user_name = \"Account B\", .token = \"token-b\" }",
+        "legacy login account",
+    );
+    try std.testing.expectEqual(@as(i32, 0), legacy.sex);
+}
