@@ -342,6 +342,53 @@ fn snapshotSceneFile(
     };
 }
 
+fn snapshotDirectoryFiles(
+    arena: std.mem.Allocator,
+    fs: *FileSystem,
+    directory: []const u8,
+    snapshots: *std.ArrayList(SceneFileSnapshot),
+) !void {
+    const dir = try fs.readDir(directory) orelse return;
+    defer dir.deinit();
+
+    for (dir.entries) |entry| {
+        if (entry.kind != .file) continue;
+        try snapshots.append(arena, try snapshotSceneFile(arena, fs, entry.path));
+    }
+}
+
+fn hasSnapshot(snapshots: []const SceneFileSnapshot, path: []const u8) bool {
+    for (snapshots) |snapshot| {
+        if (std.mem.eql(u8, snapshot.path, path)) return true;
+    }
+    return false;
+}
+
+fn rollbackDirectoryToSnapshot(
+    fs: *FileSystem,
+    directory: []const u8,
+    snapshots: []const SceneFileSnapshot,
+) void {
+    const log = std.log.scoped(.scene_init_rollback);
+    const dir = fs.readDir(directory) catch |err| {
+        log.err("failed to enumerate candidate directory {s} during rollback: {t}", .{ directory, err });
+        return;
+    } orelse {
+        rollbackSceneFiles(fs, snapshots);
+        return;
+    };
+    defer dir.deinit();
+
+    for (dir.entries) |entry| {
+        if (entry.kind != .file or hasSnapshot(snapshots, entry.path)) continue;
+        fs.deleteFile(entry.path) catch |err| {
+            log.err("failed to remove newly-created candidate file {s}: {t}", .{ entry.path, err });
+        };
+    }
+
+    rollbackSceneFiles(fs, snapshots);
+}
+
 fn rollbackSceneFiles(
     fs: *FileSystem,
     snapshots: []const SceneFileSnapshot,
@@ -417,28 +464,25 @@ pub fn onInitialSceneJoin(
 
     // Snapshot after flushing the active scene: rollback must preserve those
     // legitimate saves while undoing only candidate-scene writes.
-    const instance_path = try std.fmt.allocPrint(
-        alloc.arena,
-        "player/{d}/scene/{d}/instance",
-        .{ scene_comp.player_id, target_instance_id },
-    );
-    const formation_path = try std.fmt.allocPrint(
-        alloc.arena,
-        "player/{d}/formation_info",
-        .{scene_comp.player_id},
-    );
-    const explore_tools_path = try std.fmt.allocPrint(
-        alloc.arena,
-        "player/{d}/explore_tools_info",
-        .{scene_comp.player_id},
-    );
-    const scene_file_snapshots = [_]SceneFileSnapshot{
-        try snapshotSceneFile(alloc.arena, fs, instance_path),
-        try snapshotSceneFile(alloc.arena, fs, formation_path),
-        try snapshotSceneFile(alloc.arena, fs, explore_tools_path),
-    };
+    const player_root = try std.fmt.allocPrint(alloc.arena, "player/{d}", .{scene_comp.player_id});
+    const basic_info_path = try std.fmt.allocPrint(alloc.arena, "{s}/basic_info", .{player_root});
+    const formation_path = try std.fmt.allocPrint(alloc.arena, "{s}/formation_info", .{player_root});
+    const explore_tools_path = try std.fmt.allocPrint(alloc.arena, "{s}/explore_tools_info", .{player_root});
+    const role_dir_path = try std.fmt.allocPrint(alloc.arena, "{s}/{s}", .{ player_root, RoleInfo.data_dir });
+    const weapon_dir_path = try std.fmt.allocPrint(alloc.arena, "{s}/weapon", .{player_root});
+    const scene_dir_path = try std.fmt.allocPrint(alloc.arena, "{s}/scene/{d}", .{ player_root, target_instance_id });
+
+    var scene_file_snapshots: std.ArrayList(SceneFileSnapshot) = .empty;
+    try scene_file_snapshots.append(alloc.arena, try snapshotSceneFile(alloc.arena, fs, basic_info_path));
+    try scene_file_snapshots.append(alloc.arena, try snapshotSceneFile(alloc.arena, fs, formation_path));
+    try scene_file_snapshots.append(alloc.arena, try snapshotSceneFile(alloc.arena, fs, explore_tools_path));
+    try snapshotDirectoryFiles(alloc.arena, fs, role_dir_path, &scene_file_snapshots);
+    try snapshotDirectoryFiles(alloc.arena, fs, weapon_dir_path, &scene_file_snapshots);
+    try snapshotDirectoryFiles(alloc.arena, fs, scene_dir_path, &scene_file_snapshots);
+
     var scene_data_committed = false;
-    errdefer if (!scene_data_committed) rollbackSceneFiles(fs, &scene_file_snapshots);
+    errdefer if (!scene_data_committed) rollbackDirectoryToSnapshot(fs, scene_dir_path, scene_file_snapshots.items);
+    errdefer if (!scene_data_committed) rollbackSceneFiles(fs, scene_file_snapshots.items);
 
     var next_scene = try Scene.init(alloc.gpa, fs, player_id.id, instance_dungeon.Id);
     // A candidate scene does not own the persisted entity directory until the
