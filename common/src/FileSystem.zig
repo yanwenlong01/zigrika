@@ -226,6 +226,45 @@ pub fn deleteFile(fs: *FileSystem, path: []const u8) !void {
     }
 }
 
+fn isPathWithinTree(path: []const u8, tree_path: []const u8) bool {
+    if (!std.mem.startsWith(u8, path, tree_path)) return false;
+    if (path.len == tree_path.len) return true;
+    return path[tree_path.len] == '/';
+}
+
+test "filesystem tree membership requires a path boundary" {
+    try std.testing.expect(isPathWithinTree("player/1/scene/2/entity/3/role", "player/1/scene/2/entity/3"));
+    try std.testing.expect(isPathWithinTree("player/1/scene/2/entity/3", "player/1/scene/2/entity/3"));
+    try std.testing.expect(!isPathWithinTree("player/1/scene/2/entity/30/role", "player/1/scene/2/entity/3"));
+    try std.testing.expect(!isPathWithinTree("player/1/scene/2/entity", "player/1/scene/2/entity/3"));
+}
+
+/// Delete a directory tree and invalidate every cached file below it.
+/// map_lock serializes this with readFile/writeFile so no stale cached bytes
+/// can survive a successful recursive deletion.
+pub fn deleteTree(fs: *FileSystem, path: []const u8) !void {
+    try fs.map_lock.lock(fs.io);
+    defer fs.map_lock.unlock(fs.io);
+
+    fs.root_dir.deleteTree(fs.io, path) catch |err| switch (err) {
+        error.FileNotFound => {},
+        else => return err,
+    };
+
+    var index: usize = 0;
+    while (index < fs.map.count()) {
+        const key = fs.map.keys()[index];
+        if (!isPathWithinTree(key, path)) {
+            index += 1;
+            continue;
+        }
+
+        const removed = fs.map.fetchSwapRemove(key) orelse unreachable;
+        fs.gpa.free(removed.key);
+        if (removed.value.content) |content| fs.gpa.free(content);
+    }
+}
+
 pub const Changes = struct {
     files: []const File,
     arena: ArenaAllocator,
