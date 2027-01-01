@@ -26,7 +26,17 @@ motor: @import("PlayerMotorComponent.zig"),
 settings: @import("PlayerSettingsComponent.zig"),
 
 pub fn init(gpa: Allocator, fs: *FileSystem, assets: *const Assets, player_id: i32) !PlayerComponentStorage {
-    var role = try @import("PlayerRoleComponent.zig").init(gpa, fs, assets, player_id);
+    // BasicInfo must be loaded first: first-time role seeding is gender-specific.
+    var basic = try @import("PlayerBasicComponent.zig").init(gpa, fs, player_id);
+    errdefer basic.deinit(gpa);
+
+    var role = try @import("PlayerRoleComponent.zig").init(
+        gpa,
+        fs,
+        assets,
+        player_id,
+        basic.info.attributes.sex,
+    );
     errdefer role.deinit(gpa);
     var weapon = try @import("PlayerWeaponComponent.zig").init(gpa, fs, assets, player_id);
     errdefer weapon.deinit(gpa);
@@ -43,9 +53,6 @@ pub fn init(gpa: Allocator, fs: *FileSystem, assets: *const Assets, player_id: i
         player_id,
         next_special_item_id,
     );
-
-    var basic = try @import("PlayerBasicComponent.zig").init(gpa, fs, player_id);
-    errdefer basic.deinit(gpa);
     var cosmetic = try @import("PlayerCosmeticComponent.zig").init(gpa, fs, assets, player_id);
     errdefer cosmetic.deinit(gpa);
     var inventory = try @import("PlayerInventoryComponent.zig").init(gpa, fs, assets, player_id);
