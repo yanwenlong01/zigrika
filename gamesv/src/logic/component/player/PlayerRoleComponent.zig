@@ -17,36 +17,39 @@ const RoleDirectoryState = enum { seed_new, load_existing };
 fn classifyRoleDirectory(
     directory_exists: bool,
     role_count: usize,
-    scene_progress_exists: bool,
+    other_progress_exists: bool,
 ) !RoleDirectoryState {
     if (!directory_exists) {
-        if (scene_progress_exists) return error.MissingRoleDirectoryForExistingPlayer;
+        if (other_progress_exists) return error.MissingRoleDirectoryForExistingPlayer;
         return .seed_new;
     }
-    if (role_count == 0) return error.EmptyExistingRoleDirectory;
+    if (role_count == 0) {
+        if (other_progress_exists) return error.EmptyExistingRoleDirectory;
+        return .seed_new;
+    }
     return .load_existing;
 }
 
-test "role directory recovery never treats existing or damaged player data as a new player" {
+test "role directory recovery distinguishes empty new players from damaged existing players" {
     try std.testing.expectEqual(RoleDirectoryState.seed_new, try classifyRoleDirectory(false, 0, false));
+    try std.testing.expectEqual(RoleDirectoryState.seed_new, try classifyRoleDirectory(true, 0, false));
     try std.testing.expectEqual(RoleDirectoryState.load_existing, try classifyRoleDirectory(true, 1, true));
-    try std.testing.expectError(error.EmptyExistingRoleDirectory, classifyRoleDirectory(true, 0, false));
+    try std.testing.expectError(error.EmptyExistingRoleDirectory, classifyRoleDirectory(true, 0, true));
     try std.testing.expectError(error.MissingRoleDirectoryForExistingPlayer, classifyRoleDirectory(false, 0, true));
 }
 
-fn hasPersistedSceneProgress(fs: *FileSystem, arena: Allocator, player_id: i32) !bool {
-    const formation_path = try std.fmt.allocPrint(arena, "player/{d}/formation_info", .{player_id});
-    if ((try fs.readFile(arena, formation_path)) != null) return true;
+fn hasOtherPlayerProgress(fs: *FileSystem, arena: Allocator, player_id: i32) !bool {
+    const player_dir = try std.fmt.allocPrint(arena, "player/{d}", .{player_id});
+    const basic_info_path = try std.fmt.allocPrint(arena, "{s}/basic_info", .{player_dir});
+    const role_dir_prefix = try std.fmt.allocPrint(arena, "{s}/{s}/", .{ player_dir, RoleInfo.data_dir });
+    const dir = try fs.readDir(player_dir) orelse return false;
+    defer dir.deinit();
 
-    const explore_path = try std.fmt.allocPrint(arena, "player/{d}/explore_tools_info", .{player_id});
-    if ((try fs.readFile(arena, explore_path)) != null) return true;
-
-    const scene_path = try std.fmt.allocPrint(arena, "player/{d}/scene", .{player_id});
-    if (try fs.readDir(scene_path)) |dir| {
-        defer dir.deinit();
-        for (dir.entries) |entry| {
-            if (entry.kind == .file) return true;
-        }
+    for (dir.entries) |entry| {
+        if (entry.kind != .file) continue;
+        if (std.mem.eql(u8, entry.path, basic_info_path)) continue;
+        if (std.mem.startsWith(u8, entry.path, role_dir_prefix)) continue;
+        return true;
     }
 
     return false;
@@ -120,7 +123,7 @@ pub fn init(
 
         for (dir.entries) |entry| {
             if (entry.kind != .file) continue;
-            const role_id = std.fmt.parseInt(i32, entry.basename(), 10) catch continue;
+            const role_id = std.fmt.parseInt(i32, entry.basename(), 10) catch return error.InvalidRoleRecordFilename;
             const role = (try file_util.loadZon(
                 RoleInfo,
                 gpa,
@@ -137,11 +140,8 @@ pub fn init(
         }
     }
 
-    const scene_progress_exists = if (role_dir == null)
-        try hasPersistedSceneProgress(fs, arena, player_id)
-    else
-        false;
-    const directory_state = try classifyRoleDirectory(role_dir != null, role_map.count(), scene_progress_exists);
+    const other_progress_exists = try hasOtherPlayerProgress(fs, arena, player_id);
+    const directory_state = try classifyRoleDirectory(role_dir != null, role_map.count(), other_progress_exists);
     switch (directory_state) {
         .seed_new, .load_existing => try ensureGenderMainRoleRecords(
             gpa,
