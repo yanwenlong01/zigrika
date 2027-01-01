@@ -1154,7 +1154,13 @@ pub fn transferMainRoleState(
                 // role/weapon/echo/basic-info and formation state. After that
                 // durable commit point, preserve the transfer and surface the
                 // cleanup/notification error without reverting committed data.
-                if (!scene_committed) return err;
+                if (!scene_committed) {
+                    // Buff timers are derived state; discard any partial
+                    // registration performed while preparing the failed scene
+                    // transition. The next scheduler pass rebuilds them.
+                    context.buff_timers.reset(alloc.gpa);
+                    return err;
+                }
                 post_commit_error = err;
             };
         }
