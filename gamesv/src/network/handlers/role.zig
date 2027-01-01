@@ -199,9 +199,8 @@ pub fn onRoleSexChangeRequest(
             now_ms,
             io,
         );
-        try buff_timers.ensureAllRegistered(alloc.gpa, scene, assets, now_ms);
-        buff_timers.syncAllLeftDurations(scene, now_ms);
-        try scene.save(fs, alloc.gpa);
+        // resetRoles persists the rebuilt scene before publishing its
+        // entity and formation notifications.
         try events.enqueue(.update_formations, .{});
     }
 
@@ -305,9 +304,8 @@ pub fn onRoleElementChangeRequest(
             now_ms,
             io,
         );
-        try buff_timers.ensureAllRegistered(alloc.gpa, scene, assets, now_ms);
-        buff_timers.syncAllLeftDurations(scene, now_ms);
-        try scene.save(fs, alloc.gpa);
+        // resetRoles persists the rebuilt scene before publishing its
+        // entity and formation notifications.
         try events.enqueue(.update_formations, .{});
     }
 
