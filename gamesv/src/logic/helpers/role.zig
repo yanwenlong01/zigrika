@@ -1366,10 +1366,13 @@ pub fn resetRoles(
     // new formation while old entity records are still intact. This makes
     // entity-directory retirement a post-save cleanup step: a failed batch
     // delete can restore the old directories without reverting the formation.
-    replacement_entities_ready = true;
     try buff_timers.ensureAllRegistered(alloc.gpa, scene, assets, now_ms);
     buff_timers.syncAllLeftDurations(scene, now_ms);
     try scene.save(fs, alloc.gpa);
+
+    // The scene save is the durable commit point for the new formation. From
+    // here on, a cleanup failure must retain the replacement entities.
+    replacement_entities_ready = true;
 
     // removeMany snapshots all target entity files, deletes the complete set,
     // and restores the snapshots if any directory deletion fails.
