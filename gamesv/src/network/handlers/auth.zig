@@ -11,6 +11,8 @@ const Message = @import("../Message.zig");
 const Connection = @import("../Connection.zig");
 const Account = @import("../../fs/Account.zig");
 const BasicInfo = @import("../../fs/BasicInfo.zig");
+const Assets = @import("../../data/Assets.zig");
+const RoleHelper = @import("../../logic/helpers/role.zig");
 const file_util = @import("../../fs/file_util.zig");
 const FileSystem = @import("common").FileSystem;
 
@@ -26,6 +28,7 @@ pub fn handleAuthGroupRequest(
     message: Message,
     conn: *Connection,
     fs: *FileSystem,
+    assets: *const Assets,
     gpa: Allocator,
     io: Io,
     player_id: *?i32,
@@ -40,7 +43,7 @@ pub fn handleAuthGroupRequest(
             inline for (comptime std.meta.declarations(@This())) |decl| {
                 switch (@typeInfo(@TypeOf(@field(@This(), decl.name)))) {
                     .@"fn" => |f| {
-                        if (f.params.len != 5) continue;
+                        if (f.params.len != 6) continue;
                         const Context = f.params[0].type.?;
                         if (!@hasDecl(Context, "Request")) continue;
 
@@ -59,7 +62,7 @@ pub fn handleAuthGroupRequest(
                             .player_id = player_id,
                             .enter = enter,
                             .pending_reconnect = pending_reconnect,
-                        }, arena.allocator(), fs, gpa, io);
+                        }, arena.allocator(), fs, assets, gpa, io);
                     },
                     else => {},
                 }
@@ -110,7 +113,7 @@ fn AuthContext(comptime R: type) type {
     };
 }
 
-pub fn handleProtoKeyRequest(ac: AuthContext(pb.ProtoKeyRequest), arena: Allocator, fs: *FileSystem, gpa: Allocator, io: Io) !void {
+pub fn handleProtoKeyRequest(ac: AuthContext(pb.ProtoKeyRequest), arena: Allocator, fs: *FileSystem, _: *const Assets, gpa: Allocator, io: Io) !void {
     const log = std.log.scoped(.proto_key);
     log.debug("request: {}", .{ac.request});
 
@@ -152,7 +155,7 @@ fn playerHasPersistedFiles(fs: *FileSystem, arena: Allocator, player_id: i32) !b
     return hasPersistedPlayerEntries(dir.entries.len);
 }
 
-pub fn handleLoginRequest(ac: AuthContext(pb.LoginRequest), arena: Allocator, fs: *FileSystem, gpa: Allocator, io: Io) !void {
+pub fn handleLoginRequest(ac: AuthContext(pb.LoginRequest), arena: Allocator, fs: *FileSystem, assets: *const Assets, gpa: Allocator, io: Io) !void {
     const log = std.log.scoped(.login);
     log.debug("login request: account_present: {}", .{ac.request.Account.len != 0});
 
@@ -164,6 +167,19 @@ pub fn handleLoginRequest(ac: AuthContext(pb.LoginRequest), arena: Allocator, fs
     defer if (account_lock_held) fs.account_lock.unlock(fs.io);
 
     const account = try Account.loadOrCreateLocked(arena, fs, ac.request.Account, ac.request.Token);
+
+    // Validate the persisted protagonist selection against the loaded game
+    // tables before creating any player profile or role data. The login HTTP
+    // endpoint stores an integer; only these assets establish valid values.
+    if (!RoleHelper.hasMainRoleForGender(assets, account.sex)) {
+        Account.rollbackNewLinkLocked(arena, fs, ac.request.Account, account) catch |rollback_err| {
+            log.err("failed to roll back new account link after invalid protagonist selection: {t}", .{rollback_err});
+        };
+        try ac.respond(gpa, io, pb.LoginResponse{
+            .ErrorCode = .RequestParamError,
+        });
+        return;
+    }
 
     // Materialize the initial profile only when no profile exists. This carries
     // the local login account's stored gender into first-time role seeding and
@@ -214,7 +230,7 @@ pub fn handleLoginRequest(ac: AuthContext(pb.LoginRequest), arena: Allocator, fs
     });
 }
 
-pub fn handleReconnectRequest(ac: AuthContext(pb.ReconnectRequest), arena: Allocator, fs: *FileSystem, gpa: Allocator, io: Io) !void {
+pub fn handleReconnectRequest(ac: AuthContext(pb.ReconnectRequest), arena: Allocator, fs: *FileSystem, _: *const Assets, gpa: Allocator, io: Io) !void {
     const log = std.log.scoped(.reconnect);
     log.debug("reconnect request: player_id: {}, last_server_seq_no: {}, token_present: {}", .{ ac.request.PlayerId, ac.request.LastSvrSeqNo, ac.request.ReconnectToken.len != 0 });
 
@@ -265,7 +281,7 @@ test "enter-game transition requires an authenticated positive player ID" {
     try std.testing.expect(hasAuthenticatedPlayer(12345));
 }
 
-pub fn handleEnterGameRequest(ac: AuthContext(pb.EnterGameRequest), _: Allocator, _: *FileSystem, gpa: Allocator, io: Io) !void {
+pub fn handleEnterGameRequest(ac: AuthContext(pb.EnterGameRequest), _: Allocator, _: *FileSystem, _: *const Assets, gpa: Allocator, io: Io) !void {
     const log = std.log.scoped(.enter_game);
     log.debug("request: {}", .{ac.request});
 
