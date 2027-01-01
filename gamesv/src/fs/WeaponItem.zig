@@ -49,3 +49,11 @@ fn isGold(assets: *const Assets, item_id: i32) bool {
     const config = assets.tables.weapon_conf.getDataById(item_id) orelse return false;
     return config.QualityId >= 5;
 }
+
+test "new player weapon defaults do not grant the entire weapon table" {
+    var map: std.array_hash_map.Auto(i32, WeaponItem) = .empty;
+    defer map.deinit(std.testing.allocator);
+
+    try addDefaults(std.testing.allocator, undefined, &map);
+    try std.testing.expectEqual(@as(usize, 0), map.count());
+}
