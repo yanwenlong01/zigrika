@@ -24,6 +24,7 @@ pub fn init(gpa: Allocator, fs: *FileSystem, assets: *const Assets, player_id: i
         "player/{}/{s}",
         .{ player_id, MotorInfo.data_path },
     ) orelse MotorInfo{};
+    errdefer info.deinit(gpa);
 
     var should_save = false;
     if (info.isEmpty()) {
