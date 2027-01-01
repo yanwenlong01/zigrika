@@ -33,19 +33,19 @@ const lahai_roi_dungeon_id = 906;
 // process working directory made successful scene entry depend on launching
 // the server from the repository root and copying the scripts beside the
 // deployed binary. The executable must remain self-contained after deployment.
-const uid_watermark_patch = @embedFile("../../../../assets/scripts/join_scene_patches/uid_watermark.js");
+const uid_watermark_patch = @embedFile("../../assets/scripts/join_scene_patches/uid_watermark.js");
 const join_scene_patches = [_][]const u8{
-    @embedFile("../../../../assets/scripts/join_scene_patches/goon_camera.js"),
-    @embedFile("../../../../assets/scripts/join_scene_patches/camera_bindata.js"),
-    @embedFile("../../../../assets/scripts/join_scene_patches/censorshipfix.js"),
-    @embedFile("../../../../assets/scripts/join_scene_patches/debug_disable.js"),
-    @embedFile("../../../../assets/scripts/join_scene_patches/main_watermask_disable.js"),
-    @embedFile("../../../../assets/scripts/join_scene_patches/flight_fix.js"),
-    @embedFile("../../../../assets/scripts/join_scene_patches/motorcycle.js"),
-    @embedFile("../../../../assets/scripts/join_scene_patches/global_spawn.js"),
-    @embedFile("../../../../assets/scripts/join_scene_patches/red_dot_remover.js"),
-    @embedFile("../../../../assets/scripts/join_scene_patches/chat_limit.js"),
-    @embedFile("../../../../assets/scripts/join_scene_patches/lily_is_cute.js"),
+    @embedFile("../../assets/scripts/join_scene_patches/goon_camera.js"),
+    @embedFile("../../assets/scripts/join_scene_patches/camera_bindata.js"),
+    @embedFile("../../assets/scripts/join_scene_patches/censorshipfix.js"),
+    @embedFile("../../assets/scripts/join_scene_patches/debug_disable.js"),
+    @embedFile("../../assets/scripts/join_scene_patches/main_watermask_disable.js"),
+    @embedFile("../../assets/scripts/join_scene_patches/flight_fix.js"),
+    @embedFile("../../assets/scripts/join_scene_patches/motorcycle.js"),
+    @embedFile("../../assets/scripts/join_scene_patches/global_spawn.js"),
+    @embedFile("../../assets/scripts/join_scene_patches/red_dot_remover.js"),
+    @embedFile("../../assets/scripts/join_scene_patches/chat_limit.js"),
+    @embedFile("../../assets/scripts/join_scene_patches/lily_is_cute.js"),
 };
 
 test "join-scene patches are embedded and the player watermark remains parameterized" {
@@ -390,7 +390,7 @@ test "first scene rollback restores selected role and weapon ownership in memory
     defer weapon_map.deinit(std.testing.allocator);
     try weapon_map.put(std.testing.allocator, 7, .{ .id = 2101, .role_id = 1501 });
 
-    var basic_comp: PlayerBasicComponent = .{ .player_id = 1, .info = .{} };
+    var basic_comp: PlayerBasicComponent = .{ .player_id = 1, .info = .default };
     basic_comp.info.selected_main_role_id = 1501;
 
     var role_comp: PlayerRoleComponent = .{
