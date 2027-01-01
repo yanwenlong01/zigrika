@@ -197,16 +197,21 @@ pub fn deleteFile(fs: *FileSystem, path: []const u8) !void {
         try cached.file_lock.lock(fs.io);
         defer cached.file_lock.unlock(fs.io);
 
+        fs.root_dir.deleteFile(fs.io, path) catch |err| switch (err) {
+            error.FileNotFound => {},
+            else => return err,
+        };
+
         if (cached.content) |content| {
             fs.gpa.free(content);
             cached.content = null;
         }
+    } else {
+        fs.root_dir.deleteFile(fs.io, path) catch |err| switch (err) {
+            error.FileNotFound => {},
+            else => return err,
+        };
     }
-
-    fs.root_dir.deleteFile(fs.io, path) catch |err| switch (err) {
-        error.FileNotFound => {},
-        else => return err,
-    };
 }
 
 pub const Changes = struct {
