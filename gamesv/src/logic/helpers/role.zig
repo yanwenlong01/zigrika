@@ -586,11 +586,18 @@ fn restoreRoleWeaponSnapshots(
     return !restore_failed;
 }
 
+fn deleteRoleWeaponFileIfPresent(fs: *FileSystem, path: []const u8) !void {
+    fs.deleteFile(path) catch |err| switch (err) {
+        error.FileNotFound => {},
+        else => return err,
+    };
+}
+
 fn restoreRoleWeaponSnapshotToFileSystem(fs: *FileSystem, snapshot: RoleWeaponFileSnapshot) !void {
     if (snapshot.content) |content| {
         try fs.writeFile(snapshot.path, content);
     } else {
-        try fs.deleteFile(snapshot.path);
+        try deleteRoleWeaponFileIfPresent(fs, snapshot.path);
     }
 }
 
@@ -611,7 +618,7 @@ fn rollbackRoleWeaponFiles(
             defer dir.deinit();
             for (dir.entries) |entry| {
                 if (entry.kind != .file or hasRoleWeaponFileSnapshot(snapshots, entry.path)) continue;
-                fs.deleteFile(entry.path) catch |err| {
+                deleteRoleWeaponFileIfPresent(fs, entry.path) catch |err| {
                     rollback_failed = true;
                     log.err("failed to remove newly-created file {s}: {t}", .{ entry.path, err });
                 };
