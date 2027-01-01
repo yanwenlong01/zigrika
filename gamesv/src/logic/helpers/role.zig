@@ -1173,24 +1173,6 @@ pub fn resetRoles(
     var remove_notify: pb.EntityRemoveNotify = .{ .IsRemove = true };
     var remove_infos: std.ArrayList(pb.EntityRemoveInfo) = .empty;
     defer remove_infos.deinit(alloc.gpa);
-    for (removed_entity_ids.items) |entity_id| {
-        const entity_index = scene.net_id_map.get(entity_id) orelse continue;
-        const storage = scene.entities.get(entity_index);
-        if (storage.concomitant) |concomitant| {
-            for (concomitant.vision_entity_id) |concom_id| {
-                try scene.remove(alloc.gpa, fs, concom_id);
-                try remove_infos.append(alloc.gpa, .{ .EntityId = concom_id });
-            }
-            for (concomitant.custom_entity_ids) |concom_id| {
-                try scene.remove(alloc.gpa, fs, concom_id);
-                try remove_infos.append(alloc.gpa, .{ .EntityId = concom_id });
-            }
-        }
-
-        try scene.remove(alloc.gpa, fs, entity_id);
-        try remove_infos.append(alloc.gpa, .{ .EntityId = entity_id });
-    }
-    remove_notify.RemoveInfos = remove_infos;
 
     var role_entity_pbs: std.ArrayList(pb.EntityPb) = .empty;
     defer role_entity_pbs.deinit(alloc.gpa);
@@ -1255,6 +1237,28 @@ pub fn resetRoles(
             }
         }
     };
+
+    // Keep the old formation entities alive until every replacement role
+    // and concomitant entity has been created and its protobuf payload built.
+    // If preparation fails, the previous formation remains present server-side.
+    for (removed_entity_ids.items) |entity_id| {
+        const entity_index = scene.net_id_map.get(entity_id) orelse continue;
+        const storage = scene.entities.get(entity_index);
+        if (storage.concomitant) |concomitant| {
+            for (concomitant.vision_entity_id) |concom_id| {
+                try scene.remove(alloc.gpa, fs, concom_id);
+                try remove_infos.append(alloc.gpa, .{ .EntityId = concom_id });
+            }
+            for (concomitant.custom_entity_ids) |concom_id| {
+                try scene.remove(alloc.gpa, fs, concom_id);
+                try remove_infos.append(alloc.gpa, .{ .EntityId = concom_id });
+            }
+        }
+
+        try scene.remove(alloc.gpa, fs, entity_id);
+        try remove_infos.append(alloc.gpa, .{ .EntityId = entity_id });
+    }
+    remove_notify.RemoveInfos = remove_infos;
 
     // Prepare every formation notification before sending the first one.
     // This prevents a later allocation/build failure from leaving the client
