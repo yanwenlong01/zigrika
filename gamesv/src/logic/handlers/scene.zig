@@ -369,27 +369,25 @@ fn hasSnapshot(snapshots: []const SceneFileSnapshot, path: []const u8) bool {
     return false;
 }
 
-fn rollbackDirectoryToSnapshot(
+fn rollbackDirectoriesToSnapshot(
     fs: *FileSystem,
-    directory: []const u8,
+    directories: []const []const u8,
     snapshots: []const SceneFileSnapshot,
 ) void {
     const log = std.log.scoped(.scene_init_rollback);
-    const dir = fs.readDir(directory) catch |err| {
-        log.err("failed to enumerate candidate directory {s} during rollback: {t}", .{ directory, err });
-        rollbackSceneFiles(fs, snapshots);
-        return;
-    } orelse {
-        rollbackSceneFiles(fs, snapshots);
-        return;
-    };
-    defer dir.deinit();
+    for (directories) |directory| {
+        const dir = fs.readDir(directory) catch |err| {
+            log.err("failed to enumerate candidate directory {s} during rollback: {t}", .{ directory, err });
+            continue;
+        } orelse continue;
+        defer dir.deinit();
 
-    for (dir.entries) |entry| {
-        if (entry.kind != .file or hasSnapshot(snapshots, entry.path)) continue;
-        fs.deleteFile(entry.path) catch |err| {
-            log.err("failed to remove newly-created candidate file {s}: {t}", .{ entry.path, err });
-        };
+        for (dir.entries) |entry| {
+            if (entry.kind != .file or hasSnapshot(snapshots, entry.path)) continue;
+            fs.deleteFile(entry.path) catch |err| {
+                log.err("failed to remove newly-created candidate file {s}: {t}", .{ entry.path, err });
+            };
+        }
     }
 
     rollbackSceneFiles(fs, snapshots);
@@ -487,7 +485,11 @@ pub fn onInitialSceneJoin(
     try snapshotDirectoryFiles(alloc.arena, fs, scene_dir_path, &scene_file_snapshots);
 
     var scene_data_committed = false;
-    errdefer if (!scene_data_committed) rollbackDirectoryToSnapshot(fs, scene_dir_path, scene_file_snapshots.items);
+    errdefer if (!scene_data_committed) rollbackDirectoriesToSnapshot(
+        fs,
+        &.{ scene_dir_path, role_dir_path, weapon_dir_path },
+        scene_file_snapshots.items,
+    );
 
     var next_scene = try Scene.init(alloc.gpa, fs, player_id.id, instance_dungeon.Id);
     // A candidate scene does not own the persisted entity directory until the
