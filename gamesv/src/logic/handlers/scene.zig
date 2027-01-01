@@ -47,6 +47,14 @@ const join_scene_patches = [_][]const u8{
     @embedFile("../../../../assets/scripts/join_scene_patches/chat_limit.js"),
     @embedFile("../../../../assets/scripts/join_scene_patches/lily_is_cute.js"),
 };
+
+test "join-scene patches are embedded and the player watermark remains parameterized" {
+    try std.testing.expect(std.mem.indexOf(u8, uid_watermark_patch, "{PLR_UID}") != null);
+    try std.testing.expectEqual(@as(usize, 11), join_scene_patches.len);
+    for (join_scene_patches) |patch| {
+        try std.testing.expect(patch.len != 0);
+    }
+}
 const roulette_slot_count = 8;
 fn ensureValidFormation(
     formation_info: *FormationInfo,
