@@ -7,6 +7,7 @@ const Connection = @import("../../network/Connection.zig");
 const mem = @import("../../mem.zig");
 const comp_util = @import("../../logic/component/comp_util.zig");
 const RoleInfo = @import("../../fs/RoleInfo.zig");
+const FormationInfo = @import("../../fs/FormationInfo.zig");
 const EchoInfo = @import("../../fs/EchoInfo.zig");
 const file_util = @import("../../fs/file_util.zig");
 const WeaponItem = @import("../../fs/WeaponItem.zig");
