@@ -380,7 +380,11 @@ pub fn onRenameFormationRequest(
     const idx = std.math.cast(usize, txn.message.FormationId - 1) orelse
         return error.InvalidFormationId;
     if (idx >= scene.formation_info.formations.len) return error.FormationIndexOutOfBounds;
-    scene.formation_info.formations[idx].name = try alloc.gpa.dupe(u8, txn.message.Name);
+    const new_name = try alloc.gpa.dupe(u8, txn.message.Name);
+    if (scene.formation_info.formations[idx].name) |old_name| {
+        alloc.gpa.free(old_name);
+    }
+    scene.formation_info.formations[idx].name = new_name;
     try scene.save(fs, alloc.gpa);
     try events.enqueue(.update_formations, .{});
     txn.respond(.{ .ErrorCode = .Success });
