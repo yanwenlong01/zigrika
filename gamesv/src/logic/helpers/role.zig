@@ -508,34 +508,23 @@ fn rollbackRoleWeaponFiles(
     snapshots: []const RoleWeaponFileSnapshot,
 ) void {
     const log = std.log.scoped(.role_weapon_rollback);
-    const dir = fs.readDir(weapon_directory) catch |err| {
+    const maybe_dir = fs.readDir(weapon_directory) catch |err| blk: {
         log.err("failed to enumerate weapon directory {s} during rollback: {t}", .{ weapon_directory, err });
-        return;
-    } orelse {
-        // The directory may not have existed before the transaction. Restore
-        // individual snapshots below (including the role file).
-        for (snapshots) |snapshot| {
-            if (snapshot.content) |content| {
-                fs.writeFile(snapshot.path, content) catch |err| {
-                    log.err("failed to restore role/weapon file {s}: {t}", .{ snapshot.path, err });
-                };
-            } else {
-                fs.deleteFile(snapshot.path) catch |err| {
-                    log.err("failed to remove new role/weapon file {s}: {t}", .{ snapshot.path, err });
-                };
-            }
-        }
-        return;
+        break :blk null;
     };
-    defer dir.deinit();
 
-    for (dir.entries) |entry| {
-        if (entry.kind != .file or hasRoleWeaponFileSnapshot(snapshots, entry.path)) continue;
-        fs.deleteFile(entry.path) catch |err| {
-            log.err("failed to remove newly-created weapon file {s}: {t}", .{ entry.path, err });
-        };
+    if (maybe_dir) |dir| {
+        defer dir.deinit();
+        for (dir.entries) |entry| {
+            if (entry.kind != .file or hasRoleWeaponFileSnapshot(snapshots, entry.path)) continue;
+            fs.deleteFile(entry.path) catch |err| {
+                log.err("failed to remove newly-created weapon file {s}: {t}", .{ entry.path, err });
+            };
+        }
     }
 
+    // Even if directory enumeration failed, still attempt to restore every
+    // file whose original bytes were captured before the transaction.
     for (snapshots) |snapshot| {
         if (snapshot.content) |content| {
             fs.writeFile(snapshot.path, content) catch |err| {
