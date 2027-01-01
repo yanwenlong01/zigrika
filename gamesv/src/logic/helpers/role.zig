@@ -1256,17 +1256,13 @@ pub fn resetRoles(
         }
     };
 
-    // Do not tell the client that the old formation entities are gone until
-    // every replacement role and concomitant entity has been created and its
-    // notification payload has been built successfully.
-    try conn.push(alloc.gpa, io, remove_notify);
-
+    // Prepare every formation notification before sending the first one.
+    // This prevents a later allocation/build failure from leaving the client
+    // with only a prefix of the replacement-formation update.
     var role_entity_add_notify: pb.EntityAddNotify = .{ .RemoveTagIds = false };
     role_entity_add_notify.EntityPbs = role_entity_pbs;
-    try conn.push(alloc.gpa, io, role_entity_add_notify);
     var concom_entity_add_notify: pb.EntityAddNotify = .{ .RemoveTagIds = false };
     concom_entity_add_notify.EntityPbs = concom_entity_pbs;
-    try conn.push(alloc.gpa, io, concom_entity_add_notify);
 
     var fight_role_infos: std.ArrayList(pb.FightRoleInfo) = .empty;
     defer fight_role_infos.deinit(alloc.gpa);
@@ -1297,6 +1293,11 @@ pub fn resetRoles(
         .CurrentGroupType = 1,
     });
 
+    // Do not tell the client that the old formation entities are gone until
+    // every replacement entity and every notification payload is ready.
+    try conn.push(alloc.gpa, io, remove_notify);
+    try conn.push(alloc.gpa, io, role_entity_add_notify);
+    try conn.push(alloc.gpa, io, concom_entity_add_notify);
     try conn.push(alloc.gpa, io, pb.UpdateGroupFormationNotify{
         .GroupFormation = group_formations,
     });
