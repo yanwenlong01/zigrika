@@ -8,6 +8,14 @@ pub const default: BasicInfo = .{
     .attributes = .{},
 };
 
+/// Builds a clean first-login profile while preserving the gender selected
+/// by the local login account. Existing profile files are never rewritten.
+pub fn newPlayer(sex: i32) BasicInfo {
+    var info = default;
+    info.attributes.sex = sex;
+    return info;
+}
+
 attributes: struct {
     pub const pb_attr_count = blk: {
         var count: usize = 0;
