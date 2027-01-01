@@ -25,6 +25,7 @@ pub fn init(gpa: Allocator, fs: *FileSystem, assets: *const Assets, player_id: i
         "player/{}/{s}",
         .{ player_id, InventoryInfo.data_path },
     ) orelse InventoryInfo{};
+    errdefer info.deinit(gpa);
 
     if (info.isEmpty()) {
         try InventoryHelper.addDefaultProgressionItems(&info, gpa, assets);
