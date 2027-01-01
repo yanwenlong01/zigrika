@@ -127,10 +127,25 @@ pub fn syncLoginSexForPlayer(arena: Allocator, fs: *FileSystem, player_id: i32, 
         if (link.player_id != player_id) continue;
 
         const account_path = try std.fmt.allocPrint(arena, "account/{s}", .{entry.basename()});
-        var login_account = (try file_util.loadZon(LoginAccount, arena, arena, fs, "{s}", .{account_path})) orelse return;
+        const original_content = try fs.readFile(arena, account_path) orelse return;
+        var login_account = try file_util.parseZon(
+            LoginAccount,
+            arena,
+            original_content,
+            account_path,
+        );
         login_account.sex = sex;
 
-        try fs.writeFile(account_path, try file_util.serializeZon(arena, login_account));
+        const updated_content = try file_util.serializeZon(arena, login_account);
+        fs.writeFile(account_path, updated_content) catch |err| {
+            fs.writeFile(account_path, original_content) catch |rollback_err| {
+                std.log.err(
+                    "failed to restore login account file {s} after gender sync error: {t}",
+                    .{ account_path, rollback_err },
+                );
+            };
+            return err;
+        };
         return;
     }
 }
