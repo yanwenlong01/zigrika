@@ -785,26 +785,85 @@ pub fn delete(
     }
 }
 
+const EntityRemovalPlan = struct {
+    affected_combine_ids: std.ArrayList(i64) = .empty,
+    detach_count: usize = 0,
+
+    fn deinit(plan: *EntityRemovalPlan, gpa: Allocator) void {
+        plan.affected_combine_ids.deinit(gpa);
+    }
+};
+
 pub fn remove(scene: *Scene, gpa: Allocator, fs: *FileSystem, net_id: i64) !void {
     const index = scene.net_id_map.get(net_id) orelse return;
+    var plan = try scene.prepareEntityRemoval(gpa, net_id);
+    defer plan.deinit(gpa);
+
+    // All memory needed by the in-memory removal is reserved before the
+    // entity directory is deleted. A preparation failure leaves disk and
+    // memory untouched; after deletion, committing the plan cannot allocate.
     try delete(fs, scene.player_id, scene.instance_id, net_id);
-    try scene.removeEntityState(gpa, index, net_id);
+    try scene.removeEntityState(gpa, index, net_id, &plan);
 }
 
 pub fn rollbackSpawn(scene: *Scene, gpa: Allocator, fs: *FileSystem, net_id: i64) !void {
     const index = scene.net_id_map.get(net_id) orelse return;
+    var plan = try scene.prepareEntityRemoval(gpa, net_id);
+    defer plan.deinit(gpa);
+
     const delete_error: ?anyerror = blk: {
         delete(fs, scene.player_id, scene.instance_id, net_id) catch |err| break :blk err;
         break :blk null;
     };
 
-    try scene.removeEntityState(gpa, index, net_id);
+    try scene.removeEntityState(gpa, index, net_id, &plan);
     if (delete_error) |err| return err;
 }
 
-fn removeEntityState(scene: *Scene, gpa: Allocator, index: usize, net_id: i64) !void {
+fn prepareEntityRemoval(scene: *Scene, gpa: Allocator, net_id: i64) !EntityRemovalPlan {
+    var plan: EntityRemovalPlan = .{};
+    errdefer plan.deinit(gpa);
+
+    // Reserve all scheduler and index-map capacity that removal may need
+    // after the entity directory has been deleted.
+    try scene.net_id_map.ensureUnusedCapacity(gpa, 1);
+    try scene.fsm_wakes.ensureDirtyCapacity(gpa, scene.entities.len);
+
+    var iterator = scene.combine_relations.iterator();
+    while (iterator.next()) |entry| {
+        if (entry.key_ptr.* != net_id and entry.value_ptr.target_entity_id != net_id) continue;
+        try plan.affected_combine_ids.append(gpa, entry.key_ptr.*);
+        if (entry.value_ptr.target_entity_id == net_id and entry.key_ptr.* != net_id) {
+            plan.detach_count += 1;
+        }
+    }
+
+    try scene.pending_combine_detaches.ensureUnusedCapacity(gpa, plan.detach_count);
+    return plan;
+}
+
+fn removeEntityState(
+    scene: *Scene,
+    gpa: Allocator,
+    index: usize,
+    net_id: i64,
+    plan: *const EntityRemovalPlan,
+) !void {
+    // Apply the already-prepared combine relation changes without allocating.
+    for (plan.affected_combine_ids.items) |combine_entity_id| {
+        const relation = scene.combine_relations.get(combine_entity_id) orelse continue;
+        _ = scene.combine_relations.remove(combine_entity_id);
+        if (relation.target_entity_id == net_id and combine_entity_id != net_id) {
+            scene.pending_combine_detaches.appendAssumeCapacity(.{
+                .combine_entity_id = combine_entity_id,
+                .target_entity_id = relation.target_entity_id,
+            });
+        }
+    }
+
+    // Scheduler capacity was reserved by prepareEntityRemoval, so clearing
+    // references and refreshing summoned FSM state cannot allocate.
     try scene.clearFsmEncounterTargetReferences(gpa, net_id);
-    try scene.removeCombineRelationsForEntity(gpa, net_id);
     scene.fsm_wakes.cancelEntity(net_id);
     scene.unregisterDebugSpawnRoute(net_id);
     _ = scene.active_battle_entities.remove(net_id);
