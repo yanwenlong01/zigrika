@@ -22,12 +22,16 @@ pub const MainRoleTransferResult = struct {
     basic_changed: bool = false,
 };
 
+fn hasRoleConfig(role_configs: anytype, role_id: i32) bool {
+    for (role_configs) |role_config| {
+        if (role_config.Id == role_id) return true;
+    }
+    return false;
+}
+
 fn containsUsableMainRole(configs: anytype, role_configs: anytype, gender: i32) bool {
     for (configs) |config| {
-        if (config.Gender != gender) continue;
-        for (role_configs) |role_config| {
-            if (role_config.Id == config.Id) return true;
-        }
+        if (config.Gender == gender and hasRoleConfig(role_configs, config.Id)) return true;
     }
     return false;
 }
@@ -57,6 +61,8 @@ test "protagonist gender is valid only when a matching role record configuration
 
     const missing_role_config = [_]MainRoleConfig{.{ .Id = 999, .Gender = 31 }};
     try std.testing.expect(!containsUsableMainRole(&missing_role_config, &role_configs, 31));
+    try std.testing.expect(hasRoleConfig(&role_configs, 100));
+    try std.testing.expect(!hasRoleConfig(&role_configs, 999));
 }
 
 pub fn hasMainRoleForGender(assets: *const Assets, gender: i32) bool {
@@ -93,7 +99,8 @@ pub fn mainRoleUnlockList(assets: *const Assets, gender: i32, arena: std.mem.All
 }
 
 pub fn isMainRole(assets: *const Assets, role_id: i32) bool {
-    return assets.tables.main_role_config.getDataById(role_id) != null;
+    return assets.tables.main_role_config.getDataById(role_id) != null and
+        assets.tables.role_info.getDataById(role_id) != null;
 }
 
 /// Lazily materializes a protagonist form when a player changes gender.
@@ -187,7 +194,8 @@ pub fn selectedMainRoleId(
 
 pub fn isMainRoleForGender(assets: *const Assets, gender: i32, role_id: i32) bool {
     const config = assets.tables.main_role_config.getDataById(role_id) orelse return false;
-    return config.Gender == gender;
+    if (config.Gender != gender) return false;
+    return assets.tables.role_info.getDataById(role_id) != null;
 }
 
 pub fn currentFormationMainRoleId(assets: *const Assets, scene: *const Scene, gender: i32) ?i32 {
