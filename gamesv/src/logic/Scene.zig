@@ -727,7 +727,7 @@ fn spawnWithOptionalNetId(scene: *Scene, gpa: Allocator, fs: *FileSystem, compon
                 log.err("failed to roll back entity spawn {d}: {t}", .{ id, rollback_err });
             };
         } else {
-            if (id_allocated) _ = scene.net_id_map.remove(id);
+            if (id_allocated) _ = scene.net_id_map.swapRemove(id);
             storage.deinit(gpa);
         }
     }
