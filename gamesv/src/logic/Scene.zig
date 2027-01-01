@@ -701,6 +701,7 @@ test "scene pending updates wake only for pending work" {
 fn spawnWithOptionalNetId(scene: *Scene, gpa: Allocator, fs: *FileSystem, components: anytype, requested_net_id: ?i64) !Entity {
     const log = std.log.scoped(.entity_spawn);
     var storage: EntityComponentStorage = undefined;
+    var storage_initialized = false;
 
     inline for (comptime std.meta.fields(EntityComponentStorage)) |storage_field| {
         if (comptime std.mem.eql(u8, storage_field.name, "entity_id")) continue;
@@ -720,6 +721,7 @@ fn spawnWithOptionalNetId(scene: *Scene, gpa: Allocator, fs: *FileSystem, compon
             @field(storage, storage_field.name) = null;
         }
     }
+    storage_initialized = true;
 
     var id: i64 = 0;
     var id_allocated = false;
@@ -752,7 +754,7 @@ fn spawnWithOptionalNetId(scene: *Scene, gpa: Allocator, fs: *FileSystem, compon
             }
         } else {
             if (id_allocated) _ = scene.net_id_map.swapRemove(id);
-            storage.deinit(gpa);
+            if (storage_initialized) storage.deinit(gpa);
         }
         if (rollback_plan_prepared) rollback_plan.deinit(gpa);
     }
