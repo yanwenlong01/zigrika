@@ -25,6 +25,22 @@ pub fn saveStruct(
     try fs.writeFile(path, serialized);
 }
 
+fn validateItemRecordId(map: anytype, unique_id: i32) !void {
+    if (unique_id <= 0) return error.InvalidItemRecordId;
+    if (map.contains(unique_id)) return error.DuplicateItemRecordId;
+}
+
+test "item record IDs must be positive and unique after numeric parsing" {
+    var map: std.array_hash_map.Auto(i32, i32) = .empty;
+    defer map.deinit(std.testing.allocator);
+
+    try validateItemRecordId(&map, 2101);
+    try map.put(std.testing.allocator, 2101, 1);
+    try std.testing.expectError(error.DuplicateItemRecordId, validateItemRecordId(&map, 2101));
+    try std.testing.expectError(error.InvalidItemRecordId, validateItemRecordId(&map, 0));
+    try std.testing.expectError(error.InvalidItemRecordId, validateItemRecordId(&map, -1));
+}
+
 pub fn loadItems(
     comptime Item: type,
     gpa: Allocator,
@@ -47,18 +63,25 @@ pub fn loadItems(
     if (try fs.readDir(data_dir_path)) |dir| {
         defer dir.deinit();
 
-        for (dir.entries) |entry| if (entry.kind == .file) {
-            const unique_id = std.fmt.parseInt(i32, entry.basename(), 10) catch continue;
+        for (dir.entries) |entry| {
+            if (entry.kind != .file) return error.InvalidItemRecordEntry;
+            const filename = entry.basename();
+            // Non-shared item stores use this file for their allocation
+            // counter. It is metadata, not an item record.
+            if (std.mem.eql(u8, filename, "next")) continue;
+
+            const unique_id = std.fmt.parseInt(i32, filename, 10) catch return error.InvalidItemRecordFilename;
+            try validateItemRecordId(&map, unique_id);
             const item = file_util.loadZon(Item, gpa, arena, fs, "player/{}/{s}/{}", .{ player_id, Item.data_dir, unique_id }) catch |err| {
                 std.log.err("failed to load {s} with id {}: {t}", .{ @typeName(Item), unique_id, err });
                 return err;
-            } orelse continue;
+            } orelse return error.ItemRecordDisappeared;
 
             map.put(gpa, unique_id, item) catch |err| {
                 item.deinit(gpa);
                 return err;
             };
-        };
+        }
     } else {
         try Item.addDefaults(gpa, assets, &map);
 
