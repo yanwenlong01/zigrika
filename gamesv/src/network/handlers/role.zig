@@ -181,11 +181,10 @@ pub fn onRoleSexChangeRequest(
         echo_comp,
         source_role_id,
         target_role_id,
+        target_gender,
     );
     try events.enqueue(.role_info_modified, .{ .role_id = target_role_id });
 
-    basic_comp.info.attributes.sex = target_gender;
-    try RoleHelper.saveBasicInfo(fs, alloc.arena, basic_comp);
     try Account.syncLoginSexForPlayer(alloc.arena, fs, basic_comp.player_id, target_gender);
 
     if (transfer.formation_changed) {
@@ -277,8 +276,8 @@ pub fn onRoleElementChangeRequest(
         echo_comp,
         source_role_id,
         target_role_id,
+        null,
     );
-    if (transfer.basic_changed) try RoleHelper.saveBasicInfo(fs, alloc.arena, basic_comp);
     try events.enqueue(.role_info_modified, .{ .role_id = target_role_id });
 
     if (transfer.formation_changed) {
