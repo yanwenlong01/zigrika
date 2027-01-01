@@ -842,12 +842,79 @@ pub const RemoveManyResult = enum {
     deferred_cleanup,
 };
 
-pub fn removeMany(scene: *Scene, gpa: Allocator, fs: *FileSystem, entity_ids: []const i64) !RemoveManyResult {
-    if (entity_ids.len == 0) return .removed;
+pub const RemoveManyBatch = struct {
+    arena_state: std.heap.ArenaAllocator,
+    gpa: Allocator,
+    entity_ids: []i64 = &.{},
+    plans: []EntityRemovalPlan = &.{},
+    prepared: usize = 0,
+    file_snapshots: []EntityFileSnapshot = &.{},
+    committed: bool = false,
 
-    var snapshot_arena = std.heap.ArenaAllocator.init(gpa);
-    defer snapshot_arena.deinit();
-    const arena = snapshot_arena.allocator();
+    pub fn deinit(batch: *RemoveManyBatch) void {
+        for (batch.plans[0..batch.prepared]) |*plan| plan.deinit(batch.gpa);
+        batch.arena_state.deinit();
+    }
+
+    /// Apply a fully-prepared batch. All memory required for in-memory
+    /// retirement and all rollback snapshots were acquired before the caller's
+    /// durable scene-save commit point.
+    pub fn commit(batch: *RemoveManyBatch, scene: *Scene, fs: *FileSystem) !RemoveManyResult {
+        if (batch.committed) return error.RemoveManyBatchAlreadyCommitted;
+        batch.committed = true;
+        if (batch.entity_ids.len == 0) return .removed;
+
+        for (batch.entity_ids) |entity_id| {
+            delete(fs, scene.player_id, scene.instance_id, entity_id) catch |delete_err| {
+                var restore_failed = false;
+                for (batch.file_snapshots) |snapshot| {
+                    fs.writeFile(snapshot.path, snapshot.content) catch |restore_err| {
+                        restore_failed = true;
+                        std.log.err(
+                            "failed to restore entity file {s} after batch removal error {t}: {t}",
+                            .{ snapshot.path, delete_err, restore_err },
+                        );
+                    };
+                }
+
+                // The caller has committed the replacement formation. Retire
+                // old entities from memory and queue their directories for
+                // cleanup; the queue is runtime-only and retried after save.
+                for (batch.entity_ids, 0..) |pending_id, i| {
+                    scene.pending_entity_cleanup.appendAssumeCapacity(pending_id);
+                    const index = scene.net_id_map.get(pending_id) orelse continue;
+                    scene.removeEntityState(batch.gpa, index, pending_id, &batch.plans[i]);
+                }
+                if (restore_failed) {
+                    std.log.err(
+                        "batch entity removal for player({d}) failed ({t}) and file restoration was incomplete; queued cleanup for {d} entities",
+                        .{ scene.player_id, delete_err, batch.entity_ids.len },
+                    );
+                } else {
+                    std.log.warn(
+                        "batch entity removal for player({d}) deferred after {t}; queued cleanup for {d} entities",
+                        .{ scene.player_id, delete_err, batch.entity_ids.len },
+                    );
+                }
+                return .deferred_cleanup;
+            };
+        }
+
+        for (batch.entity_ids, 0..) |entity_id, i| {
+            const index = scene.net_id_map.get(entity_id) orelse continue;
+            scene.removeEntityState(batch.gpa, index, entity_id, &batch.plans[i]);
+        }
+        return .removed;
+    }
+};
+
+pub fn prepareRemoveMany(scene: *Scene, gpa: Allocator, fs: *FileSystem, entity_ids: []const i64) !RemoveManyBatch {
+    var batch: RemoveManyBatch = .{
+        .arena_state = std.heap.ArenaAllocator.init(gpa),
+        .gpa = gpa,
+    };
+    errdefer batch.deinit();
+    const arena = batch.arena_state.allocator();
 
     var unique_ids: std.ArrayList(i64) = .empty;
     for (entity_ids) |entity_id| {
@@ -855,31 +922,30 @@ pub fn removeMany(scene: *Scene, gpa: Allocator, fs: *FileSystem, entity_ids: []
         if (std.mem.indexOfScalar(i64, unique_ids.items, entity_id) != null) continue;
         try unique_ids.append(arena, entity_id);
     }
-    if (unique_ids.items.len == 0) return .removed;
+    batch.entity_ids = try unique_ids.toOwnedSlice(arena);
+    if (batch.entity_ids.len == 0) return batch;
 
     // Prepare every in-memory removal and all scheduler/index capacity before
-    // touching disk. A preparation failure leaves both representations intact.
-    const plans = try arena.alloc(EntityRemovalPlan, unique_ids.items.len);
-    var prepared: usize = 0;
-    defer {
-        for (plans[0..prepared]) |*plan| plan.deinit(gpa);
+    // the durable scene save. Once prepared, commit performs no allocations.
+    batch.plans = try arena.alloc(EntityRemovalPlan, batch.entity_ids.len);
+    for (batch.entity_ids, 0..) |entity_id, i| {
+        batch.plans[i] = try scene.prepareEntityRemoval(gpa, entity_id);
+        batch.prepared += 1;
     }
-
-    var total_detaches: usize = 0;
-    for (unique_ids.items, 0..) |entity_id, i| {
-        plans[i] = try scene.prepareEntityRemoval(gpa, entity_id);
-        prepared += 1;
-        total_detaches += plans[i].detach_count;
-    }
-    try scene.net_id_map.ensureUnusedCapacity(gpa, unique_ids.items.len);
-    try scene.pending_combine_detaches.ensureUnusedCapacity(gpa, total_detaches);
+    try scene.net_id_map.ensureUnusedCapacity(gpa, batch.entity_ids.len);
+    try scene.pending_combine_detaches.ensureUnusedCapacity(gpa, blk: {
+        var total: usize = 0;
+        for (batch.plans) |plan| total += plan.detach_count;
+        break :blk total;
+    });
     try scene.fsm_wakes.ensureDirtyCapacity(gpa, scene.entities.len);
-    try scene.pending_entity_cleanup.ensureUnusedCapacity(gpa, unique_ids.items.len);
+    try scene.pending_entity_cleanup.ensureUnusedCapacity(gpa, batch.entity_ids.len);
 
-    // Snapshot every persisted file under all target entity directories.
-    // This lets us restore already-deleted directories if a later delete fails.
+    // Snapshot persisted entity files before the caller commits the new
+    // formation. If saving later fails, this batch is discarded without
+    // changing the old entity set.
     var file_snapshots: std.ArrayList(EntityFileSnapshot) = .empty;
-    for (unique_ids.items) |entity_id| {
+    for (batch.entity_ids) |entity_id| {
         const entity_path = try std.fmt.allocPrint(
             arena,
             "player/{d}/scene/{d}/entity/{d}",
@@ -898,55 +964,14 @@ pub fn removeMany(scene: *Scene, gpa: Allocator, fs: *FileSystem, entity_ids: []
             });
         }
     }
+    batch.file_snapshots = try file_snapshots.toOwnedSlice(arena);
+    return batch;
+}
 
-    // Delete all entity directories while the in-memory entities remain live.
-    // If any deletion fails (including a partially completed deleteTree), put
-    // every captured file back, retire the old entities from memory, and queue
-    // their directories for retry after a later successful scene save.
-    for (unique_ids.items) |entity_id| {
-        delete(fs, scene.player_id, scene.instance_id, entity_id) catch |delete_err| {
-            var restore_failed = false;
-            for (file_snapshots.items) |snapshot| {
-                fs.writeFile(snapshot.path, snapshot.content) catch |restore_err| {
-                    restore_failed = true;
-                    std.log.err(
-                        "failed to restore entity file {s} after batch removal error {t}: {t}",
-                        .{ snapshot.path, delete_err, restore_err },
-                    );
-                };
-            }
-
-            // The replacement formation has already been persisted by the
-            // caller. Retire old entities from the live scene so runtime and
-            // client state can converge, and queue their directories for
-            // best-effort deletion after subsequent successful scene saves.
-            for (unique_ids.items, 0..) |pending_id, i| {
-                scene.pending_entity_cleanup.appendAssumeCapacity(pending_id);
-                const index = scene.net_id_map.get(pending_id) orelse continue;
-                scene.removeEntityState(gpa, index, pending_id, &plans[i]);
-            }
-            if (restore_failed) {
-                std.log.err(
-                    "batch entity removal for player({d}) failed ({t}) and file restoration was incomplete; queued cleanup for {d} entities",
-                    .{ scene.player_id, delete_err, unique_ids.items.len },
-                );
-            } else {
-                std.log.warn(
-                    "batch entity removal for player({d}) deferred after {t}; queued cleanup for {d} entities",
-                    .{ scene.player_id, delete_err, unique_ids.items.len },
-                );
-            }
-            return .deferred_cleanup;
-        };
-    }
-
-    // Disk removal succeeded for the complete batch. The reserved capacities
-    // make these in-memory removals allocation-free under the current scene.
-    for (unique_ids.items, 0..) |entity_id, i| {
-        const index = scene.net_id_map.get(entity_id) orelse continue;
-        scene.removeEntityState(gpa, index, entity_id, &plans[i]);
-    }
-    return .removed;
+pub fn removeMany(scene: *Scene, gpa: Allocator, fs: *FileSystem, entity_ids: []const i64) !RemoveManyResult {
+    var batch = try scene.prepareRemoveMany(gpa, fs, entity_ids);
+    defer batch.deinit();
+    return batch.commit(scene, fs);
 }
 
 fn retryPendingEntityCleanup(scene: *Scene, fs: *FileSystem) void {
