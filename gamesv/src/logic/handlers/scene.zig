@@ -372,7 +372,6 @@ pub fn onInitialSceneJoin(
     const log = std.log.scoped(.initial_scene_join);
     const target_instance_id = scene_comp.last_scene_info.instance_id;
     const scene_data_state = try inspect_scene_data(fs, alloc.arena, scene_comp.player_id, target_instance_id);
-    const is_first_scene = scene_data_state == .new_player;
 
     const now_ms = (Io.Clock.awake).now(io).toMilliseconds();
 
