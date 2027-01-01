@@ -843,6 +843,7 @@ pub fn transferMainRoleState(
     echo_comp: *PlayerEchoComponent,
     source_role_id: i32,
     target_role_id: i32,
+    target_gender: ?i32,
 ) !MainRoleTransferResult {
     var result: MainRoleTransferResult = .{};
     if (!isMainRole(assets, target_role_id)) return error.RoleNotFound;
@@ -851,7 +852,22 @@ pub fn transferMainRoleState(
     const target_role = role_comp.role_map.getPtr(target_role_id) orelse return error.RoleNotFound;
 
     if (source_role_id == target_role_id) {
+        const original_selected_role_id = basic_comp.info.selected_main_role_id;
+        const original_gender = basic_comp.info.attributes.sex;
         result.basic_changed = setSelectedMainRole(basic_comp, target_role_id);
+        if (target_gender) |gender| {
+            if (basic_comp.info.attributes.sex != gender) {
+                basic_comp.info.attributes.sex = gender;
+                result.basic_changed = true;
+            }
+        }
+        if (result.basic_changed) {
+            saveBasicInfo(fs, alloc.arena, basic_comp) catch |err| {
+                basic_comp.info.selected_main_role_id = original_selected_role_id;
+                basic_comp.info.attributes.sex = original_gender;
+                return err;
+            };
+        }
         return result;
     }
 
@@ -893,6 +909,7 @@ pub fn transferMainRoleState(
 
     const original_source_weapon = source_role.weapon;
     const original_selected_main_role_id = basic_comp.info.selected_main_role_id;
+    const original_gender = basic_comp.info.attributes.sex;
     const original_role_show_list = try alloc.arena.dupe(i32, basic_comp.info.role_show_list);
     const original_formation_info = if (scene) |scene_ptr| scene_ptr.formation_info else null;
 
@@ -900,11 +917,17 @@ pub fn transferMainRoleState(
     const role_directory = try std.fmt.allocPrint(alloc.arena, "{s}/{s}", .{ player_root, RoleInfo.data_dir });
     const weapon_directory = try std.fmt.allocPrint(alloc.arena, "{s}/{s}", .{ player_root, WeaponItem.data_dir });
     const echo_directory = try std.fmt.allocPrint(alloc.arena, "{s}/{s}", .{ player_root, EchoInfo.data_dir });
+    const basic_info_path = try std.fmt.allocPrint(alloc.arena, "{s}/basic_info", .{player_root});
+    const formation_info_path = try std.fmt.allocPrint(alloc.arena, "{s}/formation_info", .{player_root});
 
     var file_snapshots: std.ArrayList(RoleWeaponFileSnapshot) = .empty;
     try snapshotRoleWeaponDirectory(alloc.arena, fs, role_directory, &file_snapshots);
     try snapshotRoleWeaponDirectory(alloc.arena, fs, weapon_directory, &file_snapshots);
     try snapshotRoleWeaponDirectory(alloc.arena, fs, echo_directory, &file_snapshots);
+    try file_snapshots.append(alloc.arena, try snapshotRoleWeaponFile(alloc.arena, fs, basic_info_path));
+    if (scene != null) {
+        try file_snapshots.append(alloc.arena, try snapshotRoleWeaponFile(alloc.arena, fs, formation_info_path));
+    }
 
     var transfer_committed = false;
     errdefer if (!transfer_committed) {
@@ -929,6 +952,7 @@ pub fn transferMainRoleState(
 
         restoreEchoRoleMemory(echo_comp, echo_snapshots);
         basic_comp.info.selected_main_role_id = original_selected_main_role_id;
+        basic_comp.info.attributes.sex = original_gender;
         if (basic_comp.info.role_show_list.len == original_role_show_list.len) {
             @memcpy(basic_comp.info.role_show_list, original_role_show_list);
         }
@@ -946,7 +970,14 @@ pub fn transferMainRoleState(
 
     const selected_role_changed = setSelectedMainRole(basic_comp, target_role_id);
     const shown_role_changed = replaceBasicShowRole(basic_comp, source_role_id, target_role_id);
-    result.basic_changed = selected_role_changed or shown_role_changed;
+    var gender_changed = false;
+    if (target_gender) |gender| {
+        if (basic_comp.info.attributes.sex != gender) {
+            basic_comp.info.attributes.sex = gender;
+            gender_changed = true;
+        }
+    }
+    result.basic_changed = selected_role_changed or shown_role_changed or gender_changed;
     const echo_changed = replaceEchoRoleId(echo_comp, source_role_id, target_role_id);
     if (scene) |scene_ptr| {
         result.formation_changed = replaceFormationRole(scene_ptr, source_role_id, target_role_id);
@@ -980,6 +1011,12 @@ pub fn transferMainRoleState(
     }
     if (echo_changed) {
         try PlayerEchoComponent.saveAll(alloc.gpa, fs, echo_comp.player_id, echo_comp.echo_map);
+    }
+    if (result.basic_changed) {
+        try saveBasicInfo(fs, alloc.arena, basic_comp);
+    }
+    if (result.formation_changed) {
+        try comp_util.saveStruct(fs, scene.?.formation_info, formation_info_path, alloc.arena);
     }
 
     transfer_committed = true;
