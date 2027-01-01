@@ -14,6 +14,7 @@ const BasicInfo = @import("../../fs/BasicInfo.zig");
 const Assets = @import("../../data/Assets.zig");
 const RoleHelper = @import("../../logic/helpers/role.zig");
 const file_util = @import("../../fs/file_util.zig");
+const file_util = @import("../../fs/file_util.zig");
 const FileSystem = @import("common").FileSystem;
 
 const proto_key_type: i32 = 2;
@@ -155,6 +156,18 @@ fn playerHasPersistedFiles(fs: *FileSystem, arena: Allocator, player_id: i32) !b
     return hasPersistedPlayerEntries(dir.entries.len);
 }
 
+fn loginGender(account_gender: i32, existing_profile_gender: ?i32) i32 {
+    // A persisted player profile is authoritative. Older login-account files
+    // predate the optional sex field and deserialize it as zero; that legacy
+    // default must not override a valid gender already stored in basic_info.
+    return existing_profile_gender orelse account_gender;
+}
+
+test "existing player profile gender takes precedence over legacy login-account default" {
+    try std.testing.expectEqual(@as(i32, 23), loginGender(0, 23));
+    try std.testing.expectEqual(@as(i32, 17), loginGender(17, null));
+}
+
 pub fn handleLoginRequest(ac: AuthContext(pb.LoginRequest), arena: Allocator, fs: *FileSystem, assets: *const Assets, gpa: Allocator, io: Io) !void {
     const log = std.log.scoped(.login);
     log.debug("login request: account_present: {}", .{ac.request.Account.len != 0});
@@ -168,10 +181,24 @@ pub fn handleLoginRequest(ac: AuthContext(pb.LoginRequest), arena: Allocator, fs
 
     const account = try Account.loadOrCreateLocked(arena, fs, ac.request.Account, ac.request.Token);
 
-    // Validate the persisted protagonist selection against the loaded game
-    // tables before creating any player profile or role data. The login HTTP
-    // endpoint stores an integer; only these assets establish valid values.
-    if (!RoleHelper.hasMainRoleForGender(assets, account.sex)) {
+    // Materialize the initial profile only when no profile exists. Existing
+    // profiles remain authoritative, including legacy accounts whose login
+    // record predates the optional sex field and therefore defaults to zero.
+    const basic_info_path = try std.fmt.allocPrint(arena, "player/{}/basic_info", .{account.player_id});
+    const existing_basic_info = fs.readFile(arena, basic_info_path) catch |err| {
+        Account.rollbackNewLinkLocked(arena, fs, ac.request.Account, account) catch |rollback_err| {
+            log.err("failed to roll back new account link after basic-info read failure: {t}", .{rollback_err});
+        };
+        return err;
+    };
+    const persisted_gender = if (existing_basic_info) |data| blk: {
+        const existing = file_util.parseZon(BasicInfo, arena, data, basic_info_path) catch |err| {
+            return err;
+        };
+        break :blk existing.attributes.sex;
+    } else null;
+    const selected_gender = loginGender(account.sex, persisted_gender);
+    if (!RoleHelper.hasMainRoleForGender(assets, selected_gender)) {
         Account.rollbackNewLinkLocked(arena, fs, ac.request.Account, account) catch |rollback_err| {
             log.err("failed to roll back new account link after invalid protagonist selection: {t}", .{rollback_err});
         };
@@ -181,16 +208,6 @@ pub fn handleLoginRequest(ac: AuthContext(pb.LoginRequest), arena: Allocator, fs
         return;
     }
 
-    // Materialize the initial profile only when no profile exists. This carries
-    // the local login account's stored gender into first-time role seeding and
-    // never overwrites an existing player's saved profile.
-    const basic_info_path = try std.fmt.allocPrint(arena, "player/{}/basic_info", .{account.player_id});
-    const existing_basic_info = fs.readFile(arena, basic_info_path) catch |err| {
-        Account.rollbackNewLinkLocked(arena, fs, ac.request.Account, account) catch |rollback_err| {
-            log.err("failed to roll back new account link after basic-info read failure: {t}", .{rollback_err});
-        };
-        return err;
-    };
     if (existing_basic_info == null) {
         const has_persisted_data = playerHasPersistedFiles(fs, arena, account.player_id) catch |err| {
             Account.rollbackNewLinkLocked(arena, fs, ac.request.Account, account) catch |rollback_err| {
@@ -205,7 +222,7 @@ pub fn handleLoginRequest(ac: AuthContext(pb.LoginRequest), arena: Allocator, fs
             return error.MissingPlayerBasicInfo;
         }
 
-        const basic_info = BasicInfo.newPlayer(account.sex);
+        const basic_info = BasicInfo.newPlayer(selected_gender);
         const serialized = file_util.serializeZon(arena, basic_info) catch |err| {
             Account.rollbackNewLinkLocked(arena, fs, ac.request.Account, account) catch |rollback_err| {
                 log.err("failed to roll back new account link after profile serialization failure: {t}", .{rollback_err});
