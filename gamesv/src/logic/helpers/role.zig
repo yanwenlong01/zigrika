@@ -1624,10 +1624,15 @@ pub fn resetRoles(
     }
     remove_notify.RemoveInfos = remove_infos;
 
-    // The new formation and every notification payload are ready. Persist the
-    // new formation while old entity records are still intact. This makes
-    // entity-directory retirement a post-save cleanup step: a failed batch
-    // delete can restore the old directories without reverting the formation.
+    // Prepare every allocation, in-memory removal plan, and old-entity file
+    // snapshot before the durable commit point. A preparation failure can then
+    // still roll back the replacement entities and original formation.
+    var removal_batch = try scene.prepareRemoveMany(alloc.gpa, fs, retired_entity_ids.items);
+    defer removal_batch.deinit();
+
+    // Persist the new formation while old entity records are still intact.
+    // After this succeeds, the prepared batch can retire old entities without
+    // any further allocation-dependent preparation.
     try buff_timers.ensureAllRegistered(alloc.gpa, scene, assets, now_ms);
     buff_timers.syncAllLeftDurations(scene, now_ms);
     try scene.save(fs, alloc.gpa);
@@ -1638,9 +1643,7 @@ pub fn resetRoles(
     scene_committed.* = true;
     replacement_entities_ready = true;
 
-    // removeMany snapshots all target entity files, deletes the complete set,
-    // and restores the snapshots if any directory deletion fails.
-    switch (try scene.removeMany(alloc.gpa, fs, retired_entity_ids.items)) {
+    switch (try removal_batch.commit(scene, fs)) {
         .removed => {},
         .deferred_cleanup => log.warn(
             "old formation entities were retired in memory; persistent directory cleanup is queued for retry",
