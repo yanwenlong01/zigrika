@@ -67,12 +67,15 @@ pub fn init(
                 fs,
                 "player/{}/{s}/{}",
                 .{ player_id, EchoInfo.data_dir, unique_id },
-            ) catch {
-                std.log.err("failed to load EchoInfo with id {}", .{unique_id});
-                continue;
+            ) catch |err| {
+                std.log.err("failed to load EchoInfo with id {}: {t}", .{ unique_id, err });
+                return err;
             } orelse continue;
 
-            try echo_map.put(gpa, unique_id, item);
+            echo_map.put(gpa, unique_id, item) catch |err| {
+                item.deinit(gpa);
+                return err;
+            };
         };
     }
 
