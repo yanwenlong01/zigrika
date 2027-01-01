@@ -87,13 +87,13 @@ pub fn loadOrCreate(arena: Allocator, fs: *FileSystem, name: []const u8, token: 
 /// Removes a just-created account link only if no profile has since been
 /// materialized. This closes the partial-first-login failure window without
 /// deleting a link that a concurrent login has already made usable.
-pub fn rollbackNewLink(arena: Allocator, fs: *FileSystem, account: Account) !void {
+pub fn rollbackNewLink(arena: Allocator, fs: *FileSystem, user_id: []const u8, account: Account) !void {
     if (!account.created_link) return;
 
     try fs.account_lock.lock(fs.io);
     defer fs.account_lock.unlock(fs.io);
 
-    const link_path = try std.fmt.allocPrint(arena, "account/link/{s}", .{account.user_id});
+    const link_path = try std.fmt.allocPrint(arena, "account/link/{s}", .{user_id});
     const profile_path = try std.fmt.allocPrint(arena, "player/{d}/basic_info", .{account.player_id});
     if (try fs.readFile(arena, profile_path) != null) return;
 
