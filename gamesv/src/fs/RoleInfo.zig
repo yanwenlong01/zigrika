@@ -238,6 +238,46 @@ pub fn addDefaults(gpa: Allocator, assets: *const Assets, map: *std.array_hash_m
     }
 }
 
+/// Seeds only the protagonist forms belonging to the account's stored gender.
+/// Unlike addDefaults, this path never grants the complete role table to a new player.
+pub fn addNewPlayerDefaults(
+    gpa: Allocator,
+    assets: *const Assets,
+    map: *std.array_hash_map.Auto(i32, RoleInfo),
+    gender: i32,
+) !void {
+    var found_main_role = false;
+    for (assets.tables.main_role_config.items) |main_role| {
+        if (main_role.Gender != gender) continue;
+
+        const role = try createNewPlayerDefault(gpa, assets, main_role.Id);
+        map.put(gpa, main_role.Id, role) catch |err| {
+            role.deinit(gpa);
+            return err;
+        };
+        found_main_role = true;
+    }
+
+    if (!found_main_role) return error.MainRoleNotFound;
+}
+
+/// Creates a level-one role record for a newly-created player.
+/// Existing stored role records are never rewritten by this constructor.
+pub fn createNewPlayerDefault(gpa: Allocator, assets: *const Assets, id: i32) !RoleInfo {
+    const info = assets.tables.role_info.getDataById(id) orelse return error.RoleNotFound;
+    var role: RoleInfo = .{
+        .level = 1,
+        .breakthrough = 0,
+        .skill_branch = info.DefaultSkillBranchId,
+        .role_skin_id = info.SkinId,
+    };
+    errdefer role.deinit(gpa);
+
+    try role.resetProperties(gpa, assets, id);
+    try role.addDefaultSkills(gpa, assets, id);
+    return role;
+}
+
 pub fn addDefaultSkills(info: *RoleInfo, gpa: Allocator, assets: *const Assets, id: i32) !void {
     const role_config = assets.tables.role_info.getDataById(id) orelse return error.RoleNotFound;
     const skill_tree_group_id = role_config.SkillTreeGroupId;
