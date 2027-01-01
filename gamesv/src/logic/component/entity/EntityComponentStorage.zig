@@ -76,13 +76,33 @@ pub fn isComponentOptional(comptime Component: type) bool {
 
 pub fn load(gpa: Allocator, fs: *FileSystem, player_id: i32, scene_id: i32, entity_id: i64) !EntityComponentStorage {
     const log = std.log.scoped(.load_entity_components);
-    var storage: EntityComponentStorage = undefined;
 
     var arena = std.heap.ArenaAllocator.init(gpa);
     defer arena.deinit();
 
+    const config = (try file_util.loadZon(
+        ConfigComponent,
+        gpa,
+        arena.allocator(),
+        fs,
+        "player/{d}/scene/{d}/entity/{d}/config",
+        .{ player_id, scene_id, entity_id },
+    )) orelse {
+        log.err(
+            "entity [{d}:{d}:{d}] is missing a required component 'config'",
+            .{ player_id, scene_id, entity_id },
+        );
+        return error.MissingComponent;
+    };
+
+    var storage: EntityComponentStorage = .{
+        .entity_id = .{ .net_id = entity_id },
+        .config = config,
+    };
+    errdefer storage.deinit(gpa);
+
     inline for (comptime std.meta.fields(EntityComponentStorage)) |field| {
-        if (comptime std.mem.eql(u8, field.name, "entity_id")) continue;
+        if (comptime std.mem.eql(u8, field.name, "entity_id") or std.mem.eql(u8, field.name, "config")) continue;
         const is_optional = comptime std.meta.activeTag(@typeInfo(field.type)) == .optional;
         const ComponentType = comptime if (is_optional) std.meta.Child(field.type) else field.type;
 
@@ -109,13 +129,10 @@ pub fn load(gpa: Allocator, fs: *FileSystem, player_id: i32, scene_id: i32, enti
                     "entity [{d}:{d}:{d}] is missing a required component '" ++ field.name ++ "'",
                     .{ player_id, scene_id, entity_id },
                 );
-
                 return error.MissingComponent;
             };
         }
     }
-
-    storage.entity_id = .{ .net_id = entity_id };
 
     return storage;
 }
