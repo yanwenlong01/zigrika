@@ -1332,6 +1332,13 @@ fn snapshotSceneSaveFiles(scene: *Scene, fs: *FileSystem, arena: Allocator) !Sce
     };
 }
 
+fn deleteSceneFileIfPresent(fs: *FileSystem, path: []const u8) !void {
+    fs.deleteFile(path) catch |err| switch (err) {
+        error.FileNotFound => {},
+        else => return err,
+    };
+}
+
 fn restoreSceneSaveFiles(fs: *FileSystem, snapshot: SceneSaveSnapshot) bool {
     var restore_failed = false;
     for (snapshot.files) |file| {
@@ -1341,7 +1348,7 @@ fn restoreSceneSaveFiles(fs: *FileSystem, snapshot: SceneSaveSnapshot) bool {
         };
     }
     for (snapshot.missing_metadata_paths) |path| {
-        fs.deleteFile(path) catch |err| {
+        deleteSceneFileIfPresent(fs, path) catch |err| {
             restore_failed = true;
             std.log.err("failed to remove newly-created scene metadata file {s}: {t}", .{ path, err });
         };
@@ -1362,7 +1369,7 @@ fn restoreSceneSaveFiles(fs: *FileSystem, snapshot: SceneSaveSnapshot) bool {
             if (std.mem.eql(u8, file.path, entry.path)) break true;
         } else false;
         if (!existed) {
-            fs.deleteFile(entry.path) catch |err| {
+            deleteSceneFileIfPresent(fs, entry.path) catch |err| {
                 restore_failed = true;
                 std.log.err("failed to remove partial scene file {s}: {t}", .{ entry.path, err });
             };
