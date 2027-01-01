@@ -162,21 +162,31 @@ pub fn writeFile(fs: *FileSystem, path: []const u8, content: []const u8) !void {
     try fs.map_lock.lock(fs.io);
     defer fs.map_lock.unlock(fs.io);
 
+    const new_content = try fs.gpa.dupe(u8, content);
+    errdefer fs.gpa.free(new_content);
+
     if (fs.map.getPtr(path)) |cached| {
         try cached.file_lock.lock(fs.io);
         defer cached.file_lock.unlock(fs.io);
 
-        if (cached.content) |old_content| fs.gpa.free(old_content);
-        cached.content = try fs.gpa.dupe(u8, content);
-    } else {
+        try makeDirAndWriteFile(fs.io, fs.root_dir, path, content);
+
         const realtime_clock: Io.Clock = .real;
-        try fs.map.put(fs.gpa, try fs.gpa.dupe(u8, path), .{
-            .content = try fs.gpa.dupe(u8, content),
+        cached.mtime = @intCast(realtime_clock.now(fs.io).toSeconds());
+        if (cached.content) |old_content| fs.gpa.free(old_content);
+        cached.content = new_content;
+    } else {
+        const path_copy = try fs.gpa.dupe(u8, path);
+        errdefer fs.gpa.free(path_copy);
+
+        try makeDirAndWriteFile(fs.io, fs.root_dir, path, content);
+
+        const realtime_clock: Io.Clock = .real;
+        try fs.map.put(fs.gpa, path_copy, .{
+            .content = new_content,
             .mtime = @intCast(realtime_clock.now(fs.io).toSeconds()),
         });
     }
-
-    try makeDirAndWriteFile(fs.io, fs.root_dir, path, content);
 }
 
 pub fn deleteFile(fs: *FileSystem, path: []const u8) !void {
