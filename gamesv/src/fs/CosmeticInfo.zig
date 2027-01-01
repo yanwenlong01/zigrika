@@ -43,11 +43,17 @@ pub fn isEmpty(info: CosmeticInfo) bool {
 
 pub fn addDefaults(cosmetics: *CosmeticInfo, gpa: Allocator, assets: *const Assets) !void {
     var role_skins: std.ArrayListUnmanaged(i32) = .empty;
+    errdefer role_skins.deinit(gpa);
     var phantom_skins: std.ArrayListUnmanaged(i32) = .empty;
+    errdefer phantom_skins.deinit(gpa);
     var fly_skins: std.ArrayListUnmanaged(i32) = .empty;
+    errdefer fly_skins.deinit(gpa);
     var weapon_skins: std.ArrayListUnmanaged(i32) = .empty;
+    errdefer weapon_skins.deinit(gpa);
     var ornaments: std.ArrayListUnmanaged(i32) = .empty;
+    errdefer ornaments.deinit(gpa);
     var viewed_ornaments: std.ArrayListUnmanaged(i32) = .empty;
+    errdefer viewed_ornaments.deinit(gpa);
 
     for (assets.tables.fly_skin_config.items) |info| {
         try fly_skins.append(gpa, info.Id);
