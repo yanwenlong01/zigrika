@@ -9,6 +9,11 @@ const Allocator = std.mem.Allocator;
 const FileSystem = common.FileSystem;
 
 player_id: i32,
+sex: i32 = 0,
+
+const AccountLink = struct {
+    player_id: i32,
+};
 
 const LoginAccount = struct {
     user_id: []const u8,
@@ -62,18 +67,18 @@ pub fn loadOrCreate(arena: Allocator, fs: *FileSystem, name: []const u8, token: 
 
     const account_file_path = try std.fmt.allocPrint(arena, "account/link/{s}", .{name});
     if (try fs.readFile(arena, account_file_path)) |account_data| {
-        const account = file_util.parseZon(Account, arena, account_data, account_file_path) catch {
+        const account = file_util.parseZon(AccountLink, arena, account_data, account_file_path) catch {
             log.err("account link for '{s}' is corrupted", .{name});
             return error.Corrupted;
         };
-        return account;
+        return .{ .player_id = account.player_id, .sex = login_account.sex };
     }
 
     const player_id = try incr.nextStartingAt(i32, fs, "player/next", DataTables.Config.default_uid);
-    const account: Account = .{ .player_id = player_id };
-    const data = try file_util.serializeZon(arena, account);
+    const link: AccountLink = .{ .player_id = player_id };
+    const data = try file_util.serializeZon(arena, link);
     try fs.writeFile(account_file_path, data);
-    return account;
+    return .{ .player_id = player_id, .sex = login_account.sex };
 }
 
 pub fn syncLoginSexForPlayer(arena: Allocator, fs: *FileSystem, player_id: i32, sex: i32) !void {
