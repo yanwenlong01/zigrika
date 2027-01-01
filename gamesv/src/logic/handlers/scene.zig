@@ -22,6 +22,7 @@ const PlayerEchoComponent = @import("../component/player/PlayerEchoComponent.zig
 const file_util = @import("../../fs/file_util.zig");
 const FormationInfo = @import("../../fs/FormationInfo.zig");
 const RoleInfo = @import("../../fs/RoleInfo.zig");
+const WeaponItem = @import("../../fs/WeaponItem.zig");
 const autopilot = @import("../helpers/autopilot.zig");
 const RoleHelper = @import("../helpers/role.zig");
 const Entity = Scene.Entity;
@@ -336,6 +337,53 @@ const SceneFileSnapshot = struct {
     content: ?[]const u8,
 };
 
+const RoleWeaponMemorySnapshot = struct {
+    role_id: i32,
+    weapon_id: i32,
+};
+
+const WeaponMemorySnapshot = struct {
+    incr_id: i32,
+    item: WeaponItem,
+};
+
+fn containsWeaponSnapshot(snapshots: []const WeaponMemorySnapshot, incr_id: i32) bool {
+    for (snapshots) |snapshot| {
+        if (snapshot.incr_id == incr_id) return true;
+    }
+    return false;
+}
+
+fn restoreFirstSceneMemory(
+    basic_comp: *PlayerBasicComponent,
+    role_comp: *PlayerRoleComponent,
+    weapon_comp: *PlayerWeaponComponent,
+    selected_main_role_id: i32,
+    role_snapshots: []const RoleWeaponMemorySnapshot,
+    weapon_snapshots: []const WeaponMemorySnapshot,
+) void {
+    basic_comp.info.selected_main_role_id = selected_main_role_id;
+
+    for (role_snapshots) |snapshot| {
+        if (role_comp.role_map.getPtr(snapshot.role_id)) |role| {
+            role.weapon = snapshot.weapon_id;
+        }
+    }
+
+    var iterator = weapon_comp.weapon_map.iterator();
+    while (iterator.next()) |entry| {
+        if (!containsWeaponSnapshot(weapon_snapshots, entry.key_ptr.*)) {
+            _ = weapon_comp.weapon_map.fetchSwapRemove(entry.key_ptr.*);
+        }
+    }
+
+    for (weapon_snapshots) |snapshot| {
+        if (weapon_comp.weapon_map.getPtr(snapshot.incr_id)) |item| {
+            item.* = snapshot.item;
+        }
+    }
+}
+
 fn snapshotSceneFile(
     arena: std.mem.Allocator,
     fs: *FileSystem,
@@ -489,6 +537,34 @@ pub fn onInitialSceneJoin(
         fs,
         &.{ scene_dir_path, role_dir_path, weapon_dir_path },
         scene_file_snapshots.items,
+    );
+
+    const original_selected_main_role_id = basic_comp.info.selected_main_role_id;
+    var role_memory_snapshots: std.ArrayList(RoleWeaponMemorySnapshot) = .empty;
+    var role_iterator = role_comp.role_map.iterator();
+    while (role_iterator.next()) |entry| {
+        try role_memory_snapshots.append(alloc.arena, .{
+            .role_id = entry.key_ptr.*,
+            .weapon_id = entry.value_ptr.weapon,
+        });
+    }
+
+    var weapon_memory_snapshots: std.ArrayList(WeaponMemorySnapshot) = .empty;
+    var weapon_iterator = weapon_comp.weapon_map.iterator();
+    while (weapon_iterator.next()) |entry| {
+        try weapon_memory_snapshots.append(alloc.arena, .{
+            .incr_id = entry.key_ptr.*,
+            .item = entry.value_ptr.*,
+        });
+    }
+
+    errdefer if (!scene_data_committed) restoreFirstSceneMemory(
+        basic_comp,
+        role_comp,
+        weapon_comp,
+        original_selected_main_role_id,
+        role_memory_snapshots.items,
+        weapon_memory_snapshots.items,
     );
 
     var next_scene = try Scene.init(alloc.gpa, fs, player_id.id, instance_dungeon.Id);
