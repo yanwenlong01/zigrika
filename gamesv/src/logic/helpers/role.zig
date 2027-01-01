@@ -1205,6 +1205,57 @@ pub fn transferMainRoleState(
     return result;
 }
 
+fn appendUniqueEntityId(
+    ids: *std.ArrayList(i64),
+    allocator: std.mem.Allocator,
+    entity_id: i64,
+) !void {
+    if (std.mem.indexOfScalar(i64, ids.items, entity_id) != null) return;
+    try ids.append(allocator, entity_id);
+}
+
+fn appendEntityRemovalOrder(
+    ids: *std.ArrayList(i64),
+    allocator: std.mem.Allocator,
+    parent_id: i64,
+    vision_entity_ids: []const i64,
+    custom_entity_ids: []const i64,
+) !void {
+    // Concomitant entities must be retired before their owning role entity.
+    for (vision_entity_ids) |entity_id| {
+        try appendUniqueEntityId(ids, allocator, entity_id);
+    }
+    for (custom_entity_ids) |entity_id| {
+        try appendUniqueEntityId(ids, allocator, entity_id);
+    }
+    try appendUniqueEntityId(ids, allocator, parent_id);
+}
+
+test "role entity rollback order includes every concomitant exactly once" {
+    var ids: std.ArrayList(i64) = .empty;
+    defer ids.deinit(std.testing.allocator);
+
+    try appendEntityRemovalOrder(
+        &ids,
+        std.testing.allocator,
+        100,
+        &.{ 201, 202, 201 },
+        &.{ 301, 202, 302 },
+    );
+
+    try std.testing.expectEqualSlices(i64, &.{ 201, 202, 301, 302, 100 }, ids.items);
+}
+
+test "role entity removal order deduplicates shared concomitants across parents" {
+    var ids: std.ArrayList(i64) = .empty;
+    defer ids.deinit(std.testing.allocator);
+
+    try appendEntityRemovalOrder(&ids, std.testing.allocator, 100, &.{201}, &.{202});
+    try appendEntityRemovalOrder(&ids, std.testing.allocator, 101, &.{201}, &.{203});
+
+    try std.testing.expectEqualSlices(i64, &.{ 201, 202, 100, 203, 101 }, ids.items);
+}
+
 fn restoreFormationEntityIds(
     formation: *FormationInfo.Formation,
     role_ids: []const i32,
@@ -1454,19 +1505,15 @@ pub fn resetRoles(
         const entity_index = scene.net_id_map.get(entity_id) orelse continue;
         const storage = scene.entities.get(entity_index);
         if (storage.concomitant) |concomitant| {
-            for (concomitant.vision_entity_id) |concom_id| {
-                if (std.mem.indexOfScalar(i64, retired_entity_ids.items, concom_id) == null) {
-                    try retired_entity_ids.append(alloc.gpa, concom_id);
-                }
-            }
-            for (concomitant.custom_entity_ids) |concom_id| {
-                if (std.mem.indexOfScalar(i64, retired_entity_ids.items, concom_id) == null) {
-                    try retired_entity_ids.append(alloc.gpa, concom_id);
-                }
-            }
-        }
-        if (std.mem.indexOfScalar(i64, retired_entity_ids.items, entity_id) == null) {
-            try retired_entity_ids.append(alloc.gpa, entity_id);
+            try appendEntityRemovalOrder(
+                &retired_entity_ids,
+                alloc.gpa,
+                entity_id,
+                concomitant.vision_entity_id,
+                concomitant.custom_entity_ids,
+            );
+        } else {
+            try appendEntityRemovalOrder(&retired_entity_ids, alloc.gpa, entity_id, &.{}, &.{});
         }
     }
     for (retired_entity_ids.items) |entity_id| {
