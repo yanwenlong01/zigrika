@@ -36,6 +36,11 @@ pub fn reset(scheduler: *FsmWakeScheduler, gpa: Allocator) void {
     scheduler.* = .{};
 }
 
+pub fn ensureDirtyCapacity(scheduler: *FsmWakeScheduler, gpa: Allocator, additional: usize) !void {
+    try scheduler.dirty_set.ensureUnusedCapacity(gpa, additional);
+    try scheduler.dirty_entities.ensureUnusedCapacity(gpa, additional);
+}
+
 pub fn markDirty(scheduler: *FsmWakeScheduler, gpa: Allocator, entity_id: i64) !void {
     if (scheduler.dirty_set.contains(entity_id)) return;
     try scheduler.dirty_set.put(gpa, entity_id, {});
