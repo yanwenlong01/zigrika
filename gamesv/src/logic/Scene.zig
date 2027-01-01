@@ -803,7 +803,7 @@ pub fn remove(scene: *Scene, gpa: Allocator, fs: *FileSystem, net_id: i64) !void
     // entity directory is deleted. A preparation failure leaves disk and
     // memory untouched; after deletion, committing the plan cannot allocate.
     try delete(fs, scene.player_id, scene.instance_id, net_id);
-    try scene.removeEntityState(gpa, index, net_id, &plan);
+    scene.removeEntityState(gpa, index, net_id, &plan);
 }
 
 pub fn rollbackSpawn(scene: *Scene, gpa: Allocator, fs: *FileSystem, net_id: i64) !void {
@@ -816,7 +816,7 @@ pub fn rollbackSpawn(scene: *Scene, gpa: Allocator, fs: *FileSystem, net_id: i64
         break :blk null;
     };
 
-    try scene.removeEntityState(gpa, index, net_id, &plan);
+    scene.removeEntityState(gpa, index, net_id, &plan);
     if (delete_error) |err| return err;
 }
 
@@ -902,7 +902,7 @@ pub fn removeMany(scene: *Scene, gpa: Allocator, fs: *FileSystem, entity_ids: []
     // make these in-memory removals allocation-free under the current scene.
     for (unique_ids.items, 0..) |entity_id, i| {
         const index = scene.net_id_map.get(entity_id) orelse continue;
-        try scene.removeEntityState(gpa, index, entity_id, &plans[i]);
+        scene.removeEntityState(gpa, index, entity_id, &plans[i]);
     }
 }
 
@@ -934,7 +934,7 @@ fn removeEntityState(
     index: usize,
     net_id: i64,
     plan: *const EntityRemovalPlan,
-) !void {
+) void {
     // Apply the already-prepared combine relation changes without allocating.
     for (plan.affected_combine_ids.items) |combine_entity_id| {
         const relation = scene.combine_relations.get(combine_entity_id) orelse continue;
@@ -949,7 +949,7 @@ fn removeEntityState(
 
     // Scheduler capacity was reserved by prepareEntityRemoval, so clearing
     // references and refreshing summoned FSM state cannot allocate.
-    try scene.clearFsmEncounterTargetReferences(gpa, net_id);
+    scene.clearFsmEncounterTargetReferences(gpa, net_id) catch unreachable;
     scene.fsm_wakes.cancelEntity(net_id);
     scene.unregisterDebugSpawnRoute(net_id);
     _ = scene.active_battle_entities.remove(net_id);
@@ -961,9 +961,9 @@ fn removeEntityState(
     _ = scene.fsm_hate_states.remove(net_id);
     if (index < scene.entities.len) {
         const swapped_id = scene.entities.items(.entity_id)[index].net_id;
-        try scene.net_id_map.put(gpa, swapped_id, index);
+        scene.net_id_map.put(gpa, swapped_id, index) catch unreachable;
     }
-    try scene.refreshSummonedFsmHate(gpa, net_id);
+    scene.refreshSummonedFsmHate(gpa, net_id) catch unreachable;
 }
 
 fn clearFsmEncounterTargetReferences(scene: *Scene, gpa: Allocator, target_entity_id: i64) !void {
