@@ -621,6 +621,35 @@ test "weapon memory snapshot membership is exact" {
     try std.testing.expect(!containsWeaponMemorySnapshot(&snapshots, 33));
 }
 
+test "role weapon memory rollback removes new items and restores prior relations" {
+    var role_info: RoleInfo = .{ .weapon = 77 };
+    var weapon_map: std.array_hash_map.Auto(i32, WeaponItem) = .empty;
+    defer weapon_map.deinit(std.testing.allocator);
+
+    const original_weapon: WeaponItem = .{ .id = 101, .role_id = null };
+    try weapon_map.put(std.testing.allocator, 11, original_weapon);
+    const snapshots = [_]WeaponMemorySnapshot{
+        .{ .incr_id = 11, .item = original_weapon },
+    };
+
+    role_info.weapon = 22;
+    weapon_map.getPtr(11).?.role_id = 77;
+    try weapon_map.put(std.testing.allocator, 22, .{ .id = 202, .role_id = 77 });
+    var current_keys: [2]i32 = undefined;
+
+    restoreRoleWeaponMemory(
+        &role_info,
+        &.{ .player_id = 1, .weapon_map = weapon_map },
+        77,
+        &snapshots,
+        &current_keys,
+    );
+    try std.testing.expectEqual(@as(i32, 77), role_info.weapon);
+    try std.testing.expectEqual(@as(usize, 1), weapon_map.count());
+    try std.testing.expectEqual(original_weapon, weapon_map.get(11).?);
+    try std.testing.expect(weapon_map.get(22) == null);
+}
+
 pub fn ensureRoleWeapon(
     alloc: mem.Alloc,
     fs: *FileSystem,
