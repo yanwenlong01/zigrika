@@ -151,11 +151,19 @@ pub fn createConcomitantEntity(
         },
     });
 
+    var entity_committed = false;
+    errdefer if (!entity_committed) {
+        scene.rollbackSpawn(alloc.gpa, fs, entity.net_id) catch |rollback_err| {
+            std.log.err("failed to roll back concomitant entity {d}: {t}", .{ entity.net_id, rollback_err });
+        };
+    };
+
     const slice = scene.entities.slice();
 
     const fight_buff_infos = try scene.buildFightBuffInfos(born_buffs, entity.net_id, alloc.gpa);
     slice.items(.buffs)[entity.index].?.fight_buff_infos = fight_buff_infos;
 
+    entity_committed = true;
     return entity;
 }
 
@@ -228,6 +236,13 @@ pub fn createVisionEntity(
         Entity.VisionSkillComponent{},
     });
 
+    var entity_committed = false;
+    errdefer if (!entity_committed) {
+        scene.rollbackSpawn(alloc.gpa, fs, entity.net_id) catch |rollback_err| {
+            std.log.err("failed to roll back vision entity {d}: {t}", .{ entity.net_id, rollback_err });
+        };
+    };
+
     var born_buffs = try buffListFromIds(alloc.gpa, summon_cfg.BornBuffId);
     defer born_buffs.deinit(alloc.gpa);
 
@@ -235,6 +250,7 @@ pub fn createVisionEntity(
     const fight_buff_infos = try scene.buildFightBuffInfos(born_buffs, entity.net_id, alloc.gpa);
     slice.items(.buffs)[entity.index].?.fight_buff_infos = fight_buff_infos;
 
+    entity_committed = true;
     return entity;
 }
 
@@ -386,6 +402,9 @@ pub fn createRoleEntity(
     const role_snapshot = try RoleStats.buildSnapshot(alloc.gpa, assets, role_comp, weapon_comp, echo_comp, role);
     defer role_snapshot.deinit(alloc.gpa);
 
+    var concomitants: std.ArrayList(Entity) = .empty;
+    defer concomitants.deinit(alloc.gpa);
+
     const entity = try scene.spawn(alloc.gpa, fs, .{
         Entity.PlayerBattleBinder{
             .player_entity_id = 1,
@@ -451,6 +470,36 @@ pub fn createRoleEntity(
     var combo_vision_entity_id: i64 = 0;
     var role_vision_summon_id: i32 = 0;
     var combo_vision_summon_id: i32 = 0;
+    var entity_committed = false;
+    errdefer if (!entity_committed) {
+        for (concomitants.items) |concomitant| {
+            scene.rollbackSpawn(alloc.gpa, fs, concomitant.net_id) catch |rollback_err| {
+                std.log.err(
+                    "failed to roll back custom concomitant entity {d}: {t}",
+                    .{ concomitant.net_id, rollback_err },
+                );
+            };
+        }
+        if (combo_vision_entity_id != 0) {
+            scene.rollbackSpawn(alloc.gpa, fs, combo_vision_entity_id) catch |rollback_err| {
+                std.log.err(
+                    "failed to roll back combo vision entity {d}: {t}",
+                    .{ combo_vision_entity_id, rollback_err },
+                );
+            };
+        }
+        if (role_vision_entity_id != 0) {
+            scene.rollbackSpawn(alloc.gpa, fs, role_vision_entity_id) catch |rollback_err| {
+                std.log.err(
+                    "failed to roll back role vision entity {d}: {t}",
+                    .{ role_vision_entity_id, rollback_err },
+                );
+            };
+        }
+        scene.rollbackSpawn(alloc.gpa, fs, entity.net_id) catch |rollback_err| {
+            std.log.err("failed to roll back role entity {d}: {t}", .{ entity.net_id, rollback_err });
+        };
+    };
     if (echo_comp.mainEchoSummonId(assets, role)) |summon_id| {
         role_vision_summon_id = summon_id;
         if (try createVisionEntity(
@@ -519,8 +568,6 @@ pub fn createRoleEntity(
         try blueprint_configs.append(alloc.gpa, cfg);
     }
 
-    var concomitants: std.ArrayList(Entity) = .empty;
-    defer concomitants.deinit(alloc.gpa);
     var concomitant_buff_ids: std.array_hash_map.Auto(i64, void) = .empty;
     defer concomitant_buff_ids.deinit(alloc.gpa);
     outer: for (blueprint_configs.items) |bp_config| {
@@ -644,5 +691,6 @@ pub fn createRoleEntity(
     const storage = scene.entities.get(entity.index);
     try storage.save(alloc.arena, fs, player_id, scene.instance_id);
 
+    entity_committed = true;
     return entity;
 }
