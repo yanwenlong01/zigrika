@@ -16,13 +16,58 @@ player_id: i32,
 role_map: std.array_hash_map.Auto(i32, RoleInfo),
 equipment_map: std.array_hash_map.Auto(i32, RoleEquipment),
 
-pub fn init(gpa: Allocator, fs: *FileSystem, assets: *const Assets, player_id: i32) !PlayerRoleComponent {
-    var arena = std.heap.ArenaAllocator.init(gpa);
-    defer arena.deinit();
+pub fn init(
+    gpa: Allocator,
+    fs: *FileSystem,
+    assets: *const Assets,
+    player_id: i32,
+    gender: i32,
+) !PlayerRoleComponent {
+    var arena_state = std.heap.ArenaAllocator.init(gpa);
+    defer arena_state.deinit();
+    const arena = arena_state.allocator();
+
+    var role_map: std.array_hash_map.Auto(i32, RoleInfo) = .empty;
+    errdefer comp_util.freeMap(gpa, &role_map);
+
+    const data_dir_path = try std.fmt.allocPrint(arena, "player/{}/{s}", .{ player_id, RoleInfo.data_dir });
+    if (try fs.readDir(data_dir_path)) |dir| {
+        defer dir.deinit();
+
+        for (dir.entries) |entry| {
+            if (entry.kind != .file) continue;
+            const role_id = std.fmt.parseInt(i32, entry.basename(), 10) catch continue;
+            const role = (try file_util.loadZon(
+                RoleInfo,
+                gpa,
+                arena,
+                fs,
+                "player/{}/{s}/{}",
+                .{ player_id, RoleInfo.data_dir, role_id },
+            )) orelse continue;
+
+            role_map.put(gpa, role_id, role) catch |err| {
+                role.deinit(gpa);
+                return err;
+            };
+        }
+    } else {
+        try RoleInfo.addNewPlayerDefaults(gpa, assets, &role_map, gender);
+
+        var iterator = role_map.iterator();
+        while (iterator.next()) |entry| {
+            const path = try std.fmt.allocPrint(
+                arena,
+                "player/{}/{s}/{}",
+                .{ player_id, RoleInfo.data_dir, entry.key_ptr.* },
+            );
+            try comp_util.saveStruct(fs, entry.value_ptr.*, path, arena);
+        }
+    }
 
     return .{
         .player_id = player_id,
-        .role_map = try comp_util.loadItems(RoleInfo, gpa, fs, assets, player_id, .by_data_id),
+        .role_map = role_map,
         .equipment_map = .empty,
     };
 }
