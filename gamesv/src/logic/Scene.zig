@@ -922,6 +922,115 @@ fn executeEntityBatchDeletes(
     return .{};
 }
 
+const EntityBatchDeleteTestContext = struct {
+    allocator: Allocator,
+    fail_delete_id: ?i64 = null,
+    fail_restore_path: ?[]const u8 = null,
+    deleted_ids: std.ArrayList(i64) = .empty,
+    restored_paths: std.ArrayList([]const u8) = .empty,
+
+    fn deinit(context: *EntityBatchDeleteTestContext) void {
+        context.deleted_ids.deinit(context.allocator);
+        context.restored_paths.deinit(context.allocator);
+    }
+};
+
+fn testDeleteEntityDirectory(context: *EntityBatchDeleteTestContext, entity_id: i64) !void {
+    try context.deleted_ids.append(context.allocator, entity_id);
+    if (context.fail_delete_id == entity_id) return error.InjectedDeleteFailure;
+}
+
+fn testRestoreEntityFile(context: *EntityBatchDeleteTestContext, snapshot: EntityFileSnapshot) !void {
+    try context.restored_paths.append(context.allocator, snapshot.path);
+    if (context.fail_restore_path) |path| {
+        if (std.mem.eql(u8, path, snapshot.path)) return error.InjectedRestoreFailure;
+    }
+}
+
+test "entity batch deletion restores every snapshot after a partial delete failure" {
+    const allocator = std.testing.allocator;
+    var context: EntityBatchDeleteTestContext = .{
+        .allocator = allocator,
+        .fail_delete_id = 11,
+    };
+    defer context.deinit();
+
+    const entity_ids = [_]i64{ 10, 11, 12 };
+    const snapshots = [_]EntityFileSnapshot{
+        .{ .path = "entity/10/component", .content = "old-10" },
+        .{ .path = "entity/11/component", .content = "old-11" },
+    };
+    const outcome = executeEntityBatchDeletes(
+        &context,
+        &entity_ids,
+        &snapshots,
+        testDeleteEntityDirectory,
+        testRestoreEntityFile,
+    );
+
+    try std.testing.expectEqual(@as(?i64, 11), outcome.failed_entity_id);
+    try std.testing.expect(outcome.delete_error != null);
+    try std.testing.expect(!outcome.restore_failed);
+    try std.testing.expectEqualSlices(i64, &.{ 10, 11 }, context.deleted_ids.items);
+    try std.testing.expectEqual(@as(usize, 2), context.restored_paths.items.len);
+    try std.testing.expectEqualStrings("entity/10/component", context.restored_paths.items[0]);
+    try std.testing.expectEqualStrings("entity/11/component", context.restored_paths.items[1]);
+}
+
+test "entity batch deletion reports restore failure but continues restoring remaining files" {
+    const allocator = std.testing.allocator;
+    var context: EntityBatchDeleteTestContext = .{
+        .allocator = allocator,
+        .fail_delete_id = 7,
+        .fail_restore_path = "entity/7/b",
+    };
+    defer context.deinit();
+
+    const entity_ids = [_]i64{ 7, 8 };
+    const snapshots = [_]EntityFileSnapshot{
+        .{ .path = "entity/7/a", .content = "old-a" },
+        .{ .path = "entity/7/b", .content = "old-b" },
+        .{ .path = "entity/7/c", .content = "old-c" },
+    };
+    const outcome = executeEntityBatchDeletes(
+        &context,
+        &entity_ids,
+        &snapshots,
+        testDeleteEntityDirectory,
+        testRestoreEntityFile,
+    );
+
+    try std.testing.expectEqual(@as(?i64, 7), outcome.failed_entity_id);
+    try std.testing.expect(outcome.delete_error != null);
+    try std.testing.expect(outcome.restore_failed);
+    try std.testing.expectEqual(@as(usize, 3), context.restored_paths.items.len);
+    try std.testing.expectEqualStrings("entity/7/c", context.restored_paths.items[2]);
+}
+
+test "entity batch deletion succeeds without invoking restore callbacks" {
+    const allocator = std.testing.allocator;
+    var context: EntityBatchDeleteTestContext = .{ .allocator = allocator };
+    defer context.deinit();
+
+    const entity_ids = [_]i64{ 4, 5, 6 };
+    const snapshots = [_]EntityFileSnapshot{
+        .{ .path = "entity/4/component", .content = "old-4" },
+    };
+    const outcome = executeEntityBatchDeletes(
+        &context,
+        &entity_ids,
+        &snapshots,
+        testDeleteEntityDirectory,
+        testRestoreEntityFile,
+    );
+
+    try std.testing.expect(outcome.delete_error == null);
+    try std.testing.expect(outcome.failed_entity_id == null);
+    try std.testing.expect(!outcome.restore_failed);
+    try std.testing.expectEqualSlices(i64, &.{ 4, 5, 6 }, context.deleted_ids.items);
+    try std.testing.expectEqual(@as(usize, 0), context.restored_paths.items.len);
+}
+
 pub const RemoveManyBatch = struct {
     arena_state: std.heap.ArenaAllocator,
     gpa: Allocator,
