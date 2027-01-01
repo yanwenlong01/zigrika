@@ -31,13 +31,15 @@ fn containsMainRoleGender(configs: anytype, gender: i32) bool {
 
 test "unsupported protagonist gender is not accepted as a valid selection" {
     const Config = struct { Gender: i32 };
+    // Deliberately use fixture values rather than assuming the game's
+    // gender enum mapping; production values come only from loaded game data.
     const configs = [_]Config{
-        .{ .Gender = 0 },
-        .{ .Gender = 1 },
+        .{ .Gender = 17 },
+        .{ .Gender = 23 },
     };
 
-    try std.testing.expect(containsMainRoleGender(&configs, 0));
-    try std.testing.expect(containsMainRoleGender(&configs, 1));
+    try std.testing.expect(containsMainRoleGender(&configs, 17));
+    try std.testing.expect(containsMainRoleGender(&configs, 23));
     try std.testing.expect(!containsMainRoleGender(&configs, 2));
     try std.testing.expect(!containsMainRoleGender(&configs, -1));
 }
