@@ -718,7 +718,22 @@ fn spawnWithOptionalNetId(scene: *Scene, gpa: Allocator, fs: *FileSystem, compon
         }
     }
 
-    const id = requested_net_id orelse try scene.nextEntityId(fs, gpa);
+    var id: i64 = 0;
+    var id_allocated = false;
+    var entity_appended = false;
+    errdefer {
+        if (entity_appended) {
+            scene.rollbackSpawn(gpa, fs, id) catch |rollback_err| {
+                log.err("failed to roll back entity spawn {d}: {t}", .{ id, rollback_err });
+            };
+        } else {
+            if (id_allocated) _ = scene.net_id_map.remove(id);
+            storage.deinit(gpa);
+        }
+    }
+
+    id = requested_net_id orelse try scene.nextEntityId(fs, gpa);
+    id_allocated = true;
     if (requested_net_id != null) try scene.ensureNextEntityIdAtLeast(fs, gpa, id + 1);
 
     storage.entity_id = .{ .net_id = id };
@@ -727,17 +742,6 @@ fn spawnWithOptionalNetId(scene: *Scene, gpa: Allocator, fs: *FileSystem, compon
     }
     if (storage.fsm) |*fsm| {
         try fsm.initRuntime(gpa, std.Io.Clock.awake.now(fs.io).toMilliseconds());
-    }
-
-    var entity_appended = false;
-    errdefer {
-        if (entity_appended) {
-            scene.rollbackSpawn(gpa, fs, id) catch |rollback_err| {
-                log.err("failed to roll back entity spawn {d}: {t}", .{ id, rollback_err });
-            };
-        } else {
-            _ = scene.net_id_map.remove(id);
-        }
     }
 
     try scene.net_id_map.put(gpa, id, scene.entities.len);
