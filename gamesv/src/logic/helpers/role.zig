@@ -270,6 +270,21 @@ fn replaceBasicShowRole(basic_comp: *PlayerBasicComponent, source_role_id: i32, 
     return changed;
 }
 
+test "role transfer updates shown roles even when selected role also changes" {
+    var shown_roles = [_]i32{ 100, 100, 200 };
+    var basic_comp: PlayerBasicComponent = .{
+        .player_id = 1,
+        .info = .{ .role_show_list = &shown_roles },
+    };
+
+    const selected_changed = setSelectedMainRole(&basic_comp, 200);
+    const shown_changed = replaceBasicShowRole(&basic_comp, 100, 200);
+
+    try std.testing.expect(selected_changed);
+    try std.testing.expect(shown_changed);
+    try std.testing.expectEqualSlices(i32, &.{ 200, 200, 200 }, basic_comp.info.role_show_list);
+}
+
 fn clearWeaponOwnersExcept(weapon_comp: *PlayerWeaponComponent, role_id: i32, keep_incr_id: i32) bool {
     var changed = false;
     var iterator = weapon_comp.weapon_map.iterator();
