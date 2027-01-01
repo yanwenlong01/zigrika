@@ -445,10 +445,19 @@ pub const FileLock = struct {
     mutex: *Io.Mutex,
 
     pub fn unlock(lock: *FileLock, replace_with: ?[]const u8) !void {
-        lock.mutex.unlock(lock.fs.io);
-
         if (replace_with) |new_content| {
-            try lock.fs.writeFile(lock.path, new_content);
+            // The replacement may borrow bytes from lock.content. Copy it
+            // while the per-file mutex is still held so a concurrent tree
+            // deletion cannot free the cache before writeFile consumes it.
+            const replacement = lock.fs.gpa.dupe(u8, new_content) catch |err| {
+                lock.mutex.unlock(lock.fs.io);
+                return err;
+            };
+            lock.mutex.unlock(lock.fs.io);
+            defer lock.fs.gpa.free(replacement);
+            try lock.fs.writeFile(lock.path, replacement);
+        } else {
+            lock.mutex.unlock(lock.fs.io);
         }
     }
 };
