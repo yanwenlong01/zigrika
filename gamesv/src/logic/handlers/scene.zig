@@ -130,7 +130,8 @@ test "initial player formation seeds exactly one selected main role" {
 
     try std.testing.expectEqual(@as(i32, 0), formation_info.cur_formation);
     try std.testing.expectEqual(@as(i32, 12345), formation_info.formations[0].cur_role);
-    try std.testing.expectEqual(@as(?i32, 12345), if (formation_info.formations[0].roles[0]) |role| role.role_id else null);
+    try std.testing.expect(formation_info.formations[0].roles[0] != null);
+    try std.testing.expectEqual(@as(i32, 12345), formation_info.formations[0].roles[0].?.role_id);
     try std.testing.expect(formation_info.formations[0].roles[1] == null);
     try std.testing.expect(formation_info.formations[0].roles[2] == null);
 }
