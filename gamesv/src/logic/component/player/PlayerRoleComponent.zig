@@ -46,9 +46,13 @@ fn hasOtherPlayerProgress(fs: *FileSystem, arena: Allocator, player_id: i32) !bo
     defer dir.deinit();
 
     for (dir.entries) |entry| {
-        if (entry.kind != .file) continue;
-        if (std.mem.eql(u8, entry.path, basic_info_path)) continue;
-        if (std.mem.startsWith(u8, entry.path, role_dir_prefix)) continue;
+        if (entry.kind == .file and std.mem.eql(u8, entry.path, basic_info_path)) continue;
+        if (entry.kind == .directory and std.mem.eql(u8, entry.basename(), RoleInfo.data_dir)) continue;
+        if (entry.kind == .file and std.mem.startsWith(u8, entry.path, role_dir_prefix)) continue;
+
+        // Scene/entity and other save data may live entirely in nested
+        // directories. Their presence must prevent role seeding from treating
+        // a damaged existing player as a brand-new account.
         return true;
     }
 
