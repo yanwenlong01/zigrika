@@ -763,7 +763,10 @@ fn spawnWithOptionalNetId(scene: *Scene, gpa: Allocator, fs: *FileSystem, compon
 
     id = requested_net_id orelse try scene.nextEntityId(fs, gpa);
     id_allocated = true;
-    if (requested_net_id != null) try scene.ensureNextEntityIdAtLeast(fs, gpa, id + 1);
+    if (requested_net_id != null) {
+        const next_id = std.math.add(i64, id, 1) catch return error.EntityIdExhausted;
+        try scene.ensureNextEntityIdAtLeast(fs, gpa, next_id);
+    }
 
     rollback_plan = try scene.prepareEntityRemoval(gpa, id);
     rollback_plan_prepared = true;
