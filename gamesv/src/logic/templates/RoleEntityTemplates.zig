@@ -328,6 +328,16 @@ pub fn createProjectorVisionEntity(
         Entity.PassiveGaSkillComponent{ .skill_component_pb = passive_skill_slice },
     });
 
+    // The entity is already present in the live scene and on disk. Any later
+    // allocation or buff-construction failure must retire it before returning
+    // an error; otherwise callers never receive its ID and cannot roll it back.
+    var entity_committed = false;
+    errdefer if (!entity_committed) {
+        scene.rollbackSpawn(alloc.gpa, fs, entity.net_id) catch |rollback_err| {
+            std.log.err("failed to roll back projector vision entity {d}: {t}", .{ entity.net_id, rollback_err });
+        };
+    };
+
     var born_buffs = try buffListFromIds(alloc.gpa, summon_cfg.BornBuffId);
     defer born_buffs.deinit(alloc.gpa);
 
@@ -335,6 +345,7 @@ pub fn createProjectorVisionEntity(
     const fight_buff_infos = try scene.buildFightBuffInfos(born_buffs, entity.net_id, alloc.gpa);
     slice.items(.buffs)[entity.index].?.fight_buff_infos = fight_buff_infos;
 
+    entity_committed = true;
     return entity;
 }
 
