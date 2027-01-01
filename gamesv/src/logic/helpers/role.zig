@@ -1159,6 +1159,9 @@ pub fn resetRoles(
     const formation = &scene.formation_info.formations[@intCast(scene.formation_info.cur_formation)];
 
     var removed_entity_ids: std.ArrayList(i64) = .empty;
+    var original_role_ids: [3]i32 = undefined;
+    var original_entity_ids: [3]i64 = undefined;
+    var original_role_count: usize = 0;
     for (formation.*.roles) |maybe_role| {
         const role = maybe_role orelse continue;
         if (role_ids) |ids| {
@@ -1168,7 +1171,34 @@ pub fn resetRoles(
             if (!should_reset) continue;
         }
         try removed_entity_ids.append(alloc.arena, role.entity_id);
+        original_role_ids[original_role_count] = role.role_id;
+        original_entity_ids[original_role_count] = role.entity_id;
+        original_role_count += 1;
     }
+
+    var new_entity_ids: [3]i64 = undefined;
+    var new_entity_count: usize = 0;
+    var replacement_entities_ready = false;
+    errdefer if (!replacement_entities_ready) {
+        while (new_entity_count > 0) {
+            new_entity_count -= 1;
+            scene.rollbackSpawn(alloc.gpa, fs, new_entity_ids[new_entity_count]) catch |rollback_err| {
+                log.err(
+                    "failed to roll back replacement entity {d}: {t}",
+                    .{ new_entity_ids[new_entity_count], rollback_err },
+                );
+            };
+        }
+
+        for (0..original_role_count) |snapshot_index| {
+            for (&formation.roles) |*maybe_role| {
+                const role = &(maybe_role.* orelse continue);
+                if (role.role_id != original_role_ids[snapshot_index]) continue;
+                role.entity_id = original_entity_ids[snapshot_index];
+                break;
+            }
+        }
+    };
 
     var remove_notify: pb.EntityRemoveNotify = .{ .IsRemove = true };
     var remove_infos: std.ArrayList(pb.EntityRemoveInfo) = .empty;
@@ -1198,6 +1228,8 @@ pub fn resetRoles(
             instance_dungeon,
             role.role_id,
         );
+        new_entity_ids[new_entity_count] = entity.net_id;
+        new_entity_count += 1;
         role.entity_id = entity.net_id;
         const storage = scene.entities.get(entity.index);
         const entity_pb = try entity_proto.build(
@@ -1237,6 +1269,10 @@ pub fn resetRoles(
             }
         }
     };
+
+    // All replacement entities and their client payloads now exist. From
+    // this point onward the old entities may be retired.
+    replacement_entities_ready = true;
 
     // Keep the old formation entities alive until every replacement role
     // and concomitant entity has been created and its protobuf payload built.
