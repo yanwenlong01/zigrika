@@ -1091,13 +1091,13 @@ pub const RemoveManyBatch = struct {
             }
             if (file_result.restore_failed) {
                 std.log.err(
-                    "batch entity removal for player({d}) failed at entity {?d} ({t}) and file restoration was incomplete; queued cleanup for {d} entities",
-                    .{ scene.player_id, file_result.failed_entity_id, delete_err, batch.entity_ids.len },
+                    "batch entity removal for player({d}) failed at entity {d} ({t}) and file restoration was incomplete; queued cleanup for {d} entities",
+                    .{ scene.player_id, file_result.failed_entity_id.?, delete_err, batch.entity_ids.len },
                 );
             } else {
                 std.log.warn(
-                    "batch entity removal for player({d}) deferred at entity {?d} after {t}; queued cleanup for {d} entities",
-                    .{ scene.player_id, file_result.failed_entity_id, delete_err, batch.entity_ids.len },
+                    "batch entity removal for player({d}) deferred at entity {d} after {t}; queued cleanup for {d} entities",
+                    .{ scene.player_id, file_result.failed_entity_id.?, delete_err, batch.entity_ids.len },
                 );
             }
             return .deferred_cleanup;
