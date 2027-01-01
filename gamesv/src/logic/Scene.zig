@@ -300,8 +300,9 @@ pub fn spawn(scene: *Scene, gpa: Allocator, fs: *FileSystem, components: anytype
 }
 
 pub fn spawnWithNetId(scene: *Scene, gpa: Allocator, fs: *FileSystem, net_id: i64, components: anytype) !Entity {
-    if (net_id <= 0) return error.InvalidEntityId;
-    if (scene.net_id_map.contains(net_id)) return error.EntityIdAlreadyExists;
+    // Validation is performed inside spawnWithOptionalNetId after its
+    // component-storage rollback handler is installed. This gives callers a
+    // consistent ownership contract even when the requested ID is rejected.
     return try spawnWithOptionalNetId(scene, gpa, fs, components, net_id);
 }
 
@@ -754,6 +755,11 @@ fn spawnWithOptionalNetId(scene: *Scene, gpa: Allocator, fs: *FileSystem, compon
             storage.deinit(gpa);
         }
         if (rollback_plan_prepared) rollback_plan.deinit(gpa);
+    }
+
+    if (requested_net_id) |net_id| {
+        if (net_id <= 0) return error.InvalidEntityId;
+        if (scene.net_id_map.contains(net_id)) return error.EntityIdAlreadyExists;
     }
 
     // Reserve enough deferred-cleanup slots for this entity and every
