@@ -214,7 +214,7 @@ pub fn init(
     var arena = std.heap.ArenaAllocator.init(gpa);
     defer arena.deinit();
 
-    var instance = try file_util.loadOrCreateZon(
+    var instance: ?SceneInstance = try file_util.loadOrCreateZon(
         SceneInstance,
         gpa,
         arena.allocator(),
@@ -222,9 +222,10 @@ pub fn init(
         "player/{d}/scene/{d}/instance",
         .{ player_id, instance_id },
     );
-    instance.buff_handle = 0;
+    errdefer if (instance) |*value| value.deinit(gpa);
+    instance.?.buff_handle = 0;
 
-    const formation_info = try file_util.loadOrCreateZon(
+    var formation_info: ?FormationInfo = try file_util.loadOrCreateZon(
         FormationInfo,
         gpa,
         arena.allocator(),
@@ -232,8 +233,9 @@ pub fn init(
         "player/{d}/formation_info",
         .{player_id},
     );
+    errdefer if (formation_info) |*value| value.deinit(gpa);
 
-    const explore_tools_info = try file_util.loadOrCreateZon(
+    var explore_tools_info: ?ExploreToolsInfo = try file_util.loadOrCreateZon(
         ExploreToolsInfo,
         gpa,
         arena.allocator(),
@@ -241,23 +243,28 @@ pub fn init(
         "player/{d}/explore_tools_info",
         .{player_id},
     );
+    errdefer if (explore_tools_info) |*value| value.deinit(gpa);
 
     var scene: Scene = .{
         .player_id = player_id,
         .instance_id = instance_id,
-        .instance = instance,
-        .formation_info = formation_info,
-        .explore_tools_info = explore_tools_info,
+        .instance = instance.?,
+        .formation_info = formation_info.?,
+        .explore_tools_info = explore_tools_info.?,
     };
+    instance = null;
+    formation_info = null;
+    explore_tools_info = null;
+
+    // Ownership has moved to scene. On failure, release memory only: deinit()
+    // also removes the entity directory, which must not happen on init failure.
+    errdefer scene.deinitComponents(gpa);
 
     try scene.clear_entities(&arena, fs);
-
-    errdefer scene.deinit(gpa, fs);
-
     return scene;
 }
 
-pub fn deinit(scene: *Scene, gpa: Allocator, fs: *FileSystem) void {
+fn deinitComponents(scene: *Scene, gpa: Allocator) void {
     scene.instance.deinit(gpa);
     scene.formation_info.deinit(gpa);
     scene.explore_tools_info.deinit(gpa);
@@ -276,6 +283,10 @@ pub fn deinit(scene: *Scene, gpa: Allocator, fs: *FileSystem) void {
     scene.debug_spawn_routes.deinit(gpa);
     scene.debug_spawn_route_owners.deinit(gpa);
     scene.fsm_wakes.deinit(gpa);
+}
+
+pub fn deinit(scene: *Scene, gpa: Allocator, fs: *FileSystem) void {
+    scene.deinitComponents(gpa);
 
     var arena = std.heap.ArenaAllocator.init(gpa);
     defer arena.deinit();
