@@ -89,6 +89,15 @@ pub fn flush(
         return;
     }
 
+    if (scene == null and
+        (queue.scene_instance_dirty or
+            queue.position_entity_ids.items.len != 0 or
+            queue.buff_entity_ids.items.len != 0))
+    {
+        queue.scheduleRetry(now_ms);
+        return error.SceneUnavailableForDirtySave;
+    }
+
     queue.flushPending(gpa, fs, role_comp, weapon_comp, scene, buff_timers, assets, now_ms) catch |err| {
         queue.scheduleRetry(now_ms);
         return err;
