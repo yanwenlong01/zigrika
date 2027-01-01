@@ -299,9 +299,6 @@ pub fn onInitialSceneJoin(
     errdefer scene.deinit(alloc.gpa, fs);
 
     if (scene.instance.players.len == 0) {
-        // A new scene. Player should be spawned.
-        // TODO: add a check that actually searches for a player with matching ID. However this is only useful for MP, I guess?
-
         scene.instance.players = try alloc.gpa.alloc(SceneInstance.Player, 1);
         scene.instance.players[0] = .{
             .id = player_id.id,
@@ -316,16 +313,24 @@ pub fn onInitialSceneJoin(
                 @floatFromInt(instance_dungeon.BornRotation[2]),
             },
         };
-    } else if (event.data.location) |location| {
-        scene.instance.players[0] = .{
-            .id = player_id.id,
-            .location = location,
-            .rotation = event.data.rotation orelse .{
+    } else {
+        var existing_player: ?*SceneInstance.Player = null;
+        for (&scene.instance.players) |*scene_player| {
+            if (scene_player.id == player_id.id) {
+                existing_player = scene_player;
+                break;
+            }
+        }
+
+        const scene_player = existing_player orelse return error.PlayerNotFoundInScene;
+        if (event.data.location) |location| {
+            scene_player.location = location;
+            scene_player.rotation = event.data.rotation orelse .{
                 @floatFromInt(instance_dungeon.BornRotation[0]),
                 @floatFromInt(instance_dungeon.BornRotation[1]),
                 @floatFromInt(instance_dungeon.BornRotation[2]),
-            },
-        };
+            };
+        }
     }
 
     if (no_scene_data) {
