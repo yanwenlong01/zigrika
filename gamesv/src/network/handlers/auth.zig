@@ -156,27 +156,33 @@ pub fn handleLoginRequest(ac: AuthContext(pb.LoginRequest), arena: Allocator, fs
     const log = std.log.scoped(.login);
     log.debug("login request: account_present: {}", .{ac.request.Account.len != 0});
 
-    const account = try Account.loadOrCreate(arena, fs, ac.request.Account, ac.request.Token);
+    // Serialize account-link resolution and first-profile materialization as
+    // one transaction. Otherwise a concurrent login can retain a player ID
+    // whose newly-created link was rolled back by the other request.
+    try fs.account_lock.lock(fs.io);
+    defer fs.account_lock.unlock(fs.io);
+
+    const account = try Account.loadOrCreateLocked(arena, fs, ac.request.Account, ac.request.Token);
 
     // Materialize the initial profile only when no profile exists. This carries
     // the local login account's stored gender into first-time role seeding and
     // never overwrites an existing player's saved profile.
     const basic_info_path = try std.fmt.allocPrint(arena, "player/{}/basic_info", .{account.player_id});
     const existing_basic_info = fs.readFile(arena, basic_info_path) catch |err| {
-        Account.rollbackNewLink(arena, fs, ac.request.Account, account) catch |rollback_err| {
+        Account.rollbackNewLinkLocked(arena, fs, ac.request.Account, account) catch |rollback_err| {
             log.err("failed to roll back new account link after basic-info read failure: {t}", .{rollback_err});
         };
         return err;
     };
     if (existing_basic_info == null) {
         const has_persisted_data = playerHasPersistedFiles(fs, arena, account.player_id) catch |err| {
-            Account.rollbackNewLink(arena, fs, ac.request.Account, account) catch |rollback_err| {
+            Account.rollbackNewLinkLocked(arena, fs, ac.request.Account, account) catch |rollback_err| {
                 log.err("failed to roll back new account link after player-state inspection failure: {t}", .{rollback_err});
             };
             return err;
         };
         if (has_persisted_data) {
-            Account.rollbackNewLink(arena, fs, ac.request.Account, account) catch |rollback_err| {
+            Account.rollbackNewLinkLocked(arena, fs, ac.request.Account, account) catch |rollback_err| {
                 log.err("failed to roll back new account link for incomplete player state: {t}", .{rollback_err});
             };
             return error.MissingPlayerBasicInfo;
@@ -184,13 +190,13 @@ pub fn handleLoginRequest(ac: AuthContext(pb.LoginRequest), arena: Allocator, fs
 
         const basic_info = BasicInfo.newPlayer(account.sex);
         const serialized = file_util.serializeZon(arena, basic_info) catch |err| {
-            Account.rollbackNewLink(arena, fs, ac.request.Account, account) catch |rollback_err| {
+            Account.rollbackNewLinkLocked(arena, fs, ac.request.Account, account) catch |rollback_err| {
                 log.err("failed to roll back new account link after profile serialization failure: {t}", .{rollback_err});
             };
             return err;
         };
         fs.writeFile(basic_info_path, serialized) catch |err| {
-            Account.rollbackNewLink(arena, fs, ac.request.Account, account) catch |rollback_err| {
+            Account.rollbackNewLinkLocked(arena, fs, ac.request.Account, account) catch |rollback_err| {
                 log.err("failed to roll back new account link after profile write failure: {t}", .{rollback_err});
             };
             return err;
