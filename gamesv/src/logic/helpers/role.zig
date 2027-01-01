@@ -1179,6 +1179,47 @@ pub fn transferMainRoleState(
     return result;
 }
 
+fn restoreFormationEntityIds(
+    formation: *FormationInfo.Formation,
+    role_ids: []const i32,
+    entity_ids: []const i64,
+) void {
+    const count = @min(role_ids.len, entity_ids.len);
+    for (role_ids[0..count], entity_ids[0..count]) |role_id, entity_id| {
+        for (&formation.roles) |*maybe_role| {
+            const role = &(maybe_role.* orelse continue);
+            if (role.role_id != role_id) continue;
+            role.entity_id = entity_id;
+            break;
+        }
+    }
+}
+
+test "formation rollback restores original entity IDs without changing other slots" {
+    var formation: FormationInfo.Formation = .{
+        .roles = .{
+            .{ .role_id = 101, .entity_id = 9001 },
+            .{ .role_id = 202, .entity_id = 9002 },
+            .{ .role_id = 303, .entity_id = 9003 },
+        },
+    };
+
+    // Simulate replacement IDs being assigned before a later preparation
+    // step fails. The rollback must restore only the replaced role slots.
+    formation.roles[0].?.entity_id = 9101;
+    formation.roles[1].?.entity_id = 9202;
+
+    restoreFormationEntityIds(
+        &formation,
+        &.{ 101, 202 },
+        &.{ 9001, 9002 },
+    );
+
+    try std.testing.expectEqual(@as(i64, 9001), formation.roles[0].?.entity_id);
+    try std.testing.expectEqual(@as(i64, 9002), formation.roles[1].?.entity_id);
+    try std.testing.expectEqual(@as(i64, 9003), formation.roles[2].?.entity_id);
+}
+
 pub fn resetRoles(
     scene: *Scene,
     fs: *FileSystem,
@@ -1265,14 +1306,11 @@ pub fn resetRoles(
             };
         }
 
-        for (0..original_role_count) |snapshot_index| {
-            for (&formation.roles) |*maybe_role| {
-                const role = &(maybe_role.* orelse continue);
-                if (role.role_id != original_role_ids[snapshot_index]) continue;
-                role.entity_id = original_entity_ids[snapshot_index];
-                break;
-            }
-        }
+        restoreFormationEntityIds(
+            formation,
+            original_role_ids[0..original_role_count],
+            original_entity_ids[0..original_role_count],
+        );
     };
 
     var remove_notify: pb.EntityRemoveNotify = .{ .IsRemove = true };
