@@ -6,6 +6,11 @@ const Allocator = std.mem.Allocator;
 const FileSystem = common.FileSystem;
 
 pub fn current(gpa: Allocator, fs: *FileSystem, player_id: i32) !i32 {
+    // Pair reads with next()/ensureAtLeast() so callers never observe the
+    // gap between releasing the per-file lock and persisting the new value.
+    try fs.counter_lock.lock(fs.io);
+    defer fs.counter_lock.unlock(fs.io);
+
     const path = try counterPath(gpa, player_id);
     defer gpa.free(path);
 
@@ -34,6 +39,10 @@ pub fn next(gpa: Allocator, fs: *FileSystem, player_id: i32) !i32 {
 
 pub fn ensureAtLeast(gpa: Allocator, fs: *FileSystem, player_id: i32, next_id: i32) !void {
     if (next_id <= 1) return;
+
+    // Serialize the read/compare/write sequence with incr.next().
+    try fs.counter_lock.lock(fs.io);
+    defer fs.counter_lock.unlock(fs.io);
 
     const path = try counterPath(gpa, player_id);
     defer gpa.free(path);
