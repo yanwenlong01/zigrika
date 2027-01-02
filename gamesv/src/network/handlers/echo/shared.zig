@@ -326,9 +326,10 @@ pub fn refreshRoleEntities(
         });
     }
 
+    var post_commit_error: ?anyerror = null;
     if (reset_roles.count() != 0) {
         var scene_committed = false;
-        try RoleHelper.resetRoles(
+        RoleHelper.resetRoles(
             scene,
             fs,
             assets,
@@ -342,10 +343,15 @@ pub fn refreshRoleEntities(
             now_ms,
             io,
             &scene_committed,
-        );
+        ) catch |err| {
+            if (!scene_committed) return err;
+            // The replacement scene is durable. Still publish the role-info
+            // update even if one of resetRoles' transport notifications failed.
+            post_commit_error = err;
+        };
     }
 
-    try RoleAttributeSync.pushRoleInfoNotifyForRoles(
+    RoleAttributeSync.pushRoleInfoNotifyForRoles(
         txn,
         alloc,
         assets,
@@ -354,7 +360,10 @@ pub fn refreshRoleEntities(
         echo_comp,
         changed_roles.keys(),
         io,
-    );
+    ) catch |err| {
+        if (post_commit_error == null) return err;
+    };
+    if (post_commit_error) |err| return err;
 }
 
 const DesiredVisionState = struct {
