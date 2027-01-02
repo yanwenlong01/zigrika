@@ -126,7 +126,15 @@ pub fn loadOrCreateLocked(arena: Allocator, fs: *FileSystem, name: []const u8, t
     if (!isValidPlayerId(player_id)) return error.InvalidPlayerId;
     const link: AccountLink = .{ .player_id = player_id };
     const data = try file_util.serializeZon(arena, link);
-    try fs.writeFile(account_file_path, data);
+    fs.writeFile(account_file_path, data) catch |err| {
+        // A failed streaming write may have created a partial link file.
+        // Remove it so the next login can retry allocation instead of treating
+        // a truncated record as a permanently corrupted account link.
+        fs.deleteFile(account_file_path) catch |rollback_err| {
+            log.err("failed to remove partial account link {s}: {t}", .{ account_file_path, rollback_err });
+        };
+        return err;
+    };
     return .{ .player_id = player_id, .sex = login_account.sex, .created_link = true };
 }
 
