@@ -516,6 +516,7 @@ pub const reset_formation = struct {
         io: std.Io,
     ) !void {
         const now_ms = (std.Io.Clock.awake).now(io).toMilliseconds();
+        var scene_committed = false;
         try RoleHelper.resetRoles(
             scene,
             fs,
@@ -528,7 +529,8 @@ pub const reset_formation = struct {
             null,
             buff_timers,
             now_ms,
-            io,
+            io,,
+            &scene_committed
         );
         try respond(events, alloc.arena, "reset formation successfully", .{});
     }
