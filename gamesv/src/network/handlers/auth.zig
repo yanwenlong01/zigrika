@@ -137,6 +137,21 @@ fn hasPersistedPlayerEntries(entry_count: usize) bool {
     return entry_count != 0;
 }
 
+/// A failed streaming write to a new profile may leave a truncated prefix on
+/// disk. Only classify a strictly shorter prefix as partial; a complete write
+/// or unrelated existing content must never be removed by this recovery path.
+fn isPartialInitialProfileWrite(current: []const u8, intended: []const u8) bool {
+    return current.len < intended.len and std.mem.startsWith(u8, intended, current);
+}
+
+test "initial profile write cleanup recognizes only a truncated intended prefix" {
+    try std.testing.expect(isPartialInitialProfileWrite("", "complete profile"));
+    try std.testing.expect(isPartialInitialProfileWrite("complete", "complete profile"));
+    try std.testing.expect(!isPartialInitialProfileWrite("complete profile", "complete profile"));
+    try std.testing.expect(!isPartialInitialProfileWrite("other data", "complete profile"));
+    try std.testing.expect(!isPartialInitialProfileWrite("complete profile plus", "complete profile"));
+}
+
 test "nested player save directories count as persisted player state" {
     try std.testing.expect(!hasPersistedPlayerEntries(0));
     try std.testing.expect(hasPersistedPlayerEntries(1));
@@ -235,6 +250,22 @@ pub fn handleLoginRequest(ac: AuthContext(pb.LoginRequest), arena: Allocator, fs
             return err;
         };
         fs.writeFile(basic_info_path, serialized) catch |err| {
+            // writeFile may have created a truncated file before returning an
+            // I/O error. This path was confirmed absent immediately above, so
+            // remove it only when its bytes are a strict prefix of this exact
+            // initial-profile payload. Never delete a complete or unrelated file.
+            if (fs.readFile(arena, basic_info_path)) |maybe_partial| {
+                if (maybe_partial) |partial| {
+                    if (isPartialInitialProfileWrite(partial, serialized)) {
+                        fs.deleteFile(basic_info_path) catch |cleanup_err| {
+                            log.err("failed to remove partial initial profile {s}: {t}", .{ basic_info_path, cleanup_err });
+                        };
+                    }
+                }
+            } else |read_err| {
+                log.err("failed to inspect initial profile after write failure: {t}", .{read_err});
+            }
+
             Account.rollbackNewLinkLocked(arena, fs, ac.request.Account, account) catch |rollback_err| {
                 log.err("failed to roll back new account link after profile write failure: {t}", .{rollback_err});
             };
