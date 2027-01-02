@@ -49,6 +49,14 @@ fn isValidPlayerId(player_id: i32) bool {
     return player_id > 0;
 }
 
+fn nextPlayerCounterFloor(max_player_id: i32) !i32 {
+    if (max_player_id < 0) return error.InvalidPlayerId;
+    // nextStartingAt persists allocated_id + 1 after returning the ID.
+    // Leave room for that write instead of allowing an overflowing counter.
+    if (max_player_id >= std.math.maxInt(i32) - 1) return error.PlayerIdExhausted;
+    return @max(DataTables.Config.default_uid, max_player_id + 1);
+}
+
 /// Keep the global player counter ahead of every persisted account link.
 /// This prevents a missing or rolled-back counter file from assigning an
 /// existing player's save directory to a newly-created local account.
@@ -73,10 +81,7 @@ fn ensurePlayerIdCounterIsFresh(arena: Allocator, fs: *FileSystem) !void {
     }
 
     if (max_player_id == 0) return;
-    // nextStartingAt must persist allocated_id + 1 after returning the ID.
-    // Leave room for that write instead of allowing an overflowing counter.
-    if (max_player_id >= std.math.maxInt(i32) - 1) return error.PlayerIdExhausted;
-    const next_player_id = @max(DataTables.Config.default_uid, max_player_id + 1);
+    const next_player_id = try nextPlayerCounterFloor(max_player_id);
     try incr.ensureAtLeast(i32, fs, "player/next", next_player_id);
 }
 
@@ -241,6 +246,14 @@ test "account links require a positive player ID" {
     try std.testing.expect(isValidPlayerId(12345));
     try std.testing.expect(!isValidPlayerId(0));
     try std.testing.expect(!isValidPlayerId(-1));
+}
+
+test "player counter floor preserves the configured start and existing link maximum" {
+    try std.testing.expectEqual(DataTables.Config.default_uid, try nextPlayerCounterFloor(0));
+    try std.testing.expectEqual(DataTables.Config.default_uid, try nextPlayerCounterFloor(100));
+    try std.testing.expectEqual(DataTables.Config.default_uid + 1, try nextPlayerCounterFloor(DataTables.Config.default_uid));
+    try std.testing.expectEqual(@as(i32, 1001), try nextPlayerCounterFloor(1000));
+    try std.testing.expectError(error.PlayerIdExhausted, nextPlayerCounterFloor(std.math.maxInt(i32) - 1));
 }
 
 test "login account gender is preserved and legacy records default safely" {
