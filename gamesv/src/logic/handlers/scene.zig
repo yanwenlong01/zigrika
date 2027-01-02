@@ -566,7 +566,9 @@ pub fn onInitialSceneJoin(
 ) !void {
     const log = std.log.scoped(.initial_scene_join);
     const target_instance_id = scene_comp.last_scene_info.instance_id;
+    log.info("starting initial scene join for player {d}, instance {d}", .{ player_id.id, target_instance_id });
     const scene_data_state = try inspect_scene_data(fs, alloc.arena, scene_comp.player_id, target_instance_id);
+    log.info("player {d} scene data classified as {t}", .{ player_id.id, scene_data_state });
 
     const now_ms = (Io.Clock.awake).now(io).toMilliseconds();
 
@@ -699,6 +701,7 @@ pub fn onInitialSceneJoin(
     }
 
     if (scene_data_state == .new_player) {
+        log.info("initializing first scene data for player {d}, gender {d}", .{ player_id.id, basic_comp.info.attributes.sex });
         // The first Scene. Basic data should be initialized.
         next_scene.explore_tools_info.unlocked_explore_skills = blk: {
             var list: std.ArrayList(i32) = .empty;
@@ -753,6 +756,7 @@ pub fn onInitialSceneJoin(
     try next_buff_timers.ensureAllRegistered(alloc.gpa, &next_scene, assets, new_scene_now_ms);
     next_buff_timers.syncAllLeftDurations(&next_scene, new_scene_now_ms);
     try next_scene.save(fs, alloc.gpa);
+    log.info("candidate scene {d} saved for player {d}", .{ next_scene.instance_id, player_id.id });
 
     // Enqueue before the no-fail ownership swap. If enqueue fails, the old
     // scene remains active and the candidate is discarded by errdefer.
@@ -775,6 +779,7 @@ pub fn onInitialSceneJoin(
     next_buff_timers = .{};
     cur_scene.* = next_scene;
     scene_data_committed = true;
+    log.info("initial scene {d} committed for player {d}", .{ cur_scene.*.?.instance_id, player_id.id });
 
     // The replacement now owns this scene instance. Only now may transient
     // entity files from a previous visit be cleared. Cleanup is best-effort:
@@ -936,6 +941,7 @@ pub fn notifyJoinScene(
     }
 
     scene_info.AoiData = aoi;
+    log.info("sending JoinSceneNotify for player {d}, instance {d}, entities {d}", .{ player_id.id, scene.instance_id, aoi.Entities.items.len });
 
     try conn.push(alloc.gpa, io, pb.JoinSceneNotify{
         .MaxEntityId = 0,
