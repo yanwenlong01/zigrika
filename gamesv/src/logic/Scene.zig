@@ -1509,10 +1509,10 @@ fn restoreSceneSaveFiles(fs: *FileSystem, snapshot: SceneSaveSnapshot) bool {
     // Entity.save may have created component files and empty entity directories
     // that were absent before the save. Remove both kinds of artifacts so a
     // failed first-time scene save cannot leave phantom entity directories.
-    const maybe_entries = fs.readDir(snapshot.entity_root) catch |err| {
+    const maybe_entries = fs.readDir(snapshot.entity_root) catch |err| blk: {
         restore_failed = true;
         std.log.err("failed to enumerate scene files during save rollback: {t}", .{err});
-        return false;
+        break :blk null;
     };
     if (maybe_entries) |entries| {
         defer entries.deinit();
