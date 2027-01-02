@@ -226,15 +226,19 @@ pub fn writeFile(fs: *FileSystem, path: []const u8, content: []const u8) !void {
         const path_copy = try fs.gpa.dupe(u8, path);
         errdefer fs.gpa.free(path_copy);
 
+        const file_lock = try createFileLock(fs.gpa);
+        errdefer fs.gpa.destroy(file_lock);
+        const generation = try nextFileGeneration(fs);
+
+        // Reserve the cache slot before touching disk. Once the write succeeds,
+        // inserting the corresponding cache entry must not fail due to map growth.
+        try fs.map.ensureUnusedCapacity(fs.gpa, 1);
         try makeDirAndWriteFile(fs.io, fs.root_dir, path, content);
 
         const realtime_clock: Io.Clock = .real;
-        const file_lock = try createFileLock(fs.gpa);
-        errdefer fs.gpa.destroy(file_lock);
-
         try fs.map.put(fs.gpa, path_copy, .{
             .file_lock = file_lock,
-            .generation = try nextFileGeneration(fs),
+            .generation = generation,
             .content = new_content,
             .mtime = @intCast(realtime_clock.now(fs.io).toSeconds()),
         });
@@ -305,6 +309,22 @@ fn removeCachedTreeEntries(
         gpa.destroy(removed.value.file_lock);
         if (removed.value.content) |content| gpa.free(content);
     }
+}
+
+test "filesystem file generations fail safely at integer exhaustion" {
+    var fs: FileSystem = .{
+        .io = undefined,
+        .gpa = std.testing.allocator,
+        .root_dir = undefined,
+        .next_file_generation = std.math.maxInt(u64),
+    };
+
+    try std.testing.expectError(error.FileGenerationExhausted, nextFileGeneration(&fs));
+    try std.testing.expectEqual(std.math.maxInt(u64), fs.next_file_generation);
+
+    fs.next_file_generation = 41;
+    try std.testing.expectEqual(@as(u64, 41), try nextFileGeneration(&fs));
+    try std.testing.expectEqual(@as(u64, 42), fs.next_file_generation);
 }
 
 test "filesystem file-lock mutexes remain stable when the cache map grows" {
