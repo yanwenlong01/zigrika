@@ -183,8 +183,8 @@ fn login(
 ) LoginResult {
     const log = std.log.scoped(.login);
     log.debug(
-        "request: loginType: {d}, userId: '{s}', userName: '{s}', token_present: {}, userData: {d}, deviceId: {?s}, loginTraceId: {?s}",
-        .{ params.loginType, params.userId, params.userName, params.token.len != 0, params.userData, params.deviceId, params.loginTraceId },
+        "request: loginType: {d}, userId: '{s}', userName: '{s}', token_present: {}, userData: {d}, deviceId: {?s}, loginTraceId: {?s}, requested_sex: {?d}",
+        .{ params.loginType, params.userId, params.userName, params.token.len != 0, params.userData, params.deviceId, params.loginTraceId, params.sex },
     );
 
     const account = Account.loadOrCreate(arena, fs, params.userId, params.userName, params.token, params.sex) catch |err| switch (err) {
@@ -206,6 +206,7 @@ fn login(
     };
 
     const host, const port = gateway;
+    log.info("login accepted for local account '{s}', sex {d}; advertising game gateway {s}:{d}", .{ params.userId, account.sex, host, port });
     const udp_hosts = arena.dupe(ClientGatewayConfig, &.{.{ .host = host, .port = port }}) catch |err| {
         log.err("login failed due to an internal error: out {t}", .{err});
         return LoginResult.err(-1, "Internal Server Error", params.userData);
