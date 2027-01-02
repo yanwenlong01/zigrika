@@ -21,6 +21,8 @@ watchers: std.ArrayList(*WatchSubscriber) = .empty,
 const FileEntry = struct {
     // File locks outlive map_lock while a caller holds FileLock. Keep the
     // mutex allocation stable when StringArrayHashMap grows and relocates entries.
+    // The generation also prevents an invalidated lock from matching a later
+    // cache entry if the allocator reuses the same mutex address.
     file_lock: *Io.Mutex,
     generation: u64,
     content: ?[]const u8,
