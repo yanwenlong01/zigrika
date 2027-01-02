@@ -54,22 +54,65 @@ test "role directory recovery distinguishes empty new players from damaged exist
     try std.testing.expectError(error.MissingRoleDirectoryForExistingPlayer, classifyRoleDirectory(false, 0, true));
 }
 
+fn isOtherPlayerProgressEntry(
+    entry: FileSystem.ReadDir.Entry,
+    basic_info_path: []const u8,
+    reconnect_token_path: []const u8,
+    role_dir_prefix: []const u8,
+) bool {
+    if (entry.kind == .file and
+        (std.mem.eql(u8, entry.path, basic_info_path) or
+            std.mem.eql(u8, entry.path, reconnect_token_path))) return false;
+    if (entry.kind == .directory and std.mem.eql(u8, entry.basename(), RoleInfo.data_dir)) return false;
+    if (entry.kind == .file and std.mem.startsWith(u8, entry.path, role_dir_prefix)) return false;
+    return true;
+}
+
+test "login metadata does not make a new player look like an existing profile" {
+    const basic_info = "player/777/basic_info";
+    const reconnect_token = "player/777/reconnect_token";
+    const role_prefix = "player/777/role/";
+
+    try std.testing.expect(!isOtherPlayerProgressEntry(.{
+        .path = basic_info,
+        .kind = .file,
+    }, basic_info, reconnect_token, role_prefix));
+    try std.testing.expect(!isOtherPlayerProgressEntry(.{
+        .path = reconnect_token,
+        .kind = .file,
+    }, basic_info, reconnect_token, role_prefix));
+    try std.testing.expect(!isOtherPlayerProgressEntry(.{
+        .path = "player/777/role",
+        .kind = .directory,
+    }, basic_info, reconnect_token, role_prefix));
+    try std.testing.expect(!isOtherPlayerProgressEntry(.{
+        .path = "player/777/role/1501",
+        .kind = .file,
+    }, basic_info, reconnect_token, role_prefix));
+    try std.testing.expect(isOtherPlayerProgressEntry(.{
+        .path = "player/777/scene",
+        .kind = .directory,
+    }, basic_info, reconnect_token, role_prefix));
+    try std.testing.expect(isOtherPlayerProgressEntry(.{
+        .path = "player/777/scene/instance",
+        .kind = .file,
+    }, basic_info, reconnect_token, role_prefix));
+}
+
 fn hasOtherPlayerProgress(fs: *FileSystem, arena: Allocator, player_id: i32) !bool {
     const player_dir = try std.fmt.allocPrint(arena, "player/{d}", .{player_id});
     const basic_info_path = try std.fmt.allocPrint(arena, "{s}/basic_info", .{player_dir});
+    const reconnect_token_path = try std.fmt.allocPrint(arena, "{s}/reconnect_token", .{player_dir});
     const role_dir_prefix = try std.fmt.allocPrint(arena, "{s}/{s}/", .{ player_dir, RoleInfo.data_dir });
     const dir = try fs.readDir(player_dir) orelse return false;
     defer dir.deinit();
 
     for (dir.entries) |entry| {
-        if (entry.kind == .file and std.mem.eql(u8, entry.path, basic_info_path)) continue;
-        if (entry.kind == .directory and std.mem.eql(u8, entry.basename(), RoleInfo.data_dir)) continue;
-        if (entry.kind == .file and std.mem.startsWith(u8, entry.path, role_dir_prefix)) continue;
-
-        // Scene/entity and other save data may live entirely in nested
-        // directories. Their presence must prevent role seeding from treating
-        // a damaged existing player as a brand-new account.
-        return true;
+        // Login metadata is not gameplay progress. In particular,
+        // handleLoginRequest writes reconnect_token before EnterGame reaches
+        // PlayerRoleComponent.init; counting it here prevents every new player
+        // without a role directory from receiving its initial role records.
+        if (isOtherPlayerProgressEntry(entry, basic_info_path, reconnect_token_path, role_dir_prefix)) return true;
     }
 
     return false;
