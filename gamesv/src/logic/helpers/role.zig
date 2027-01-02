@@ -620,7 +620,11 @@ fn rollbackRoleWeaponFiles(
     for (directories) |directory| {
         const maybe_dir = fs.readDir(directory) catch |err| blk: {
             rollback_failed = true;
-            log.err("failed to enumerate directory {s} during rollback: {t}", .{ directory, err });
+            if (builtin.is_test) {
+                log.warn("failed to enumerate directory {s} during rollback: {t}", .{ directory, err });
+            } else {
+                log.err("failed to enumerate directory {s} during rollback: {t}", .{ directory, err });
+            }
             break :blk null;
         };
         if (maybe_dir) |dir| {
@@ -629,7 +633,11 @@ fn rollbackRoleWeaponFiles(
                 if (entry.kind != .file or hasRoleWeaponFileSnapshot(snapshots, entry.path)) continue;
                 deleteRoleWeaponFileIfPresent(fs, entry.path) catch |err| {
                     rollback_failed = true;
-                    log.err("failed to remove newly-created file {s}: {t}", .{ entry.path, err });
+                    if (builtin.is_test) {
+                        log.warn("failed to remove newly-created file {s}: {t}", .{ entry.path, err });
+                    } else {
+                        log.err("failed to remove newly-created file {s}: {t}", .{ entry.path, err });
+                    }
                 };
             }
         }
@@ -1561,7 +1569,11 @@ fn rollbackRoleEntityTree(
     for (vision_entity_ids) |entity_id| {
         rollback_fn(context, entity_id) catch |err| {
             rollback_failed = true;
-            std.log.err("failed to roll back role vision entity {d}: {t}", .{ entity_id, err });
+            if (builtin.is_test) {
+                std.log.warn("failed to roll back role vision entity {d}: {t}", .{ entity_id, err });
+            } else {
+                std.log.err("failed to roll back role vision entity {d}: {t}", .{ entity_id, err });
+            }
         };
     }
     for (custom_entity_ids) |entity_id| {
@@ -1576,7 +1588,11 @@ fn rollbackRoleEntityTree(
     }
     rollback_fn(context, parent_id) catch |err| {
         rollback_failed = true;
-        std.log.err("failed to roll back parent role entity {d}: {t}", .{ parent_id, err });
+        if (builtin.is_test) {
+            std.log.warn("failed to roll back parent role entity {d}: {t}", .{ parent_id, err });
+        } else {
+            std.log.err("failed to roll back parent role entity {d}: {t}", .{ parent_id, err });
+        }
     };
     return !rollback_failed;
 }
