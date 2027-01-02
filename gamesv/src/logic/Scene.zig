@@ -1449,7 +1449,11 @@ fn restoreSceneFileSnapshots(context: anytype, snapshots: []const SceneFileSnaps
 
 fn restoreSceneFileSnapshot(fs: *FileSystem, file: SceneFileSnapshot) !void {
     fs.writeFile(file.path, file.content) catch |err| {
-        std.log.err("failed to restore scene file {s} after save failure: {t}", .{ file.path, err });
+        if (builtin.is_test) {
+            std.log.warn("failed to restore scene file {s} after save failure: {t}", .{ file.path, err });
+        } else {
+            std.log.err("failed to restore scene file {s} after save failure: {t}", .{ file.path, err });
+        }
         return err;
     };
 }
@@ -1503,7 +1507,11 @@ fn restoreSceneSaveFiles(fs: *FileSystem, snapshot: SceneSaveSnapshot) bool {
     for (snapshot.missing_metadata_paths) |path| {
         deleteSceneFileIfPresent(fs, path) catch |err| {
             restore_failed = true;
-            std.log.err("failed to remove newly-created scene metadata file {s}: {t}", .{ path, err });
+            if (builtin.is_test) {
+                std.log.warn("failed to remove newly-created scene metadata file {s}: {t}", .{ path, err });
+            } else {
+                std.log.err("failed to remove newly-created scene metadata file {s}: {t}", .{ path, err });
+            }
         };
     }
 
@@ -1512,7 +1520,11 @@ fn restoreSceneSaveFiles(fs: *FileSystem, snapshot: SceneSaveSnapshot) bool {
     // failed first-time scene save cannot leave phantom entity directories.
     const maybe_entries = fs.readDir(snapshot.entity_root) catch |err| blk: {
         restore_failed = true;
-        std.log.err("failed to enumerate scene files during save rollback: {t}", .{err});
+        if (builtin.is_test) {
+            std.log.warn("failed to enumerate scene files during save rollback: {t}", .{err});
+        } else {
+            std.log.err("failed to enumerate scene files during save rollback: {t}", .{err});
+        }
         break :blk null;
     };
     if (maybe_entries) |entries| {
@@ -1525,13 +1537,21 @@ fn restoreSceneSaveFiles(fs: *FileSystem, snapshot: SceneSaveSnapshot) bool {
                 if (!existed) {
                     deleteSceneFileIfPresent(fs, entry.path) catch |err| {
                         restore_failed = true;
-                        std.log.err("failed to remove partial scene file {s}: {t}", .{ entry.path, err });
+                        if (builtin.is_test) {
+                            std.log.warn("failed to remove partial scene file {s}: {t}", .{ entry.path, err });
+                        } else {
+                            std.log.err("failed to remove partial scene file {s}: {t}", .{ entry.path, err });
+                        }
                     };
                 }
             } else if (entry.kind == .directory and !hasSceneDirectorySnapshot(snapshot, entry.path)) {
                 fs.deleteTree(entry.path) catch |err| {
                     restore_failed = true;
-                    std.log.err("failed to remove partial scene directory {s}: {t}", .{ entry.path, err });
+                    if (builtin.is_test) {
+                        std.log.warn("failed to remove partial scene directory {s}: {t}", .{ entry.path, err });
+                    } else {
+                        std.log.err("failed to remove partial scene directory {s}: {t}", .{ entry.path, err });
+                    }
                 };
             }
         }
@@ -1540,7 +1560,11 @@ fn restoreSceneSaveFiles(fs: *FileSystem, snapshot: SceneSaveSnapshot) bool {
     if (!snapshot.entity_root_existed) {
         fs.deleteTree(snapshot.entity_root) catch |err| {
             restore_failed = true;
-            std.log.err("failed to remove newly-created scene entity root {s}: {t}", .{ snapshot.entity_root, err });
+            if (builtin.is_test) {
+                std.log.warn("failed to remove newly-created scene entity root {s}: {t}", .{ snapshot.entity_root, err });
+            } else {
+                std.log.err("failed to remove newly-created scene entity root {s}: {t}", .{ snapshot.entity_root, err });
+            }
         };
     }
     return !restore_failed;
