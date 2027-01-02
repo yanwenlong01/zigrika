@@ -348,7 +348,7 @@ pub fn handleEnterGameRequest(ac: AuthContext(pb.EnterGameRequest), _: Allocator
         return;
     }
 
-    log.info("enter-game request accepted for authenticated player {d}", .{ac.player_id.?.});
+    log.info("enter-game request accepted for authenticated player {d}", .{ac.player_id.*.?});
     ac.enter.* = true; // switch state
     try ac.respond(gpa, io, pb.EnterGameResponse{
         .ErrorCode = .Success,
