@@ -640,7 +640,7 @@ pub fn onRoleSkinChangeRequest(
         }
     }
     var scene_committed = false;
-    RoleHelper.resetRoles(
+    try RoleHelper.resetRoles(
         scene,
         fs,
         assets,
@@ -654,13 +654,7 @@ pub fn onRoleSkinChangeRequest(
         now_ms,
         io,
         &scene_committed,
-    ) catch |err| {
-        if (!scene_committed) {
-            role.role_skin_id = previous_role_skin_id;
-            role.weapon_skin_id = previous_weapon_skin_id;
-        }
-        return err;
-    };
+    );
 
     try events.enqueue(.role_info_modified, .{ .role_id = request.RoleId });
     try events.enqueue(.update_formations, .{});
