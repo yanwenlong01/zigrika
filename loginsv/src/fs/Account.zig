@@ -77,7 +77,14 @@ pub fn loadOrCreate(
             account.sex = resolved_sex;
             var allocating = std.Io.Writer.Allocating.init(arena);
             try zon.stringify.serialize(account, .{}, &allocating.writer);
-            try fs.writeFile(path, allocating.written());
+            fs.writeFile(path, allocating.written()) catch |err| {
+                // Preserve the last valid account record if a streaming update
+                // fails after the destination has already been truncated.
+                fs.writeFile(path, account_data) catch |rollback_err| {
+                    log.err("failed to restore account file {s} after profile-selection update failure: {t}", .{ path, rollback_err });
+                };
+                return err;
+            };
         }
         return account;
     } else {
@@ -90,7 +97,13 @@ pub fn loadOrCreate(
 
         var allocating = std.Io.Writer.Allocating.init(arena);
         try zon.stringify.serialize(account, .{}, &allocating.writer);
-        try fs.writeFile(path, allocating.written());
+        fs.writeFile(path, allocating.written()) catch |err| {
+            // Do not leave a truncated first-creation record that blocks retry.
+            fs.deleteFile(path) catch |rollback_err| {
+                log.err("failed to remove partial new account file {s}: {t}", .{ path, rollback_err });
+            };
+            return err;
+        };
 
         return account;
     }
