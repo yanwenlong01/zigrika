@@ -629,18 +629,26 @@ pub fn onRoleSkinChangeRequest(
 
     const skin = findRoleSkin(assets, request.RoleId, skin_id);
     const stale_ornament_ids = try CosmeticsHelper.buildOrnamentIdsForRoleSkin(assets, role.*, role.role_skin_id, alloc.arena);
+    const previous_role_skin_id = role.role_skin_id;
+    const previous_weapon_skin_id = role.weapon_skin_id;
     role.role_skin_id = skin_id;
+
+    var weapon_skin_equip_notify: ?i32 = null;
     if (request.IsWearWeaponSkin) {
         if (skin) |role_skin| {
             if (isOwnedWeaponSkin(cosmetic_comp.info, role_skin.SuitWeaponSkinId) and CosmeticsHelper.isWeaponSkinCompatible(assets, request.RoleId, role_skin.SuitWeaponSkinId)) {
                 role.weapon_skin_id = role_skin.SuitWeaponSkinId;
-                try pushEntityWeaponSkinChange(txn, alloc, fs, scene, request.RoleId, role.weapon_skin_id, io);
-                try pushWeaponSkinEquipTakeOnNotify(txn, alloc, request.RoleId, role.weapon_skin_id, io);
+                weapon_skin_equip_notify = role.weapon_skin_id;
             }
         }
     }
+
+    // resetRoles persists and recreates the role entity using the updated
+    // RoleInfo. Do not mutate/persist the old entity or notify the client
+    // before that transaction reaches its durable commit point.
     var scene_committed = false;
-    try RoleHelper.resetRoles(
+    var post_commit_error: ?anyerror = null;
+    RoleHelper.resetRoles(
         scene,
         fs,
         assets,
@@ -654,12 +662,31 @@ pub fn onRoleSkinChangeRequest(
         now_ms,
         io,
         &scene_committed,
-    );
+    ) catch |err| {
+        if (!scene_committed) {
+            role.role_skin_id = previous_role_skin_id;
+            role.weapon_skin_id = previous_weapon_skin_id;
+            return err;
+        }
+        post_commit_error = err;
+    };
 
-    try events.enqueue(.role_info_modified, .{ .role_id = request.RoleId });
-    try events.enqueue(.update_formations, .{});
-    try refreshRoleOrnamentEntity(txn, events, alloc, assets, fs, scene, request.RoleId, role, stale_ornament_ids, buff_timers, io, now_ms);
+    if (weapon_skin_equip_notify) |equipped_skin_id| {
+        pushWeaponSkinEquipTakeOnNotify(txn, alloc, request.RoleId, equipped_skin_id, io) catch |err| {
+            if (post_commit_error == null) post_commit_error = err;
+        };
+    }
+    events.enqueue(.role_info_modified, .{ .role_id = request.RoleId }) catch |err| {
+        if (post_commit_error == null) post_commit_error = err;
+    };
+    events.enqueue(.update_formations, .{}) catch |err| {
+        if (post_commit_error == null) post_commit_error = err;
+    };
+    refreshRoleOrnamentEntity(txn, events, alloc, assets, fs, scene, request.RoleId, role, stale_ornament_ids, buff_timers, io, now_ms) catch |err| {
+        if (post_commit_error == null) post_commit_error = err;
+    };
 
+    if (post_commit_error) |err| return err;
     txn.respond(.{ .ErrorCode = .Success });
 }
 
