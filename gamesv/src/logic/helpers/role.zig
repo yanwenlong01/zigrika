@@ -1082,7 +1082,10 @@ fn moveSelectedWeapon(
         target_role.weapon = selected_weapon_id;
         changed = true;
     }
-    if (source_role.weapon == selected_weapon_id) {
+    // Clear the source pointer even when it was stale and pointed at a
+    // weapon owned by somebody else; retaining it would preserve a broken
+    // cross-role reference after the transfer.
+    if (source_role.weapon != 0) {
         source_role.weapon = 0;
         changed = true;
     }
