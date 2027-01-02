@@ -37,7 +37,10 @@ pub fn reset(scheduler: *FsmWakeScheduler, gpa: Allocator) void {
 }
 
 pub fn ensureDirtyCapacity(scheduler: *FsmWakeScheduler, gpa: Allocator, additional: usize) !void {
-    try scheduler.dirty_set.ensureUnusedCapacity(gpa, additional);
+    // The hash map uses u32 sizing while the queue uses usize sizing.
+    // Reject unrepresentable reservations instead of truncating capacity.
+    if (additional > std.math.maxInt(u32)) return error.CapacityOverflow;
+    try scheduler.dirty_set.ensureUnusedCapacity(gpa, @intCast(additional));
     try scheduler.dirty_entities.ensureUnusedCapacity(gpa, additional);
 }
 
