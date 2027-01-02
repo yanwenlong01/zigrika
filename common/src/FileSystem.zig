@@ -410,12 +410,13 @@ test "filesystem tree deletion invalidates descendants but preserves sibling cac
         "player/1/scene/2/entity/30/role",
         "player/1/scene/2/formation_info",
     };
-    for (entries) |path| {
+    for (entries, 0..) |path, index| {
         const file_lock = try createFileLock(allocator);
         const key = try allocator.dupe(u8, path);
         const content = try allocator.dupe(u8, "cached");
         map.put(allocator, key, .{
             .file_lock = file_lock,
+            .generation = @intCast(index + 1),
             .content = content,
             .mtime = 0,
         }) catch |err| {
