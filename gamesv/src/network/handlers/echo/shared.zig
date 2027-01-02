@@ -340,8 +340,8 @@ pub fn refreshRoleEntities(
             reset_roles.keys(),
             buff_timers,
             now_ms,
-            io,,
-            &scene_committed
+            io,
+            &scene_committed,
         );
     }
 
