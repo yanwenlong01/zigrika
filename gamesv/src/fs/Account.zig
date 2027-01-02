@@ -57,9 +57,52 @@ fn nextPlayerCounterFloor(max_player_id: i32) !i32 {
     return @max(DataTables.Config.default_uid, max_player_id + 1);
 }
 
-/// Keep the global player counter ahead of every persisted account link.
-/// This prevents a missing or rolled-back counter file from assigning an
-/// existing player's save directory to a newly-created local account.
+/// Return the ID only for a direct numeric child directory of player/.
+/// The recursive directory walker also reports nested role/scene directories;
+/// those must not be mistaken for player IDs.
+fn persistedPlayerDirectoryId(entry: FileSystem.ReadDir.Entry) !?i32 {
+    if (entry.kind != .directory or !std.mem.startsWith(u8, entry.path, "player/")) return null;
+
+    const basename = entry.basename();
+    if (entry.path.len != "player/".len + basename.len) return null;
+
+    const player_id = std.fmt.parseInt(i32, basename, 10) catch return null;
+    if (!isValidPlayerId(player_id)) return error.InvalidPlayerId;
+    return player_id;
+}
+
+test "persisted player directory scan accepts only direct positive numeric IDs" {
+    try std.testing.expectEqual(@as(?i32, 12345), try persistedPlayerDirectoryId(.{
+        .path = "player/12345",
+        .kind = .directory,
+    }));
+    try std.testing.expectEqual(@as(?i32, null), try persistedPlayerDirectoryId(.{
+        .path = "player/12345/role",
+        .kind = .directory,
+    }));
+    try std.testing.expectEqual(@as(?i32, null), try persistedPlayerDirectoryId(.{
+        .path = "player/next",
+        .kind = .file,
+    }));
+    try std.testing.expectEqual(@as(?i32, null), try persistedPlayerDirectoryId(.{
+        .path = "player/cache",
+        .kind = .directory,
+    }));
+    try std.testing.expectError(error.InvalidPlayerId, persistedPlayerDirectoryId(.{
+        .path = "player/0",
+        .kind = .directory,
+    }));
+    try std.testing.expectError(error.InvalidPlayerId, persistedPlayerDirectoryId(.{
+        .path = "player/-1",
+        .kind = .directory,
+    }));
+}
+
+/// Keep the global player counter ahead of every persisted account link and
+/// every existing player directory. Links alone are insufficient: after a
+/// counter rollback or migration, an orphaned player directory may have no
+/// account/link record yet. Reusing that ID would silently attach a new local
+/// account to the orphan's existing profile and save data.
 fn ensurePlayerIdCounterIsFresh(arena: Allocator, fs: *FileSystem) !void {
     var max_player_id: i32 = 0;
     if (try fs.readDir("account/link")) |links| {
@@ -80,8 +123,17 @@ fn ensurePlayerIdCounterIsFresh(arena: Allocator, fs: *FileSystem) !void {
         }
     }
 
-    // Apply the configured floor even when no links exist, so a stale
-    // counter file cannot allocate IDs below the intended initial range.
+    if (try fs.readDir("player")) |players| {
+        defer players.deinit();
+        for (players.entries) |entry| {
+            if (try persistedPlayerDirectoryId(entry)) |player_id| {
+                max_player_id = @max(max_player_id, player_id);
+            }
+        }
+    }
+
+    // Apply the configured floor even when no links or player directories
+    // exist, so a stale counter cannot allocate below the intended range.
     const next_player_id = try nextPlayerCounterFloor(max_player_id);
     try incr.ensureAtLeast(i32, fs, "player/next", next_player_id);
 }
