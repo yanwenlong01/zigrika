@@ -45,6 +45,10 @@ fn loginIdentityMatches(account: LoginAccount, user_id: []const u8, token: []con
         std.mem.eql(u8, account.token, token);
 }
 
+fn isValidPlayerId(player_id: i32) bool {
+    return player_id > 0;
+}
+
 /// Resolve a game player only after validating the account/token issued by loginsv.
 /// The previous implementation created a player link for any arbitrary Account string
 /// and ignored LoginRequest.Token, allowing a client to claim another account name.
@@ -79,6 +83,10 @@ pub fn loadOrCreateLocked(arena: Allocator, fs: *FileSystem, name: []const u8, t
             log.err("account link for '{s}' is corrupted", .{name});
             return error.Corrupted;
         };
+        if (!isValidPlayerId(account.player_id)) {
+            log.err("account link for '{s}' contains an invalid player ID", .{name});
+            return error.Corrupted;
+        }
         return .{ .player_id = account.player_id, .sex = login_account.sex };
     }
 
@@ -185,6 +193,13 @@ test "legacy account links remain readable after login gender propagation" {
         "legacy account link",
     );
     try std.testing.expectEqual(@as(i32, 12345), link.player_id);
+}
+
+test "account links require a positive player ID" {
+    try std.testing.expect(isValidPlayerId(1));
+    try std.testing.expect(isValidPlayerId(12345));
+    try std.testing.expect(!isValidPlayerId(0));
+    try std.testing.expect(!isValidPlayerId(-1));
 }
 
 test "login account gender is preserved and legacy records default safely" {
