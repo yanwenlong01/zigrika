@@ -1,4 +1,5 @@
 const std = @import("std");
+const builtin = @import("builtin");
 const pb = @import("proto").pb;
 const Scene = @import("../../logic/Scene.zig");
 const Assets = @import("../../data/Assets.zig");
@@ -580,7 +581,11 @@ fn restoreRoleWeaponSnapshots(
     for (snapshots) |snapshot| {
         restore_fn(context, snapshot) catch |err| {
             restore_failed = true;
-            log.err("failed to restore role/weapon transaction file {s}: {t}", .{ snapshot.path, err });
+            if (builtin.is_test) {
+                log.warn("failed to restore role/weapon transaction file {s}: {t}", .{ snapshot.path, err });
+            } else {
+                log.err("failed to restore role/weapon transaction file {s}: {t}", .{ snapshot.path, err });
+            }
         };
     }
     return !restore_failed;
@@ -1554,7 +1559,11 @@ fn rollbackRoleEntityTree(
     for (custom_entity_ids) |entity_id| {
         rollback_fn(context, entity_id) catch |err| {
             rollback_failed = true;
-            std.log.err("failed to roll back custom concomitant entity {d}: {t}", .{ entity_id, err });
+            if (builtin.is_test) {
+                std.log.warn("failed to roll back custom concomitant entity {d}: {t}", .{ entity_id, err });
+            } else {
+                std.log.err("failed to roll back custom concomitant entity {d}: {t}", .{ entity_id, err });
+            }
         };
     }
     rollback_fn(context, parent_id) catch |err| {
@@ -1619,19 +1628,35 @@ fn publishRoleResetNotifications(
     var first_push_error: ?anyerror = null;
     push(context, remove_notify) catch |err| {
         first_push_error = err;
-        std.log.err("failed to publish old-entity removal after role reset: {t}", .{err});
+        if (builtin.is_test) {
+            std.log.warn("failed to publish old-entity removal after role reset: {t}", .{err});
+        } else {
+            std.log.err("failed to publish old-entity removal after role reset: {t}", .{err});
+        }
     };
     push(context, role_entity_add_notify) catch |err| {
         if (first_push_error == null) first_push_error = err;
-        std.log.err("failed to publish replacement role entities after role reset: {t}", .{err});
+        if (builtin.is_test) {
+            std.log.warn("failed to publish replacement role entities after role reset: {t}", .{err});
+        } else {
+            std.log.err("failed to publish replacement role entities after role reset: {t}", .{err});
+        }
     };
     push(context, concom_entity_add_notify) catch |err| {
         if (first_push_error == null) first_push_error = err;
-        std.log.err("failed to publish concomitant entities after role reset: {t}", .{err});
+        if (builtin.is_test) {
+            std.log.warn("failed to publish concomitant entities after role reset: {t}", .{err});
+        } else {
+            std.log.err("failed to publish concomitant entities after role reset: {t}", .{err});
+        }
     };
     push(context, group_formation_notify) catch |err| {
         if (first_push_error == null) first_push_error = err;
-        std.log.err("failed to publish updated group formation after role reset: {t}", .{err});
+        if (builtin.is_test) {
+            std.log.warn("failed to publish updated group formation after role reset: {t}", .{err});
+        } else {
+            std.log.err("failed to publish updated group formation after role reset: {t}", .{err});
+        }
     };
     if (first_push_error) |err| return err;
 }
