@@ -8,6 +8,7 @@ pub fn runEnterGamePhase(
     _: EventQueue.Dequeue(.enter_game),
     events: *EventQueue,
 ) !void {
+    std.log.info("enter-game phase: queueing push-data, push-data-complete, and initial-scene-join", .{});
     // events will be consumed sequentially, extend as needed
     try events.enqueue(.push_data, .{});
     try events.enqueue(.push_data_complete, .{});
