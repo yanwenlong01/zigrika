@@ -996,6 +996,54 @@ pub fn ensureRoleWeapon(
     removeEquipmentCache(role_comp, alloc.gpa, role_id);
     return true;
 }
+test "role transfer never steals a stale weapon pointer owned by another role" {
+    var role_comp: PlayerRoleComponent = .{
+        .player_id = 1,
+        .role_map = .empty,
+        .equipment_map = .empty,
+    };
+    defer role_comp.role_map.deinit(std.testing.allocator);
+    try role_comp.role_map.put(std.testing.allocator, 100, .{ .weapon = 11 });
+    try role_comp.role_map.put(std.testing.allocator, 200, .{ .weapon = 0 });
+
+    var weapon_comp: PlayerWeaponComponent = .{
+        .player_id = 1,
+        .weapon_map = .empty,
+    };
+    defer weapon_comp.weapon_map.deinit(std.testing.allocator);
+    try weapon_comp.weapon_map.put(std.testing.allocator, 11, .{ .id = 201, .role_id = 300 });
+    try weapon_comp.weapon_map.put(std.testing.allocator, 12, .{ .id = 202, .role_id = 100 });
+
+    try std.testing.expect(moveSelectedWeapon(&role_comp, &weapon_comp, 100, 200));
+    try std.testing.expectEqual(@as(?i32, 300), weapon_comp.weapon_map.get(11).?.role_id);
+    try std.testing.expectEqual(@as(?i32, 200), weapon_comp.weapon_map.get(12).?.role_id);
+    try std.testing.expectEqual(@as(i32, 0), role_comp.role_map.get(100).?.weapon);
+    try std.testing.expectEqual(@as(i32, 12), role_comp.role_map.get(200).?.weapon);
+}
+
+test "role transfer leaves another role's weapon untouched when source has no owned weapon" {
+    var role_comp: PlayerRoleComponent = .{
+        .player_id = 1,
+        .role_map = .empty,
+        .equipment_map = .empty,
+    };
+    defer role_comp.role_map.deinit(std.testing.allocator);
+    try role_comp.role_map.put(std.testing.allocator, 100, .{ .weapon = 11 });
+    try role_comp.role_map.put(std.testing.allocator, 200, .{ .weapon = 0 });
+
+    var weapon_comp: PlayerWeaponComponent = .{
+        .player_id = 1,
+        .weapon_map = .empty,
+    };
+    defer weapon_comp.weapon_map.deinit(std.testing.allocator);
+    try weapon_comp.weapon_map.put(std.testing.allocator, 11, .{ .id = 201, .role_id = 300 });
+
+    try std.testing.expect(!moveSelectedWeapon(&role_comp, &weapon_comp, 100, 200));
+    try std.testing.expectEqual(@as(?i32, 300), weapon_comp.weapon_map.get(11).?.role_id);
+    try std.testing.expectEqual(@as(i32, 11), role_comp.role_map.get(100).?.weapon);
+    try std.testing.expectEqual(@as(i32, 0), role_comp.role_map.get(200).?.weapon);
+}
+
 fn moveSelectedWeapon(
     role_comp: *PlayerRoleComponent,
     weapon_comp: *PlayerWeaponComponent,
@@ -1008,13 +1056,10 @@ fn moveSelectedWeapon(
     const source_role = role_comp.role_map.getPtr(source_role_id) orelse return false;
     const target_role = role_comp.role_map.getPtr(target_role_id) orelse return false;
 
-    const selected_weapon_id = blk: {
-        if (source_role.weapon != 0 and weapon_comp.weapon_map.contains(source_role.weapon)) {
-            break :blk source_role.weapon;
-        }
-        break :blk firstOwnedWeaponId(weapon_comp, source_role_id) orelse 0;
-    };
-    if (selected_weapon_id == 0) return false;
+    // The role's cached pointer may be stale and may point at a weapon
+    // currently owned by an unrelated role. Only transfer a weapon that is
+    // unassigned or actually owned by the source role.
+    const selected_weapon_id = preferredRoleWeaponId(source_role, weapon_comp, source_role_id) orelse return false;
 
     var iterator = weapon_comp.weapon_map.iterator();
     while (iterator.next()) |kv| {
