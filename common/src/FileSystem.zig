@@ -379,10 +379,11 @@ test "filesystem file-lock mutexes remain stable when the cache map grows" {
         return err;
     };
     try std.testing.expect(currentFileEntry(&map, "held/file", 1) == null);
-    // Even if an allocator reuses a mutex address, the generation prevents an
-    // old FileLock from mistaking a replacement cache entry for its own.
-    try std.testing.expect(currentFileEntry(&map, "held/file", 1) == null);
-    try std.testing.expect(currentFileEntry(&map, "held/file", 130) != null);
+    // The replacement path is present, but its monotonically newer generation
+    // must never be mistaken for the invalidated FileLock's cache entry.
+    const replacement = currentFileEntry(&map, "held/file", 130) orelse return error.TestUnexpectedResult;
+    try std.testing.expect(replacement.file_lock == replacement_lock);
+    try std.testing.expect(replacement.generation != 1);
 }
 
 test "filesystem tree membership requires a path boundary" {
