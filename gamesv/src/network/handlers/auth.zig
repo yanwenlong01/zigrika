@@ -219,6 +219,7 @@ pub fn handleLoginRequest(ac: AuthContext(pb.LoginRequest), arena: Allocator, fs
     } else null;
     const selected_gender = loginGender(account.sex, persisted_gender);
     if (!RoleHelper.hasMainRoleForGender(assets, selected_gender)) {
+        log.warn("login rejected for player candidate {d}: no protagonist role config for gender {d}", .{ account.player_id, selected_gender });
         Account.rollbackNewLinkLocked(arena, fs, ac.request.Account, account) catch |rollback_err| {
             log.err("failed to roll back new account link after invalid protagonist selection: {t}", .{rollback_err});
         };
@@ -274,6 +275,7 @@ pub fn handleLoginRequest(ac: AuthContext(pb.LoginRequest), arena: Allocator, fs
     }
 
     const reconnect_token = try issueReconnectToken(arena, fs, account.player_id);
+    log.info("login accepted for player {d}, gender {d}, existing_profile: {}", .{ account.player_id, selected_gender, existing_basic_info != null });
     fs.account_lock.unlock(fs.io);
     account_lock_held = false;
     ac.player_id.* = account.player_id;
@@ -315,6 +317,7 @@ pub fn handleReconnectRequest(ac: AuthContext(pb.ReconnectRequest), arena: Alloc
         return;
     }
 
+    log.info("reconnect accepted for player {d}", .{ac.request.PlayerId});
     ac.player_id.* = ac.request.PlayerId;
     ac.enter.* = true;
     ac.pending_reconnect.* = .{
@@ -345,6 +348,7 @@ pub fn handleEnterGameRequest(ac: AuthContext(pb.EnterGameRequest), _: Allocator
         return;
     }
 
+    log.info("enter-game request accepted for authenticated player {d}", .{ac.player_id.?.});
     ac.enter.* = true; // switch state
     try ac.respond(gpa, io, pb.EnterGameResponse{
         .ErrorCode = .Success,
