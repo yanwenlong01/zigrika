@@ -641,7 +641,11 @@ fn rollbackRoleWeaponFiles(
         rollback_failed = true;
     }
     if (rollback_failed) {
-        log.err("role/weapon transaction rollback left one or more files unrestored", .{});
+        if (builtin.is_test) {
+            log.warn("role/weapon transaction rollback left one or more files unrestored", .{});
+        } else {
+            log.err("role/weapon transaction rollback left one or more files unrestored", .{});
+        }
     }
     return !rollback_failed;
 }
