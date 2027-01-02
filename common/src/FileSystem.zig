@@ -31,6 +31,16 @@ fn createFileLock(gpa: Allocator) !*Io.Mutex {
     return mutex;
 }
 
+fn currentFileEntry(
+    map: *std.StringArrayHashMapUnmanaged(FileEntry),
+    path: []const u8,
+    expected_lock: *Io.Mutex,
+) ?*FileEntry {
+    const cached = map.getPtr(path) orelse return null;
+    if (cached.file_lock != expected_lock) return null;
+    return cached;
+}
+
 const WatchSubscriber = struct {
     basepath: []const u8,
     awaiter: *Io.Queue(Changes),
@@ -333,6 +343,26 @@ test "filesystem file-lock mutexes remain stable when the cache map grows" {
     }
 
     try std.testing.expect(map.get("held/file").?.file_lock == stable_lock);
+    try std.testing.expect(currentFileEntry(&map, "held/file", stable_lock) != null);
+
+    const removed = map.fetchSwapRemove("held/file").?;
+    allocator.free(removed.key);
+    allocator.destroy(removed.value.file_lock);
+    if (removed.value.content) |content| allocator.free(content);
+    try std.testing.expect(currentFileEntry(&map, "held/file", stable_lock) == null);
+
+    const replacement_lock = try createFileLock(allocator);
+    const replacement_key = try allocator.dupe(u8, "held/file");
+    map.put(allocator, replacement_key, .{
+        .file_lock = replacement_lock,
+        .content = null,
+        .mtime = 0,
+    }) catch |err| {
+        allocator.destroy(replacement_lock);
+        allocator.free(replacement_key);
+        return err;
+    };
+    try std.testing.expect(currentFileEntry(&map, "held/file", stable_lock) == null);
 }
 
 test "filesystem tree membership requires a path boundary" {
@@ -549,8 +579,8 @@ pub const FileLock = struct {
             try lock.fs.map_lock.lock(lock.fs.io);
             defer lock.fs.map_lock.unlock(lock.fs.io);
 
-            const cached = lock.fs.map.getPtr(lock.path) orelse return error.FileLockInvalidated;
-            if (cached.file_lock != lock.mutex) return error.FileLockInvalidated;
+            const cached = currentFileEntry(&lock.fs.map, lock.path, lock.mutex) orelse
+                return error.FileLockInvalidated;
 
             try cached.file_lock.lock(lock.fs.io);
             defer cached.file_lock.unlock(lock.fs.io);
