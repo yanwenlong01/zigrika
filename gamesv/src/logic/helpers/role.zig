@@ -571,6 +571,10 @@ fn hasRoleWeaponFileSnapshot(snapshots: []const RoleWeaponFileSnapshot, path: []
     return false;
 }
 
+// Fault-injection tests deliberately exercise failed recovery and notification
+// paths. Zig's test runner treats every error-level log as a test failure even
+// when the test asserts that failure; retain diagnostics as warnings in test
+// binaries while preserving error severity in production builds.
 fn restoreRoleWeaponSnapshots(
     context: anytype,
     snapshots: []const RoleWeaponFileSnapshot,
