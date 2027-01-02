@@ -14,7 +14,7 @@
     },
     "CdnUrl": [
       {
-        "url": "http://127.0.0.1:5500/",
+        "url": "http://127.0.0.1:15500/",
         "weight": "100"
       },
       {
@@ -56,29 +56,29 @@
     "PriceRatio": 1,
     "SpeedRatio": 1,
     "GachaUrl": {
-      "GachaRecord": "http://127.0.0.1:10001/gacha/record",
-      "GachaPoolDetail": "http://127.0.0.1:10001/gacha/detail"
+      "GachaRecord": "http://127.0.0.1:16001/gacha/record",
+      "GachaPoolDetail": "http://127.0.0.1:16001/gacha/detail"
     },
     "LogReport": {
       "name": "aki-upload-log-1319073642",
       "region": "dev-reversedrooms"
     },
     "PackageUpdateDescUrl": {
-      "MainUrl": "http://127.0.0.1:10001/force_update/UpdateDesc.html",
-      "SubUrl": "http://127.0.0.1:10001/force_update/UpdateDesc.html"
+      "MainUrl": "http://127.0.0.1:16001/force_update/UpdateDesc.html",
+      "SubUrl": "http://127.0.0.1:16001/force_update/UpdateDesc.html"
     },
     "ParallelPackageDescUrl": {
-      "MainUrl": "http://127.0.0.1:10001/force_update/OptionalUpdate.json",
-      "SubUrl": "http://127.0.0.1:10001/force_update/OptionalUpdate.json"
+      "MainUrl": "http://127.0.0.1:16001/force_update/OptionalUpdate.json",
+      "SubUrl": "http://127.0.0.1:16001/force_update/OptionalUpdate.json"
     },
     "PackageUpdateUrl": {
-      "MainUrl": "http://127.0.0.1:10001/force_update/UpdateJs.html",
-      "SubUrl": "http://127.0.0.1:10001/force_update/UpdateJs.html"
+      "MainUrl": "http://127.0.0.1:16001/force_update/UpdateJs.html",
+      "SubUrl": "http://127.0.0.1:16001/force_update/UpdateJs.html"
     },
-    "GARUrl": "http://127.0.0.1:10001",
+    "GARUrl": "http://127.0.0.1:16001",
     "TDCfg": {
       "AppID": "bf3f44edc6cf43c582e347ba660876c0",
-      "URL": "http://127.0.0.1:10001/TDCfg"
+      "URL": "http://127.0.0.1:16001/TDCfg"
     },
     "GmOpen": false,
     "RptOpen": false,
@@ -86,7 +86,7 @@
     "SDKEnvironment": {
       "PS5": "Product"
     },
-    "NoticeUrl": "http://127.0.0.1:10001/notice",
+    "NoticeUrl": "http://127.0.0.1:16001/notice",
     "MixUri": "ZupAolvOU1C4umRBaTMvaL5HcFB1JNNs",
     "ResUri": "ZupAolvOU1C4umRBaTMvaL5HcFB1JNNs",
     "GrayBox": {
@@ -95,7 +95,7 @@
     "LoginServers": [
       {
         "id": "76402e5b20be2c39f095a152090afddc",
-        "ip": "http://127.0.0.1:10001",
+        "ip": "http://127.0.0.1:16001",
         "name": "zizzy"
       }
     ],
