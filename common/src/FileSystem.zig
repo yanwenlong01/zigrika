@@ -307,10 +307,9 @@ pub fn deleteTree(fs: *FileSystem, path: []const u8) !void {
     try fs.map_lock.lock(fs.io);
     defer fs.map_lock.unlock(fs.io);
 
-    fs.root_dir.deleteTree(fs.io, path) catch |err| switch (err) {
-        error.FileNotFound => {},
-        else => return err,
-    };
+    // Dir.deleteTree's Zig 0.16 error set does not include FileNotFound;
+    // it treats a missing tree as an already-completed deletion.
+    try fs.root_dir.deleteTree(fs.io, path);
 
     try removeCachedTreeEntries(fs.io, fs.gpa, &fs.map, path);
 }
