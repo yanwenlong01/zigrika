@@ -49,6 +49,35 @@ fn isValidPlayerId(player_id: i32) bool {
     return player_id > 0;
 }
 
+/// Keep the global player counter ahead of every persisted account link.
+/// This prevents a missing or rolled-back counter file from assigning an
+/// existing player's save directory to a newly-created local account.
+fn ensurePlayerIdCounterIsFresh(arena: Allocator, fs: *FileSystem) !void {
+    const maybe_links = try fs.readDir("account/link") orelse return;
+    defer maybe_links.deinit();
+
+    var max_player_id: i32 = 0;
+    for (maybe_links.entries) |entry| {
+        if (entry.kind != .file) continue;
+
+        const link = (try file_util.loadZon(
+            AccountLink,
+            arena,
+            arena,
+            fs,
+            "{s}",
+            .{entry.path},
+        )) orelse return error.Corrupted;
+        if (!isValidPlayerId(link.player_id)) return error.Corrupted;
+        max_player_id = @max(max_player_id, link.player_id);
+    }
+
+    if (max_player_id == 0) return;
+    const next_player_id = std.math.add(i32, max_player_id, 1) catch
+        return error.PlayerIdExhausted;
+    try incr.ensureAtLeast(i32, fs, "player/next", next_player_id);
+}
+
 /// Resolve a game player only after validating the account/token issued by loginsv.
 /// The previous implementation created a player link for any arbitrary Account string
 /// and ignored LoginRequest.Token, allowing a client to claim another account name.
@@ -90,7 +119,9 @@ pub fn loadOrCreateLocked(arena: Allocator, fs: *FileSystem, name: []const u8, t
         return .{ .player_id = account.player_id, .sex = login_account.sex };
     }
 
+    try ensurePlayerIdCounterIsFresh(arena, fs);
     const player_id = try incr.nextStartingAt(i32, fs, "player/next", DataTables.Config.default_uid);
+    if (!isValidPlayerId(player_id)) return error.InvalidPlayerId;
     const link: AccountLink = .{ .player_id = player_id };
     const data = try file_util.serializeZon(arena, link);
     try fs.writeFile(account_file_path, data);
