@@ -327,6 +327,7 @@ pub fn refreshRoleEntities(
     }
 
     if (reset_roles.count() != 0) {
+        var scene_committed = false;
         try RoleHelper.resetRoles(
             scene,
             fs,
@@ -339,7 +340,8 @@ pub fn refreshRoleEntities(
             reset_roles.keys(),
             buff_timers,
             now_ms,
-            io,
+            io,,
+            &scene_committed
         );
     }
 
