@@ -277,6 +277,46 @@ fn removeCachedTreeEntries(
     }
 }
 
+test "filesystem file-lock mutexes remain stable when the cache map grows" {
+    const allocator = std.testing.allocator;
+    var map: std.StringArrayHashMapUnmanaged(FileEntry) = .empty;
+    defer {
+        var iterator = map.iterator();
+        while (iterator.next()) |entry| {
+            allocator.free(entry.key_ptr.*);
+            allocator.destroy(entry.value_ptr.file_lock);
+            if (entry.value_ptr.content) |content| allocator.free(content);
+        }
+        map.deinit(allocator);
+    }
+
+    const stable_lock = try createFileLock(allocator);
+    try map.put(allocator, try allocator.dupe(u8, "held/file"), .{
+        .file_lock = stable_lock,
+        .content = null,
+        .mtime = 0,
+    });
+
+    for (0..128) |index| {
+        const key = try std.fmt.allocPrint(allocator, "other/{d}", .{index});
+        errdefer allocator.free(key);
+        const file_lock = try createFileLock(allocator);
+        const content = try allocator.dupe(u8, "cached");
+        map.put(allocator, key, .{
+            .file_lock = file_lock,
+            .content = content,
+            .mtime = 0,
+        }) catch |err| {
+            allocator.destroy(file_lock);
+            allocator.free(key);
+            allocator.free(content);
+            return err;
+        };
+    }
+
+    try std.testing.expect(map.get("held/file").?.file_lock == stable_lock);
+}
+
 test "filesystem tree membership requires a path boundary" {
     try std.testing.expect(isPathWithinTree("player/1/scene/2/entity/3/role", "player/1/scene/2/entity/3"));
     try std.testing.expect(isPathWithinTree("player/1/scene/2/entity/3", "player/1/scene/2/entity/3"));
@@ -305,12 +345,18 @@ test "filesystem tree deletion invalidates descendants but preserves sibling cac
     };
     for (entries) |path| {
         const file_lock = try createFileLock(allocator);
-        errdefer allocator.destroy(file_lock);
-        try map.put(allocator, try allocator.dupe(u8, path), .{
+        const key = try allocator.dupe(u8, path);
+        const content = try allocator.dupe(u8, "cached");
+        map.put(allocator, key, .{
             .file_lock = file_lock,
-            .content = try allocator.dupe(u8, "cached"),
+            .content = content,
             .mtime = 0,
-        });
+        }) catch |err| {
+            allocator.destroy(file_lock);
+            allocator.free(key);
+            allocator.free(content);
+            return err;
+        };
     }
 
     try removeCachedTreeEntries(std.testing.io, allocator, &map, "player/1/scene/2/entity/3");
@@ -557,7 +603,8 @@ pub fn lockFile(fs: *FileSystem, path: []const u8) !?FileLock {
         errdefer if (!path_transferred) fs.gpa.free(path_copy);
 
         const file_lock = try createFileLock(fs.gpa);
-        errdefer fs.gpa.destroy(file_lock);
+        var file_lock_transferred = false;
+        errdefer if (!file_lock_transferred) fs.gpa.destroy(file_lock);
 
         try fs.map.put(fs.gpa, path_copy, .{
             .file_lock = file_lock,
@@ -566,6 +613,7 @@ pub fn lockFile(fs: *FileSystem, path: []const u8) !?FileLock {
         });
         content_transferred = true;
         path_transferred = true;
+        file_lock_transferred = true;
 
         const cached = fs.map.getPtr(path).?;
         try cached.file_lock.lock(fs.io);
