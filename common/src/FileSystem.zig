@@ -43,11 +43,10 @@ fn nextFileGeneration(fs: *FileSystem) !u64 {
 fn currentFileEntry(
     map: *std.StringArrayHashMapUnmanaged(FileEntry),
     path: []const u8,
-    expected_lock: *Io.Mutex,
     expected_generation: u64,
 ) ?*FileEntry {
     const cached = map.getPtr(path) orelse return null;
-    if (cached.file_lock != expected_lock or cached.generation != expected_generation) return null;
+    if (cached.generation != expected_generation) return null;
     return cached;
 }
 
@@ -357,13 +356,13 @@ test "filesystem file-lock mutexes remain stable when the cache map grows" {
     }
 
     try std.testing.expect(map.get("held/file").?.file_lock == stable_lock);
-    try std.testing.expect(currentFileEntry(&map, "held/file", stable_lock, 1) != null);
+    try std.testing.expect(currentFileEntry(&map, "held/file", 1) != null);
 
     const removed = map.fetchSwapRemove("held/file").?;
     allocator.free(removed.key);
     allocator.destroy(removed.value.file_lock);
     if (removed.value.content) |content| allocator.free(content);
-    try std.testing.expect(currentFileEntry(&map, "held/file", stable_lock, 1) == null);
+    try std.testing.expect(currentFileEntry(&map, "held/file", 1) == null);
 
     const replacement_lock = try createFileLock(allocator);
     const replacement_key = try allocator.dupe(u8, "held/file");
@@ -377,11 +376,11 @@ test "filesystem file-lock mutexes remain stable when the cache map grows" {
         allocator.free(replacement_key);
         return err;
     };
-    try std.testing.expect(currentFileEntry(&map, "held/file", stable_lock, 1) == null);
+    try std.testing.expect(currentFileEntry(&map, "held/file", 1) == null);
     // Even if an allocator reuses a mutex address, the generation prevents an
     // old FileLock from mistaking a replacement cache entry for its own.
-    try std.testing.expect(currentFileEntry(&map, "held/file", replacement_lock, 1) == null);
-    try std.testing.expect(currentFileEntry(&map, "held/file", replacement_lock, 130) != null);
+    try std.testing.expect(currentFileEntry(&map, "held/file", 1) == null);
+    try std.testing.expect(currentFileEntry(&map, "held/file", 130) != null);
 }
 
 test "filesystem tree membership requires a path boundary" {
@@ -600,7 +599,7 @@ pub const FileLock = struct {
             try lock.fs.map_lock.lock(lock.fs.io);
             defer lock.fs.map_lock.unlock(lock.fs.io);
 
-            const cached = currentFileEntry(&lock.fs.map, lock.path, lock.mutex, lock.generation) orelse
+            const cached = currentFileEntry(&lock.fs.map, lock.path, lock.generation) orelse
                 return error.FileLockInvalidated;
 
             try cached.file_lock.lock(lock.fs.io);
