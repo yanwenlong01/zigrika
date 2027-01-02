@@ -61,26 +61,27 @@ fn nextPlayerCounterFloor(max_player_id: i32) !i32 {
 /// This prevents a missing or rolled-back counter file from assigning an
 /// existing player's save directory to a newly-created local account.
 fn ensurePlayerIdCounterIsFresh(arena: Allocator, fs: *FileSystem) !void {
-    const maybe_links = try fs.readDir("account/link") orelse return;
-    defer maybe_links.deinit();
-
     var max_player_id: i32 = 0;
-    for (maybe_links.entries) |entry| {
-        if (entry.kind != .file) continue;
+    if (try fs.readDir("account/link")) |links| {
+        defer links.deinit();
+        for (links.entries) |entry| {
+            if (entry.kind != .file) continue;
 
-        const link = (try file_util.loadZon(
-            AccountLink,
-            arena,
-            arena,
-            fs,
-            "{s}",
-            .{entry.path},
-        )) orelse return error.Corrupted;
-        if (!isValidPlayerId(link.player_id)) return error.Corrupted;
-        max_player_id = @max(max_player_id, link.player_id);
+            const link = (try file_util.loadZon(
+                AccountLink,
+                arena,
+                arena,
+                fs,
+                "{s}",
+                .{entry.path},
+            )) orelse return error.Corrupted;
+            if (!isValidPlayerId(link.player_id)) return error.Corrupted;
+            max_player_id = @max(max_player_id, link.player_id);
+        }
     }
 
-    if (max_player_id == 0) return;
+    // Apply the configured floor even when no links exist, so a stale
+    // counter file cannot allocate IDs below the intended initial range.
     const next_player_id = try nextPlayerCounterFloor(max_player_id);
     try incr.ensureAtLeast(i32, fs, "player/next", next_player_id);
 }
