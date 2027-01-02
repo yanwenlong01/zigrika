@@ -73,8 +73,10 @@ fn ensurePlayerIdCounterIsFresh(arena: Allocator, fs: *FileSystem) !void {
     }
 
     if (max_player_id == 0) return;
-    const next_player_id = std.math.add(i32, max_player_id, 1) catch
-        return error.PlayerIdExhausted;
+    // nextStartingAt must persist allocated_id + 1 after returning the ID.
+    // Leave room for that write instead of allowing an overflowing counter.
+    if (max_player_id >= std.math.maxInt(i32) - 1) return error.PlayerIdExhausted;
+    const next_player_id = max_player_id + 1;
     try incr.ensureAtLeast(i32, fs, "player/next", next_player_id);
 }
 
