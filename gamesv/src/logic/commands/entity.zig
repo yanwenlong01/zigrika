@@ -529,8 +529,8 @@ pub const reset_formation = struct {
             null,
             buff_timers,
             now_ms,
-            io,,
-            &scene_committed
+            io,
+            &scene_committed,
         );
         try respond(events, alloc.arena, "reset formation successfully", .{});
     }
