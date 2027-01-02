@@ -434,10 +434,12 @@ pub fn runGameplay(
                         pending_reconnect = null;
                     }
 
+                    log.info("enter-game: authenticated player {d}; initializing player components", .{id});
                     const player_components = PlayerComponentStorage.init(gpa, fs, assets, id) catch |err| {
-                        log.err("failed to init player component storage: {t}, disconnecting", .{err});
+                        log.err("enter-game: player component initialization failed for player {d}: {t}, disconnecting", .{ id, err });
                         return;
                     };
+                    log.info("enter-game: player components initialized for player {d}; initializing gameplay state", .{id});
 
                     gameplay.state = .init(
                         gpa,
@@ -448,6 +450,7 @@ pub fn runGameplay(
                         id,
                     );
 
+                    log.info("enter-game: gameplay state initialized for player {d}; starting initial event chain", .{id});
                     var event_queue: EventQueue = .{ .arena = gameplay.state.?.arena.allocator() };
                     event_queue.enqueue(.enter_game, .{}) catch |err| {
                         log.err("failed to enqueue enter game event: {t}, disconnecting", .{err});
@@ -455,9 +458,10 @@ pub fn runGameplay(
                     };
 
                     logic_handlers.drainEventQueue(&event_queue, &gameplay.state.?, gpa, io) catch |err| {
-                        log.err("failed to execute initial event chain: {t}, disconnecting", .{err});
+                        log.err("enter-game: initial event chain failed for player {d}: {t}, disconnecting", .{ id, err });
                         return;
                     };
+                    log.info("enter-game: initial event chain completed for player {d}", .{id});
                     _ = gameplay.state.?.arena.reset(.free_all);
                 };
             }
