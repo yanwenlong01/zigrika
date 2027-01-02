@@ -20,9 +20,9 @@ pub fn nextStartingAt(comptime T: type, fs: *FileSystem, counter_file: []const u
     defer fs.counter_lock.unlock(fs.io);
 
     var fmt_buf: [64]u8 = undefined;
-    const first_next_id = try counterSuccessor(T, start_id);
 
     var lock = try fs.lockFile(counter_file) orelse {
+        const first_next_id = try counterSuccessor(T, start_id);
         try fs.writeFile(counter_file, std.fmt.bufPrint(fmt_buf[0..], "{}\n", .{first_next_id}) catch unreachable);
         return start_id;
     };
