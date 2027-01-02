@@ -14,6 +14,7 @@ counter_lock: Io.Mutex = .init,
 // Serializes account creation and account-to-player link updates within this FileSystem instance.
 account_lock: Io.Mutex = .init,
 map: std.StringArrayHashMapUnmanaged(FileEntry) = .empty,
+next_file_generation: u64 = 1,
 watchers_lock: Io.Mutex = .init,
 watchers: std.ArrayList(*WatchSubscriber) = .empty,
 
@@ -21,6 +22,7 @@ const FileEntry = struct {
     // File locks outlive map_lock while a caller holds FileLock. Keep the
     // mutex allocation stable when StringArrayHashMap grows and relocates entries.
     file_lock: *Io.Mutex,
+    generation: u64,
     content: ?[]const u8,
     mtime: i64,
 };
@@ -31,13 +33,21 @@ fn createFileLock(gpa: Allocator) !*Io.Mutex {
     return mutex;
 }
 
+fn nextFileGeneration(fs: *FileSystem) !u64 {
+    const generation = fs.next_file_generation;
+    fs.next_file_generation = std.math.add(u64, generation, 1) catch
+        return error.FileGenerationExhausted;
+    return generation;
+}
+
 fn currentFileEntry(
     map: *std.StringArrayHashMapUnmanaged(FileEntry),
     path: []const u8,
     expected_lock: *Io.Mutex,
+    expected_generation: u64,
 ) ?*FileEntry {
     const cached = map.getPtr(path) orelse return null;
-    if (cached.file_lock != expected_lock) return null;
+    if (cached.file_lock != expected_lock or cached.generation != expected_generation) return null;
     return cached;
 }
 
@@ -144,6 +154,7 @@ pub fn readFile(fs: *FileSystem, caller_gpa: Allocator, path: []const u8) !?[:0]
 
         try fs.map.put(fs.gpa, path_copy, .{
             .file_lock = file_lock,
+            .generation = try nextFileGeneration(fs),
             .content = cached_content,
             .mtime = stat.mtime.toSeconds(),
         });
@@ -222,6 +233,7 @@ pub fn writeFile(fs: *FileSystem, path: []const u8, content: []const u8) !void {
 
         try fs.map.put(fs.gpa, path_copy, .{
             .file_lock = file_lock,
+            .generation = try nextFileGeneration(fs),
             .content = new_content,
             .mtime = @intCast(realtime_clock.now(fs.io).toSeconds()),
         });
@@ -311,6 +323,7 @@ test "filesystem file-lock mutexes remain stable when the cache map grows" {
     const stable_key = try allocator.dupe(u8, "held/file");
     map.put(allocator, stable_key, .{
         .file_lock = stable_lock,
+        .generation = 1,
         .content = null,
         .mtime = 0,
     }) catch |err| {
@@ -332,6 +345,7 @@ test "filesystem file-lock mutexes remain stable when the cache map grows" {
         };
         map.put(allocator, key, .{
             .file_lock = file_lock,
+            .generation = @intCast(index + 2),
             .content = content,
             .mtime = 0,
         }) catch |err| {
@@ -343,18 +357,19 @@ test "filesystem file-lock mutexes remain stable when the cache map grows" {
     }
 
     try std.testing.expect(map.get("held/file").?.file_lock == stable_lock);
-    try std.testing.expect(currentFileEntry(&map, "held/file", stable_lock) != null);
+    try std.testing.expect(currentFileEntry(&map, "held/file", stable_lock, 1) != null);
 
     const removed = map.fetchSwapRemove("held/file").?;
     allocator.free(removed.key);
     allocator.destroy(removed.value.file_lock);
     if (removed.value.content) |content| allocator.free(content);
-    try std.testing.expect(currentFileEntry(&map, "held/file", stable_lock) == null);
+    try std.testing.expect(currentFileEntry(&map, "held/file", stable_lock, 1) == null);
 
     const replacement_lock = try createFileLock(allocator);
     const replacement_key = try allocator.dupe(u8, "held/file");
     map.put(allocator, replacement_key, .{
         .file_lock = replacement_lock,
+        .generation = 130,
         .content = null,
         .mtime = 0,
     }) catch |err| {
@@ -362,7 +377,11 @@ test "filesystem file-lock mutexes remain stable when the cache map grows" {
         allocator.free(replacement_key);
         return err;
     };
-    try std.testing.expect(currentFileEntry(&map, "held/file", stable_lock) == null);
+    try std.testing.expect(currentFileEntry(&map, "held/file", stable_lock, 1) == null);
+    // Even if an allocator reuses a mutex address, the generation prevents an
+    // old FileLock from mistaking a replacement cache entry for its own.
+    try std.testing.expect(currentFileEntry(&map, "held/file", replacement_lock, 1) == null);
+    try std.testing.expect(currentFileEntry(&map, "held/file", replacement_lock, 130) != null);
 }
 
 test "filesystem tree membership requires a path boundary" {
@@ -558,6 +577,7 @@ pub const FileLock = struct {
     path: []const u8,
     content: []const u8,
     mutex: *Io.Mutex,
+    generation: u64,
 
     pub fn unlock(lock: *FileLock, replace_with: ?[]const u8) !void {
         if (replace_with) |new_content| {
@@ -579,7 +599,7 @@ pub const FileLock = struct {
             try lock.fs.map_lock.lock(lock.fs.io);
             defer lock.fs.map_lock.unlock(lock.fs.io);
 
-            const cached = currentFileEntry(&lock.fs.map, lock.path, lock.mutex) orelse
+            const cached = currentFileEntry(&lock.fs.map, lock.path, lock.mutex, lock.generation) orelse
                 return error.FileLockInvalidated;
 
             try cached.file_lock.lock(lock.fs.io);
@@ -633,6 +653,7 @@ pub fn lockFile(fs: *FileSystem, path: []const u8) !?FileLock {
                 .path = path,
                 .content = content,
                 .mutex = cached.file_lock,
+                .generation = cached.generation,
             };
         }
         return null;
@@ -656,6 +677,7 @@ pub fn lockFile(fs: *FileSystem, path: []const u8) !?FileLock {
 
         try fs.map.put(fs.gpa, path_copy, .{
             .file_lock = file_lock,
+            .generation = try nextFileGeneration(fs),
             .content = content,
             .mtime = stat.mtime.toSeconds(),
         });
@@ -671,6 +693,7 @@ pub fn lockFile(fs: *FileSystem, path: []const u8) !?FileLock {
             .path = path,
             .content = cached.content.?,
             .mutex = cached.file_lock,
+            .generation = cached.generation,
         };
     }
 }
