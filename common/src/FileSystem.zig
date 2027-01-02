@@ -52,6 +52,12 @@ fn currentFileEntry(
     return cached;
 }
 
+fn invalidateCachedContent(gpa: Allocator, entry: *FileEntry) void {
+    if (entry.content) |content| gpa.free(content);
+    entry.content = null;
+    entry.mtime = 0;
+}
+
 const WatchSubscriber = struct {
     basepath: []const u8,
     awaiter: *Io.Queue(Changes),
@@ -216,7 +222,12 @@ pub fn writeFile(fs: *FileSystem, path: []const u8, content: []const u8) !void {
         try cached.file_lock.lock(fs.io);
         defer cached.file_lock.unlock(fs.io);
 
-        try makeDirAndWriteFile(fs.io, fs.root_dir, path, content);
+        makeDirAndWriteFile(fs.io, fs.root_dir, path, content) catch |err| {
+            // A streaming write may have truncated the on-disk file before
+            // failing. Never keep serving the pre-write bytes from cache.
+            invalidateCachedContent(fs.gpa, cached);
+            return err;
+        };
 
         const realtime_clock: Io.Clock = .real;
         cached.mtime = @intCast(realtime_clock.now(fs.io).toSeconds());
@@ -325,6 +336,21 @@ test "filesystem file generations fail safely at integer exhaustion" {
     fs.next_file_generation = 41;
     try std.testing.expectEqual(@as(u64, 41), try nextFileGeneration(&fs));
     try std.testing.expectEqual(@as(u64, 42), fs.next_file_generation);
+}
+
+test "failed file writes invalidate stale cached bytes" {
+    const allocator = std.testing.allocator;
+    var entry: FileEntry = .{
+        .file_lock = try createFileLock(allocator),
+        .generation = 1,
+        .content = try allocator.dupe(u8, "old cached bytes"),
+        .mtime = 123,
+    };
+    defer allocator.destroy(entry.file_lock);
+
+    invalidateCachedContent(allocator, &entry);
+    try std.testing.expect(entry.content == null);
+    try std.testing.expectEqual(@as(i64, 0), entry.mtime);
 }
 
 test "filesystem file-lock mutexes remain stable when the cache map grows" {
@@ -628,7 +654,12 @@ pub const FileLock = struct {
             try cached.file_lock.lock(lock.fs.io);
             defer cached.file_lock.unlock(lock.fs.io);
 
-            try makeDirAndWriteFile(lock.fs.io, lock.fs.root_dir, lock.path, replacement);
+            makeDirAndWriteFile(lock.fs.io, lock.fs.root_dir, lock.path, replacement) catch |err| {
+                // The disk file may now be partial. Invalidate the old cache
+                // rather than allowing same-second mtime checks to hide it.
+                invalidateCachedContent(lock.fs.gpa, cached);
+                return err;
+            };
             const realtime_clock: Io.Clock = .real;
             cached.mtime = @intCast(realtime_clock.now(lock.fs.io).toSeconds());
             if (cached.content) |old_content| lock.fs.gpa.free(old_content);
