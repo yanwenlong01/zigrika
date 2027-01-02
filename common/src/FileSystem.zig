@@ -223,18 +223,25 @@ pub fn deleteFile(fs: *FileSystem, path: []const u8) !void {
     defer fs.map_lock.unlock(fs.io);
 
     if (fs.map.getPtr(path)) |cached| {
-        try cached.file_lock.lock(fs.io);
-        defer cached.file_lock.unlock(fs.io);
+        const file_lock = cached.file_lock;
+        try file_lock.lock(fs.io);
 
         fs.root_dir.deleteFile(fs.io, path) catch |err| switch (err) {
             error.FileNotFound => {},
-            else => return err,
+            else => {
+                file_lock.unlock(fs.io);
+                return err;
+            },
         };
 
-        if (cached.content) |content| {
-            fs.gpa.free(content);
-            cached.content = null;
-        }
+        // Remove the cache entry as well as the disk file. A FileLock that was
+        // already outstanding will then fail its identity check on writeback
+        // instead of recreating a file that deleteFile has just removed.
+        file_lock.unlock(fs.io);
+        const removed = fs.map.fetchSwapRemove(path) orelse unreachable;
+        fs.gpa.free(removed.key);
+        fs.gpa.destroy(removed.value.file_lock);
+        if (removed.value.content) |content| fs.gpa.free(content);
     } else {
         fs.root_dir.deleteFile(fs.io, path) catch |err| switch (err) {
             error.FileNotFound => {},
