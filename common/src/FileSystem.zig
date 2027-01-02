@@ -291,17 +291,28 @@ test "filesystem file-lock mutexes remain stable when the cache map grows" {
     }
 
     const stable_lock = try createFileLock(allocator);
-    try map.put(allocator, try allocator.dupe(u8, "held/file"), .{
+    const stable_key = try allocator.dupe(u8, "held/file");
+    map.put(allocator, stable_key, .{
         .file_lock = stable_lock,
         .content = null,
         .mtime = 0,
-    });
+    }) catch |err| {
+        allocator.destroy(stable_lock);
+        allocator.free(stable_key);
+        return err;
+    };
 
     for (0..128) |index| {
         const key = try std.fmt.allocPrint(allocator, "other/{d}", .{index});
-        errdefer allocator.free(key);
-        const file_lock = try createFileLock(allocator);
-        const content = try allocator.dupe(u8, "cached");
+        const file_lock = createFileLock(allocator) catch |err| {
+            allocator.free(key);
+            return err;
+        };
+        const content = allocator.dupe(u8, "cached") catch |err| {
+            allocator.destroy(file_lock);
+            allocator.free(key);
+            return err;
+        };
         map.put(allocator, key, .{
             .file_lock = file_lock,
             .content = content,
