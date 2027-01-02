@@ -18,10 +18,18 @@ watchers_lock: Io.Mutex = .init,
 watchers: std.ArrayList(*WatchSubscriber) = .empty,
 
 const FileEntry = struct {
-    file_lock: Io.Mutex = .init,
+    // File locks outlive map_lock while a caller holds FileLock. Keep the
+    // mutex allocation stable when StringArrayHashMap grows and relocates entries.
+    file_lock: *Io.Mutex,
     content: ?[]const u8,
     mtime: i64,
 };
+
+fn createFileLock(gpa: Allocator) !*Io.Mutex {
+    const mutex = try gpa.create(Io.Mutex);
+    mutex.* = .init;
+    return mutex;
+}
 
 const WatchSubscriber = struct {
     basepath: []const u8,
@@ -59,6 +67,7 @@ pub fn deinit(fs: *FileSystem) void {
     var iterator = fs.map.iterator();
     while (iterator.next()) |entry| {
         fs.gpa.free(entry.key_ptr.*);
+        fs.gpa.destroy(entry.value_ptr.file_lock);
 
         if (entry.value_ptr.content) |content|
             fs.gpa.free(content);
@@ -120,7 +129,11 @@ pub fn readFile(fs: *FileSystem, caller_gpa: Allocator, path: []const u8) !?[:0]
         const path_copy = try fs.gpa.dupe(u8, path);
         errdefer fs.gpa.free(path_copy);
 
+        const file_lock = try createFileLock(fs.gpa);
+        errdefer fs.gpa.destroy(file_lock);
+
         try fs.map.put(fs.gpa, path_copy, .{
+            .file_lock = file_lock,
             .content = cached_content,
             .mtime = stat.mtime.toSeconds(),
         });
@@ -194,7 +207,11 @@ pub fn writeFile(fs: *FileSystem, path: []const u8, content: []const u8) !void {
         try makeDirAndWriteFile(fs.io, fs.root_dir, path, content);
 
         const realtime_clock: Io.Clock = .real;
+        const file_lock = try createFileLock(fs.gpa);
+        errdefer fs.gpa.destroy(file_lock);
+
         try fs.map.put(fs.gpa, path_copy, .{
+            .file_lock = file_lock,
             .content = new_content,
             .mtime = @intCast(realtime_clock.now(fs.io).toSeconds()),
         });
@@ -255,6 +272,7 @@ fn removeCachedTreeEntries(
 
         const removed = map.fetchSwapRemove(key) orelse unreachable;
         gpa.free(removed.key);
+        gpa.destroy(removed.value.file_lock);
         if (removed.value.content) |content| gpa.free(content);
     }
 }
@@ -273,6 +291,7 @@ test "filesystem tree deletion invalidates descendants but preserves sibling cac
         var iterator = map.iterator();
         while (iterator.next()) |entry| {
             allocator.free(entry.key_ptr.*);
+            allocator.destroy(entry.value_ptr.file_lock);
             if (entry.value_ptr.content) |content| allocator.free(content);
         }
         map.deinit(allocator);
@@ -285,7 +304,10 @@ test "filesystem tree deletion invalidates descendants but preserves sibling cac
         "player/1/scene/2/formation_info",
     };
     for (entries) |path| {
+        const file_lock = try createFileLock(allocator);
+        errdefer allocator.destroy(file_lock);
         try map.put(allocator, try allocator.dupe(u8, path), .{
+            .file_lock = file_lock,
             .content = try allocator.dupe(u8, "cached"),
             .mtime = 0,
         });
@@ -445,16 +467,36 @@ pub const FileLock = struct {
 
     pub fn unlock(lock: *FileLock, replace_with: ?[]const u8) !void {
         if (replace_with) |new_content| {
-            // The replacement may borrow bytes from lock.content. Copy it
-            // while the per-file mutex is still held so a concurrent tree
-            // deletion cannot free the cache before writeFile consumes it.
+            // Copy while the original file lock is held because new_content
+            // may borrow from the cached bytes that tree deletion invalidates.
             const replacement = lock.fs.gpa.dupe(u8, new_content) catch |err| {
                 lock.mutex.unlock(lock.fs.io);
                 return err;
             };
             lock.mutex.unlock(lock.fs.io);
-            defer lock.fs.gpa.free(replacement);
-            try lock.fs.writeFile(lock.path, replacement);
+
+            var replacement_transferred = false;
+            defer if (!replacement_transferred) lock.fs.gpa.free(replacement);
+
+            // Re-enter through the global lock order (map_lock, then file_lock).
+            // A concurrent deleteTree may have removed this entry after the
+            // original lock was released. In that case deletion wins: do not
+            // recreate the just-deleted path with a delayed FileLock writeback.
+            try lock.fs.map_lock.lock(lock.fs.io);
+            defer lock.fs.map_lock.unlock(lock.fs.io);
+
+            const cached = lock.fs.map.getPtr(lock.path) orelse return error.FileLockInvalidated;
+            if (cached.file_lock != lock.mutex) return error.FileLockInvalidated;
+
+            try cached.file_lock.lock(lock.fs.io);
+            defer cached.file_lock.unlock(lock.fs.io);
+
+            try makeDirAndWriteFile(lock.fs.io, lock.fs.root_dir, lock.path, replacement);
+            const realtime_clock: Io.Clock = .real;
+            cached.mtime = @intCast(realtime_clock.now(lock.fs.io).toSeconds());
+            if (cached.content) |old_content| lock.fs.gpa.free(old_content);
+            cached.content = replacement;
+            replacement_transferred = true;
         } else {
             lock.mutex.unlock(lock.fs.io);
         }
@@ -496,7 +538,7 @@ pub fn lockFile(fs: *FileSystem, path: []const u8) !?FileLock {
                 .fs = fs,
                 .path = path,
                 .content = content,
-                .mutex = &cached.file_lock,
+                .mutex = cached.file_lock,
             };
         }
         return null;
@@ -514,7 +556,11 @@ pub fn lockFile(fs: *FileSystem, path: []const u8) !?FileLock {
         var path_transferred = false;
         errdefer if (!path_transferred) fs.gpa.free(path_copy);
 
+        const file_lock = try createFileLock(fs.gpa);
+        errdefer fs.gpa.destroy(file_lock);
+
         try fs.map.put(fs.gpa, path_copy, .{
+            .file_lock = file_lock,
             .content = content,
             .mtime = stat.mtime.toSeconds(),
         });
@@ -528,7 +574,7 @@ pub fn lockFile(fs: *FileSystem, path: []const u8) !?FileLock {
             .fs = fs,
             .path = path,
             .content = cached.content.?,
-            .mutex = &cached.file_lock,
+            .mutex = cached.file_lock,
         };
     }
 }
